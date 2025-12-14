@@ -287,7 +287,7 @@ export default function ClientesPage() {
 
             {/* Dialog do formulário - responsivo */}
             <Dialog open={isFormOpen} onOpenChange={(isOpen) => !isOpen && closeForm()}>
-                <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto mx-2 sm:mx-auto">
+                <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto overflow-x-hidden">
                     <DialogHeader className="pb-3">
                         <DialogTitle className="text-base sm:text-lg">
                             Adicionar Novo Cliente
@@ -296,7 +296,7 @@ export default function ClientesPage() {
                             Preencha as informações do novo cliente abaixo.
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="max-h-[60vh] overflow-y-auto">
+                    <div className="w-full">
                         <ClientForm form={form} onSubmit={handleFormSubmit} />
                     </div>
                     <DialogFooter className="pt-3">
