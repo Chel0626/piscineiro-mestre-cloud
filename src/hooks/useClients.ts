@@ -39,6 +39,7 @@ const defaultFormValues: Partial<ClientFormData> = {
     visitFrequency: 'weekly',
     visitDays: [],
     filterSandKg: undefined, // Garante que comece como undefined
+    paymentDueDate: 10, // Dia padrão de vencimento
 };
 
 export function useClients(): UseClientsReturn {

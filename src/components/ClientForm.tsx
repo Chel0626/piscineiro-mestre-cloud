@@ -180,6 +180,20 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
             </FormItem>
           )}
         />
+
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm font-medium">Email <span className="text-gray-500">(Opcional)</span></FormLabel>
+              <FormControl>
+                <Input type="email" placeholder="cliente@email.com" {...field} className="text-sm" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         
         {/* Campos do filtro */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -275,6 +289,28 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                 <FormLabel className="text-sm font-medium">Início do Contrato</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} className="text-sm" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="paymentDueDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium">Dia do Vencimento</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number" 
+                    min={1} 
+                    max={31} 
+                    placeholder="10" 
+                    {...field} 
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                    value={field.value}
+                    className="text-sm"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

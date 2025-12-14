@@ -303,7 +303,7 @@ export default function ClientesPage() {
                         <Button 
                             type="submit" 
                             form="client-form" 
-                            disabled={isSubmitting || authLoading}
+                            disabled={isSubmitting}
                             className="w-full sm:w-auto text-sm"
                         >
                             {isSubmitting ? 'Salvando...' : 'Salvar Cliente'}
