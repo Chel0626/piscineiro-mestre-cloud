@@ -89,7 +89,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white"
               >
                 <Users className="h-4 w-4 mr-2" />
-                Cliente Avulso
+                Serviço Avulso
               </Button>
             </div>
           </div>

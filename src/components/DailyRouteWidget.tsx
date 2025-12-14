@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus } from 'lucide-react';
+import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { collection, query, where, getDocs, addDoc, Timestamp, doc, setDoc, getDoc, limit } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
@@ -43,6 +43,8 @@ type DailyClient = ClientFormData & {
   isRescheduled?: boolean;
   originalDay?: string;
   isTemporary?: boolean;
+  isServiceAvulso?: boolean;
+  serviceType?: string;
 };
 
 // Componente interno para item arrastável
@@ -83,7 +85,9 @@ function SortableClientCard({
       ref={setNodeRef}
       style={style}
       className={`flex flex-col rounded-lg transition-all overflow-hidden border ${
-        client.isTemporary
+        client.isServiceAvulso
+          ? 'bg-orange-50 dark:bg-orange-900/30 border-orange-300 dark:border-orange-500'
+          : client.isTemporary
           ? 'bg-purple-50 dark:bg-purple-900/30 border-purple-300 dark:border-purple-500'
           : client.isRescheduled
           ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-500'
@@ -118,6 +122,14 @@ function SortableClientCard({
               <p className="font-semibold text-base text-gray-900 dark:text-gray-100">
                 {client.name || `Cliente ${client.id}`}
               </p>
+              {client.isServiceAvulso && (
+                <div className="flex items-center gap-1 px-2 py-1 bg-orange-100 dark:bg-orange-900 rounded-full shrink-0">
+                  <Wrench className="h-3 w-3 text-orange-600 dark:text-orange-400" />
+                  <span className="text-xs text-orange-600 dark:text-orange-400 font-medium">
+                    {client.serviceType || 'Serviço Avulso'}
+                  </span>
+                </div>
+              )}
               {client.isTemporary && (
                 <div className="flex items-center gap-1 px-2 py-1 bg-purple-100 dark:bg-purple-900 rounded-full shrink-0">
                   <Plus className="h-3 w-3 text-purple-600 dark:text-purple-400" />
@@ -245,6 +257,7 @@ export function DailyRouteWidget() {
   const [showSearchDialog, setShowSearchDialog] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [temporaryClients, setTemporaryClients] = useState<Set<string>>(new Set());
+  const [scheduledServices, setScheduledServices] = useState<DailyClient[]>([]);
   
   // Drag & drop
   const sensors = useSensors(
@@ -314,6 +327,37 @@ export function DailyRouteWidget() {
     }
   }, [authLoading, clients.length]); // lastLoadTime não deve estar aqui pois causa loop
 
+  // Carregar serviços avulsos agendados para hoje
+  useEffect(() => {
+    const fetchScheduledServices = async () => {
+      if (!auth.currentUser?.uid) return;
+      
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      const q = query(
+        collection(db, 'clientes-avulsos'),
+        where('userId', '==', auth.currentUser.uid),
+        where('status', '==', 'scheduled'),
+        where('scheduledDate', '==', todayStr)
+      );
+      
+      try {
+        const snapshot = await getDocs(q);
+        const services = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+          isServiceAvulso: true,
+          serviceType: doc.data().serviceType || 'Serviço Avulso'
+        })) as unknown as DailyClient[];
+        
+        setScheduledServices(services);
+      } catch (error) {
+        console.error("Erro ao buscar serviços avulsos:", error);
+      }
+    };
+    
+    fetchScheduledServices();
+  }, [auth.currentUser?.uid]);
+
   // Função para forçar atualização manual
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -372,7 +416,8 @@ export function DailyRouteWidget() {
       const rescheduledForToday = getClientsForDay(getCurrentDayName());
       const currentDayClientIds = [
         ...originalClients.map(c => c.id),
-        ...rescheduledForToday.map(r => r.clientId)
+        ...rescheduledForToday.map(r => r.clientId),
+        ...scheduledServices.map(s => s.id)
       ];
 
       const today = format(new Date(), 'yyyy-MM-dd');
@@ -400,7 +445,7 @@ export function DailyRouteWidget() {
     if (!authLoading && clients.length > 0) {
       loadOrder();
     }
-  }, [authLoading, clients, getClientsForDay, isClientMovedAway]);
+  }, [authLoading, clients, getClientsForDay, isClientMovedAway, scheduledServices]);
 
   // Salvar ordem quando mudar
   useEffect(() => {
@@ -454,7 +499,7 @@ export function DailyRouteWidget() {
       .filter(c => temporaryClients.has(c.id))
       .map(c => ({ ...c, isTemporary: true as const }));
 
-    return [...originalClients, ...rescheduledClients, ...temporaryClientsList];
+    return [...originalClients, ...rescheduledClients, ...temporaryClientsList, ...scheduledServices];
   })();
 
   // Função para adicionar cliente temporário ao roteiro
