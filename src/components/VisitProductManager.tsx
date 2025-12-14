@@ -82,29 +82,6 @@ export function VisitProductManager({
     }
   };
 
-  const handleSendEmail = () => {
-    if (!client?.email) {
-      toast.error('Cliente não possui email cadastrado.');
-      return;
-    }
-
-    if (productsRequested.length === 0) {
-      toast.error('Nenhum produto foi solicitado.');
-      return;
-    }
-
-    const productsList = productsRequested
-      .map(product => `- ${product.productName} (${product.quantity} unidades)`)
-      .join('\\n');
-
-    const subject = 'Lista de Produtos Necessários';
-    const body = `Olá, ${client.name}! Tudo bem?\n\nSegue lista de produtos necessários para próxima visita, devo levar ou você providencia?\n\n${productsList}\n\nAguardo seu retorno!`;
-
-    const mailtoLink = `mailto:${client.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoLink;
-    toast.success('Email aberto no seu cliente de email padrão!');
-  };
-
   const handleAddProductUsed = (productName: string) => {
     const existingProduct = productsUsed.find(p => p.productName === productName);
     if (existingProduct) {
@@ -292,16 +269,6 @@ export function VisitProductManager({
                   </div>
 
                   <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="flex-1"
-                      onClick={handleSendEmail}
-                    >
-                      <Mail className="h-4 w-4 mr-2" />
-                      Enviar por Email
-                    </Button>
                     <Button
                       type="button"
                       variant="outline"

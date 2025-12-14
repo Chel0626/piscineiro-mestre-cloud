@@ -23,9 +23,8 @@ import { IMaskInput } from 'react-imask';
 import { UseFormReturn } from 'react-hook-form';
 // Importamos nosso tipo unificado
 import { ClientFormData } from '@/lib/validators/clientSchema';
-import React, { useState } from 'react';
+import React from 'react';
 import { format } from 'date-fns';
-import { fetchInflationIndex } from '@/lib/utils/inflation';
 
 interface ClientFormProps {
   // O formulário e a função de submit agora usam o mesmo tipo
@@ -60,58 +59,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
       });
       return () => subscription.unsubscribe();
     }, [form]);
-  const [showReajuste, setShowReajuste] = useState(false);
-  const [novoValor, setNovoValor] = useState(null as number | null);
-  const [inflacaoSugestao, setInflacaoSugestao] = useState(null as number | null);
-  const [indiceInflacao, setIndiceInflacao] = useState(null as number | null);
-  const [loadingInflacao, setLoadingInflacao] = useState(false);
-
-  // Buscar último reajuste
-  const reajusteHistory = form.getValues().reajusteHistory || [];
-  const ultimoReajuste = reajusteHistory.length > 0 ? reajusteHistory[reajusteHistory.length - 1] : null;
-  const valorAntigo = ultimoReajuste ? ultimoReajuste.newValue : form.getValues().serviceValue;
-  const dataUltimoReajuste = ultimoReajuste ? ultimoReajuste.date : null;
-  const dataInicioContrato = form.watch('contractStartDate'); // Watch para atualizar se mudar
-
-  async function buscarInflacaoOnline() {
-    const dataBase = dataUltimoReajuste || dataInicioContrato;
-    
-    if (!dataBase) {
-      alert("Para calcular a inflação, defina a Data de Início do Contrato.");
-      return;
-    }
-
-    setLoadingInflacao(true);
-    try {
-      // Garante que a data seja interpretada corretamente (evita problemas de fuso horário)
-      const [ano, mes, dia] = dataBase.split('-').map(Number);
-      const startDate = new Date(ano, mes - 1, dia);
-      const endDate = new Date();
-      
-      const startDateStr = format(startDate, 'yyyy-MM-dd');
-      const endDateStr = format(endDate, 'yyyy-MM-dd');
-      
-      const indice = await fetchInflationIndex(startDateStr, endDateStr);
-      if (indice !== null) setIndiceInflacao(Number(indice.toFixed(2)));
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoadingInflacao(false);
-    }
-  }
-
-  function calcularInflacaoReal(valorAntigo: number, indice: number) {
-    return valorAntigo * (1 + (indice / 100));
-  }
-
-  // Sugestão de valor pelo índice de inflação
-  React.useEffect(() => {
-    if (valorAntigo && indiceInflacao !== null && !isNaN(indiceInflacao)) {
-      setInflacaoSugestao(Number(calcularInflacaoReal(valorAntigo, indiceInflacao).toFixed(2)));
-    } else {
-      setInflacaoSugestao(null);
-    }
-  }, [valorAntigo, indiceInflacao]);
 
   return (
     <Form {...form}>
@@ -175,20 +122,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                   placeholder="(19) 99999-9999"
                   className="flex h-9 sm:h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-sm font-medium">Email <span className="text-gray-500">(Opcional)</span></FormLabel>
-              <FormControl>
-                <Input type="email" placeholder="cliente@email.com" {...field} className="text-sm" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -321,12 +254,7 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
             name="serviceValue"
             render={({ field }) => (
               <FormItem>
-                <div className="flex items-center gap-2">
-                  <FormLabel className="text-sm font-medium">Valor (R$)</FormLabel>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setShowReajuste(true)}>
-                    Reajustar
-                  </Button>
-                </div>
+                <FormLabel className="text-sm font-medium">Valor (R$)</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
@@ -338,103 +266,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                   />
                 </FormControl>
                 <FormMessage />
-                {showReajuste && (
-                  <div className="mt-2 p-3 border rounded bg-gray-50">
-                    <p className="text-xs mb-2 font-semibold">Reajuste de valor</p>
-                    <Input
-                      type="number"
-                      placeholder="Novo valor manual"
-                      className="mb-2"
-                      value={novoValor ?? ''}
-                      onChange={e => setNovoValor(Number(e.target.value))}
-                    />
-                    <div className="mb-2 flex flex-col gap-1">
-                      <label className="text-xs font-medium">Índice de inflação acumulado (%)</label>
-                      <div className="flex gap-2 mb-1">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="Ex: 12.5"
-                          value={indiceInflacao ?? ''}
-                          onChange={e => setIndiceInflacao(Number(e.target.value))}
-                          className="w-32"
-                        />
-                        <Button type="button" size="sm" variant="outline" onClick={buscarInflacaoOnline} disabled={loadingInflacao}>
-                          {loadingInflacao ? 'Buscando...' : 'Buscar online (IPCA)'}
-                        </Button>
-                      </div>
-                      {dataUltimoReajuste ? (
-                        <p className="text-[10px] text-gray-500 mb-2">
-                          Desde o último reajuste: {format(new Date(dataUltimoReajuste), 'dd/MM/yyyy')}
-                        </p>
-                      ) : dataInicioContrato ? (
-                        <p className="text-[10px] text-gray-500 mb-2">
-                          Desde o início do contrato: {format(new Date(dataInicioContrato + 'T12:00:00'), 'dd/MM/yyyy')}
-                        </p>
-                      ) : null}
-                      <Input
-                        type="number"
-                        placeholder="Sugestão pelo índice informado"
-                        className="mb-1"
-                        value={inflacaoSugestao ?? ''}
-                        disabled
-                      />
-                    </div>
-                    {/* Histórico de reajustes */}
-                    {reajusteHistory && reajusteHistory.length > 0 && (
-                      <div className="mt-4">
-                        <h4 className="text-sm font-semibold mb-2">Histórico de Reajustes</h4>
-                        <ul className="space-y-2 text-xs max-h-32 overflow-y-auto">
-                          {reajusteHistory.map((r, idx) => (
-                            <li key={idx} className="border rounded p-2 bg-gray-50">
-                              <div>Data: {format(new Date(r.date), 'dd/MM/yyyy')}</div>
-                              <div>Valor antigo: R$ {r.oldValue.toFixed(2)}</div>
-                              <div>Valor novo: R$ {r.newValue.toFixed(2)}</div>
-                              <div>Acréscimo: R$ {r.diffValue.toFixed(2)} ({r.diffPercent.toFixed(2)}%)</div>
-                              {r.inflationIndex !== undefined && r.inflationIndex !== null && (
-                                <div>Índice usado: {r.inflationIndex}%</div>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    <div className="text-xs text-gray-600 mb-2">
-                      Valor anterior: R$ {valorAntigo?.toFixed(2)}<br />
-                      {dataUltimoReajuste && (
-                        <>Último reajuste: {format(new Date(dataUltimoReajuste), 'dd/MM/yyyy')}</>
-                      )}
-                    </div>
-                    {novoValor && valorAntigo && (
-                      <div className="text-xs text-gray-700 mb-2">
-                        Acréscimo: R$ {(novoValor - valorAntigo).toFixed(2)} ({(((novoValor - valorAntigo) / valorAntigo) * 100).toFixed(2)}%)
-                      </div>
-                    )}
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="default"
-                        onClick={() => {
-                          if (!novoValor || novoValor <= 0) return;
-                          const novoReajuste = {
-                            date: new Date().toISOString(),
-                            oldValue: valorAntigo,
-                            newValue: novoValor,
-                            diffValue: novoValor - valorAntigo,
-                            diffPercent: ((novoValor - valorAntigo) / valorAntigo) * 100,
-                            inflationIndex: indiceInflacao ?? null,
-                          };
-                          form.setValue('serviceValue', novoValor);
-                          form.setValue('reajusteHistory', [...reajusteHistory, novoReajuste]);
-                          setShowReajuste(false);
-                          setNovoValor(null);
-                        }}
-                      >Salvar reajuste</Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setShowReajuste(false)}>Cancelar</Button>
-                    </div>
-                  </div>
-                )}
               </FormItem>
             )}
           />
