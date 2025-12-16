@@ -11,6 +11,7 @@ import { collection, query, where, getDocs, addDoc, Timestamp, doc, setDoc, getD
 import { db, auth } from '@/lib/firebase';
 import { ClientFormData } from '@/lib/validators/clientSchema';
 import { CheckoutModal } from '@/components/CheckoutModal';
+import { ClienteAvulsoModal } from '@/components/ClienteAvulsoModal';
 import { DayReschedule } from '@/components/DayReschedule';
 import { useTemporaryReschedule } from '@/hooks/useTemporaryReschedule';
 import { format, startOfDay, endOfDay } from 'date-fns';
@@ -252,6 +253,10 @@ export function DailyRouteWidget() {
   // Modal de checkout
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string>('');
+  
+  // Modal de serviço avulso
+  const [avulsoModalOpen, setAvulsoModalOpen] = useState(false);
+  const [selectedAvulsoService, setSelectedAvulsoService] = useState<DailyClient | null>(null);
   
   // Estados para Roteiro Temporário
   const [showSearchDialog, setShowSearchDialog] = useState(false);
@@ -553,8 +558,14 @@ export function DailyRouteWidget() {
   };
 
   const handleCheckout = (clientId: string) => {
-    setSelectedClientId(clientId);
-    setCheckoutModalOpen(true);
+    const client = allDailyClients.find(c => c.id === clientId);
+    if (client?.isServiceAvulso) {
+      setSelectedAvulsoService(client);
+      setAvulsoModalOpen(true);
+    } else {
+      setSelectedClientId(clientId);
+      setCheckoutModalOpen(true);
+    }
   };
 
   const handleFinalize = async (clientId: string) => {
@@ -765,6 +776,16 @@ export function DailyRouteWidget() {
             lastLoadTimeRef.current = 0; // Invalida cache para próxima carga
           }
         }}
+      />
+
+      {/* Modal de Serviço Avulso (Edição/Finalização) */}
+      <ClienteAvulsoModal
+        isOpen={avulsoModalOpen}
+        onClose={() => {
+          setAvulsoModalOpen(false);
+          setSelectedAvulsoService(null);
+        }}
+        existingService={selectedAvulsoService}
       />
 
       {/* Dialog de Busca de Clientes Temporários */}

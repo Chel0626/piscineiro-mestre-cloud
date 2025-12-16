@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useState, useEffect } from 'react';
+import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -18,6 +18,7 @@ import { useClients } from '@/hooks/useClients';
 interface ClienteAvulsoModalProps {
   isOpen: boolean;
   onClose: () => void;
+  existingService?: any; // Serviço existente para finalizar
 }
 
 interface ClienteAvulsoData {
@@ -42,7 +43,7 @@ const tiposServico = [
   'Outros'
 ];
 
-export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps) {
+export function ClienteAvulsoModal({ isOpen, onClose, existingService }: ClienteAvulsoModalProps) {
   const { user } = useAuth();
   const { clients } = useClients();
   const [serviceMode, setServiceMode] = useState<'execute' | 'schedule'>('execute');
@@ -57,6 +58,37 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
     valor: 0,
     pecasUtilizadas: []
   });
+
+  // Carregar dados do serviço existente se houver
+  useEffect(() => {
+    if (existingService && isOpen) {
+      setClienteData({
+        nome: existingService.name || existingService.nome || '',
+        endereco: existingService.address || existingService.endereco || '',
+        telefone: existingService.phone || existingService.telefone || '',
+        tipoServico: existingService.serviceType || existingService.tipoServico || '',
+        valor: existingService.valor || 0,
+        pecasUtilizadas: existingService.pecasUtilizadas || [],
+        equipamento: existingService.equipamento || '',
+        cargaUtilizada: existingService.cargaUtilizada || '',
+        problemaIdentificado: existingService.problemaIdentificado || '',
+        solucaoAplicada: existingService.solucaoAplicada || '',
+      });
+      setServiceMode('execute'); // Se já existe, estamos executando/finalizando
+    } else if (!existingService && isOpen) {
+      // Resetar se for novo
+      setClienteData({
+        nome: '',
+        endereco: '',
+        telefone: '',
+        tipoServico: '',
+        valor: 0,
+        pecasUtilizadas: []
+      });
+      setServiceMode('execute');
+      setSelectedClientId('new');
+    }
+  }, [existingService, isOpen]);
   
   const [relatorioData, setRelatorioData] = useState({
     descricaoServico: '',
@@ -137,7 +169,6 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
       }
 
       // Salvar no Firebase
-      const clienteAvulsoRef = collection(db, 'clientes-avulsos');
       const docData = {
         ...clienteData,
         ...relatorioData,
@@ -150,14 +181,27 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
         serviceType: clienteData.tipoServico === 'Limpeza de piscina' ? 'cleaning' : 'technical'
       };
 
-      await addDoc(clienteAvulsoRef, docData);
-
-      if (serviceMode === 'schedule') {
-        toast.success('Serviço agendado com sucesso!');
-        handleClose(); // Fecha direto se for agendamento
-      } else {
+      if (existingService) {
+        // Atualizar serviço existente
+        const serviceRef = doc(db, 'clientes-avulsos', existingService.id);
+        await updateDoc(serviceRef, {
+          ...docData,
+          status: 'completed' // Força status completed ao finalizar
+        });
+        toast.success('Serviço finalizado com sucesso!');
         setServicoConcluido(true);
-        toast.success('Serviço avulso registrado com sucesso!');
+      } else {
+        // Criar novo serviço
+        const clienteAvulsoRef = collection(db, 'clientes-avulsos');
+        await addDoc(clienteAvulsoRef, docData);
+
+        if (serviceMode === 'schedule') {
+          toast.success('Serviço agendado com sucesso!');
+          handleClose(); // Fecha direto se for agendamento
+        } else {
+          setServicoConcluido(true);
+          toast.success('Serviço avulso registrado com sucesso!');
+        }
       }
     } catch (error) {
       console.error('Erro ao salvar serviço avulso:', error);
@@ -253,7 +297,8 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
     setServiceMode('execute');
     setScheduledDate('');
     setSelectedClientId('new');
-    onClose();
+    // Não chamamos onClose aqui se estivermos apenas limpando o form, mas sim se o modal for fechar
+    if (onClose) onClose();
   };
 
   return (
