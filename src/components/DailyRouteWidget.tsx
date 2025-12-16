@@ -361,7 +361,7 @@ export function DailyRouteWidget() {
             phone: data.telefone || '', // Mapeia 'telefone' para 'phone'
             neighborhood: '', // Clientes avulsos geralmente não têm bairro separado, ou está no endereço
             isServiceAvulso: true,
-            serviceType: data.serviceType || 'Serviço Avulso'
+            serviceType: data.serviceType === 'technical' ? 'Técnico' : (data.serviceType === 'cleaning' ? 'Limpeza' : 'Serviço Avulso')
           };
         }) as unknown as DailyClient[];
         

@@ -98,6 +98,38 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [servicoConcluido, setServicoConcluido] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1); // 1: Cliente, 2: Serviço, 3: Finalização
+
+  // Resetar step quando abrir/fechar
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(1);
+    }
+  }, [isOpen]);
+
+  const handleNextStep = () => {
+    if (currentStep === 1) {
+      if (!clienteData.nome || !clienteData.endereco || !clienteData.telefone) {
+        toast.error('Preencha os dados do cliente');
+        return;
+      }
+      if (serviceMode === 'schedule' && !scheduledDate) {
+        toast.error('Selecione a data do agendamento');
+        return;
+      }
+    }
+    if (currentStep === 2) {
+      if (!clienteData.tipoServico) {
+        toast.error('Selecione o tipo de serviço');
+        return;
+      }
+    }
+    setCurrentStep(prev => prev + 1);
+  };
+
+  const handlePrevStep = () => {
+    setCurrentStep(prev => prev - 1);
+  };
 
   const handleClientSelect = (clientId: string) => {
     setSelectedClientId(clientId);
@@ -303,346 +335,375 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
-            Serviço Avulso
+            {existingService ? 'Finalizar Serviço' : 'Novo Serviço Avulso'}
           </DialogTitle>
           <DialogDescription>
-            Registre ou agende um serviço avulso.
+            {currentStep === 1 && "Passo 1: Identificação do Cliente"}
+            {currentStep === 2 && "Passo 2: Detalhes do Serviço"}
+            {currentStep === 3 && "Passo 3: Valores e Finalização"}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Seleção de Modo */}
-          <div className="flex gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-            <div className="flex items-center gap-2">
-              <input
-                type="radio"
-                id="execute"
-                name="serviceMode"
-                checked={serviceMode === 'execute'}
-                onChange={() => setServiceMode('execute')}
-                className="w-4 h-4 text-blue-600"
-              />
-              <Label htmlFor="execute" className="cursor-pointer">Execução Imediata</Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="radio"
-                id="schedule"
-                name="serviceMode"
-                checked={serviceMode === 'schedule'}
-                onChange={() => setServiceMode('schedule')}
-                className="w-4 h-4 text-blue-600"
-              />
-              <Label htmlFor="schedule" className="cursor-pointer">Agendamento</Label>
-            </div>
-          </div>
+        {/* Stepper Visual */}
+        <div className="flex items-center justify-center mb-6">
+          <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 1 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'} font-bold text-sm`}>1</div>
+          <div className={`w-16 h-1 ${currentStep >= 2 ? 'bg-blue-600' : 'bg-gray-200'}`} />
+          <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 2 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'} font-bold text-sm`}>2</div>
+          <div className={`w-16 h-1 ${currentStep >= 3 ? 'bg-blue-600' : 'bg-gray-200'}`} />
+          <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep >= 3 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'} font-bold text-sm`}>3</div>
+        </div>
 
-          {/* Data de Agendamento */}
-          {serviceMode === 'schedule' && (
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <Label htmlFor="scheduledDate" className="flex items-center gap-2 mb-2 text-blue-800">
-                <Calendar className="h-4 w-4" />
-                Data do Agendamento *
-              </Label>
-              <Input
-                id="scheduledDate"
-                type="date"
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
-                className="bg-white"
-              />
+        <div className="flex-1 overflow-y-auto py-2 px-1">
+          {/* Passo 1: Cliente e Agendamento */}
+          {currentStep === 1 && (
+            <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+              {/* Seleção de Modo */}
+              <div className="flex gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    id="execute"
+                    name="serviceMode"
+                    checked={serviceMode === 'execute'}
+                    onChange={() => setServiceMode('execute')}
+                    className="w-4 h-4 text-blue-600"
+                  />
+                  <Label htmlFor="execute" className="cursor-pointer">Execução Imediata</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    id="schedule"
+                    name="serviceMode"
+                    checked={serviceMode === 'schedule'}
+                    onChange={() => setServiceMode('schedule')}
+                    className="w-4 h-4 text-blue-600"
+                  />
+                  <Label htmlFor="schedule" className="cursor-pointer">Agendamento</Label>
+                </div>
+              </div>
+
+              {/* Data de Agendamento */}
+              {serviceMode === 'schedule' && (
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <Label htmlFor="scheduledDate" className="flex items-center gap-2 mb-2 text-blue-800">
+                    <Calendar className="h-4 w-4" />
+                    Data do Agendamento *
+                  </Label>
+                  <Input
+                    id="scheduledDate"
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="bg-white"
+                  />
+                </div>
+              )}
+
+              <div className="p-4 border border-gray-200 rounded-lg bg-white space-y-4">
+                <h3 className="font-medium flex items-center gap-2 text-gray-700">
+                  <User className="h-4 w-4" />
+                  Dados do Cliente
+                </h3>
+                
+                {/* Seleção de Cliente Existente */}
+                <div>
+                  <Label htmlFor="clientSelect">Selecionar Cliente (Opcional)</Label>
+                  <Select value={selectedClientId} onValueChange={handleClientSelect}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um cliente ou crie novo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="new">➕ Novo Cliente / Não Cadastrado</SelectItem>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="relative py-2">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-gray-200" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white px-2 text-gray-500">Ou preencha manualmente</span>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="nome">Nome Completo *</Label>
+                  <Input
+                    id="nome"
+                    value={clienteData.nome}
+                    onChange={(e) => handleInputChange('nome', e.target.value)}
+                    placeholder="João Silva"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="endereco">Endereço *</Label>
+                  <Input
+                    id="endereco"
+                    value={clienteData.endereco}
+                    onChange={(e) => handleInputChange('endereco', e.target.value)}
+                    placeholder="Rua das Flores, 123"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="telefone">Telefone *</Label>
+                  <IMaskInput
+                    mask="(00) 00000-0000"
+                    value={clienteData.telefone}
+                    unmask={true}
+                    onAccept={(value) => handleInputChange('telefone', value)}
+                    placeholder="(19) 99999-9999"
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Cadastro Básico */}
-          <details className="border border-gray-200 rounded-lg bg-gray-50 overflow-hidden [&[open]>summary]:bg-blue-50 [&[open]>summary>span:last-child]:rotate-180" open>
-            <summary className="cursor-pointer p-4 font-medium text-blue-700 hover:bg-gray-100 transition-colors flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                Cadastro do Cliente (Serviço Avulso)
-              </span>
-              <span className="text-gray-400 transition-transform duration-200">▼</span>
-            </summary>
-            <div className="p-4 border-t border-gray-200 bg-white space-y-4">
-              {/* Seleção de Cliente Existente */}
-              <div>
-                <Label htmlFor="clientSelect">Selecionar Cliente (Opcional)</Label>
-                <Select value={selectedClientId} onValueChange={handleClientSelect}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione um cliente ou crie novo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="new">➕ Novo Cliente / Não Cadastrado</SelectItem>
-                    {clients.map((client) => (
-                      <SelectItem key={client.id} value={client.id}>
-                        {client.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          {/* Passo 2: Serviço */}
+          {currentStep === 2 && (
+            <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="p-4 border border-gray-200 rounded-lg bg-white space-y-4">
+                <h3 className="font-medium flex items-center gap-2 text-gray-700">
+                  <Wrench className="h-4 w-4" />
+                  Detalhes do Serviço
+                </h3>
 
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-gray-200" />
+                <div>
+                  <Label htmlFor="tipoServico">Tipo de Serviço *</Label>
+                  <Select onValueChange={(value) => handleInputChange('tipoServico', value)} value={clienteData.tipoServico}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Escolha o tipo de serviço" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tiposServico.map((tipo) => (
+                        <SelectItem key={tipo} value={tipo}>
+                          {tipo}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2 text-gray-500">Ou preencha manualmente</span>
-                </div>
-              </div>
 
-              <div>
-                <Label htmlFor="nome">Nome Completo *</Label>
-                <Input
-                  id="nome"
-                  value={clienteData.nome}
-                  onChange={(e) => handleInputChange('nome', e.target.value)}
-                  placeholder="João Silva"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="endereco">Endereço *</Label>
-                <Input
-                  id="endereco"
-                  value={clienteData.endereco}
-                  onChange={(e) => handleInputChange('endereco', e.target.value)}
-                  placeholder="Rua das Flores, 123"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="telefone">Telefone *</Label>
-                <IMaskInput
-                  mask="(00) 00000-0000"
-                  value={clienteData.telefone}
-                  unmask={true}
-                  onAccept={(value) => handleInputChange('telefone', value)}
-                  placeholder="(19) 99999-9999"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                />
-              </div>
-            </div>
-          </details>
-
-          {/* Tipo de Serviço */}
-          <details className="border border-gray-200 rounded-lg bg-gray-50 overflow-hidden [&[open]>summary]:bg-green-50 [&[open]>summary>span:last-child]:rotate-180">
-            <summary className="cursor-pointer p-4 font-medium text-green-700 hover:bg-gray-100 transition-colors flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Wrench className="h-4 w-4" />
-                Tipo de Serviço
-              </span>
-              <span className="text-gray-400 transition-transform duration-200">▼</span>
-            </summary>
-            <div className="p-4 border-t border-gray-200 bg-white space-y-4">
-              <div>
-                <Label htmlFor="tipoServico">Selecione o tipo de serviço *</Label>
-                <Select onValueChange={(value) => handleInputChange('tipoServico', value)} value={clienteData.tipoServico}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Escolha o tipo de serviço" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {tiposServico.map((tipo) => (
-                      <SelectItem key={tipo} value={tipo}>
-                        {tipo}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Campos Específicos para Troca de Areia */}
-              {clienteData.tipoServico === 'Troca de areia' && (
-                <div className="space-y-4 p-4 bg-orange-50 rounded-lg border border-orange-100">
-                  <h4 className="font-medium text-orange-800 flex items-center gap-2">
-                    <Wrench className="h-4 w-4" />
-                    Detalhes da Troca de Areia
-                  </h4>
-                  
-                  <div>
-                    <Label htmlFor="equipamento">Equipamento (Filtro)</Label>
-                    <Input
-                      id="equipamento"
-                      value={clienteData.equipamento || ''}
-                      onChange={(e) => handleInputChange('equipamento', e.target.value)}
-                      placeholder="Ex: Sibrape BR-40"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="cargaUtilizada">Carga Utilizada</Label>
-                    <Input
-                      id="cargaUtilizada"
-                      value={clienteData.cargaUtilizada || ''}
-                      onChange={(e) => handleInputChange('cargaUtilizada', e.target.value)}
-                      placeholder="Ex: 3 sacos de 25kg (Areia Especial)"
-                    />
-                  </div>
-
-                  <div className="text-sm text-orange-600 bg-orange-100 p-2 rounded">
-                    ℹ️ A próxima troca será calculada automaticamente para daqui a 1 ano e meio.
-                  </div>
-                </div>
-              )}
-
-              {/* Campos Específicos para Manutenção Hidráulica */}
-              {clienteData.tipoServico === 'Manutenção hidráulica' && (
-                <div className="space-y-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                  <h4 className="font-medium text-blue-800 flex items-center gap-2">
-                    <Wrench className="h-4 w-4" />
-                    Detalhes do Reparo
-                  </h4>
-                  
-                  <div>
-                    <Label htmlFor="problemaIdentificado">Problema Identificado</Label>
-                    <Textarea
-                      id="problemaIdentificado"
-                      value={clienteData.problemaIdentificado || ''}
-                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('problemaIdentificado', e.target.value)}
-                      placeholder="Ex: Vazamento no registro de retorno"
-                      rows={2}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="solucaoAplicada">Solução Aplicada</Label>
-                    <Textarea
-                      id="solucaoAplicada"
-                      value={clienteData.solucaoAplicada || ''}
-                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('solucaoAplicada', e.target.value)}
-                      placeholder="Ex: Substituição do anel de vedação e luva de união"
-                      rows={2}
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="mb-2 block">Peças Utilizadas</Label>
-                    <div className="flex gap-2 mb-2">
-                      <Input
-                        placeholder="Nome da peça"
-                        value={novaPeca.nome}
-                        onChange={(e) => setNovaPeca(prev => ({ ...prev, nome: e.target.value }))}
-                        className="flex-1"
-                      />
-                      <Input
-                        type="number"
-                        placeholder="Valor (R$)"
-                        value={novaPeca.valor}
-                        onChange={(e) => setNovaPeca(prev => ({ ...prev, valor: e.target.value }))}
-                        className="w-24"
-                      />
-                      <Button type="button" onClick={handleAddPeca} size="sm" variant="secondary">
-                        Adicionar
-                      </Button>
-                    </div>
+                {/* Campos Específicos para Troca de Areia */}
+                {clienteData.tipoServico === 'Troca de areia' && (
+                  <div className="space-y-4 p-4 bg-orange-50 rounded-lg border border-orange-100">
+                    <h4 className="font-medium text-orange-800 flex items-center gap-2">
+                      <Wrench className="h-4 w-4" />
+                      Detalhes da Troca de Areia
+                    </h4>
                     
-                    {clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0 && (
-                      <ul className="space-y-1 bg-white p-2 rounded border border-blue-100">
-                        {clienteData.pecasUtilizadas.map((peca, index) => (
-                          <li key={index} className="flex justify-between items-center text-sm p-1 hover:bg-gray-50 rounded">
-                            <span>{peca.nome}</span>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium">R$ {peca.valor.toFixed(2)}</span>
-                              <button 
-                                onClick={() => handleRemovePeca(index)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                        <li className="pt-2 mt-2 border-t border-gray-100 flex justify-between font-bold text-sm">
-                          <span>Total Peças:</span>
-                          <span>R$ {clienteData.pecasUtilizadas.reduce((acc, curr) => acc + curr.valor, 0).toFixed(2)}</span>
-                        </li>
-                      </ul>
-                    )}
+                    <div>
+                      <Label htmlFor="equipamento">Equipamento (Filtro)</Label>
+                      <Input
+                        id="equipamento"
+                        value={clienteData.equipamento || ''}
+                        onChange={(e) => handleInputChange('equipamento', e.target.value)}
+                        placeholder="Ex: Sibrape BR-40"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="cargaUtilizada">Carga Utilizada</Label>
+                      <Input
+                        id="cargaUtilizada"
+                        value={clienteData.cargaUtilizada || ''}
+                        onChange={(e) => handleInputChange('cargaUtilizada', e.target.value)}
+                        placeholder="Ex: 3 sacos de 25kg (Areia Especial)"
+                      />
+                    </div>
+
+                    <div className="text-sm text-orange-600 bg-orange-100 p-2 rounded">
+                      ℹ️ A próxima troca será calculada automaticamente para daqui a 1 ano e meio.
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </details>
+                )}
 
-          {/* Valor */}
-          <details className="border border-gray-200 rounded-lg bg-gray-50 overflow-hidden [&[open]>summary]:bg-purple-50 [&[open]>summary>span:last-child]:rotate-180">
-            <summary className="cursor-pointer p-4 font-medium text-purple-700 hover:bg-gray-100 transition-colors flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
-                Valor do Serviço
-              </span>
-              <span className="text-gray-400 transition-transform duration-200">▼</span>
-            </summary>
-            <div className="p-4 border-t border-gray-200 bg-white">
-              <Label htmlFor="valor">Valor cobrado (R$) *</Label>
-              <Input
-                id="valor"
-                type="number"
-                step="0.01"
-                value={clienteData.valor}
-                onChange={(e) => handleInputChange('valor', Number(e.target.value))}
-                placeholder="150.00"
-              />
-            </div>
-          </details>
+                {/* Campos Específicos para Manutenção Hidráulica */}
+                {clienteData.tipoServico === 'Manutenção hidráulica' && (
+                  <div className="space-y-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                    <h4 className="font-medium text-blue-800 flex items-center gap-2">
+                      <Wrench className="h-4 w-4" />
+                      Detalhes do Reparo
+                    </h4>
+                    
+                    <div>
+                      <Label htmlFor="problemaIdentificado">Problema Identificado</Label>
+                      <Textarea
+                        id="problemaIdentificado"
+                        value={clienteData.problemaIdentificado || ''}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('problemaIdentificado', e.target.value)}
+                        placeholder="Ex: Vazamento no registro de retorno"
+                        rows={2}
+                      />
+                    </div>
 
-          {/* Relatório */}
-          <details className="border border-gray-200 rounded-lg bg-gray-50 overflow-hidden [&[open]>summary]:bg-orange-50 [&[open]>summary>span:last-child]:rotate-180" open>
-            <summary className="cursor-pointer p-4 font-medium text-orange-700 hover:bg-gray-100 transition-colors flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Observações
-              </span>
-              <span className="text-gray-400 transition-transform duration-200">▼</span>
-            </summary>
-            <div className="p-4 border-t border-gray-200 bg-white space-y-4">
-              {/* Descrição do Serviço */}
-              <div>
-                <Label htmlFor="descricaoServico">Observações do Serviço (opcional)</Label>
-                <Textarea
-                  id="descricaoServico"
-                  value={relatorioData.descricaoServico}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleRelatorioChange('descricaoServico', e.target.value)}
-                  placeholder="Descreva os procedimentos realizados ou observações importantes..."
-                  rows={3}
-                />
+                    <div>
+                      <Label htmlFor="solucaoAplicada">Solução Aplicada</Label>
+                      <Textarea
+                        id="solucaoAplicada"
+                        value={clienteData.solucaoAplicada || ''}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('solucaoAplicada', e.target.value)}
+                        placeholder="Ex: Substituição do anel de vedação e luva de união"
+                        rows={2}
+                      />
+                    </div>
+
+                    <div>
+                      <Label className="mb-2 block">Peças Utilizadas</Label>
+                      <div className="flex gap-2 mb-2">
+                        <Input
+                          placeholder="Nome da peça"
+                          value={novaPeca.nome}
+                          onChange={(e) => setNovaPeca(prev => ({ ...prev, nome: e.target.value }))}
+                          className="flex-1"
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Valor (R$)"
+                          value={novaPeca.valor}
+                          onChange={(e) => setNovaPeca(prev => ({ ...prev, valor: e.target.value }))}
+                          className="w-24"
+                        />
+                        <Button type="button" onClick={handleAddPeca} size="sm" variant="secondary">
+                          Adicionar
+                        </Button>
+                      </div>
+                      
+                      {clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0 && (
+                        <ul className="space-y-1 bg-white p-2 rounded border border-blue-100">
+                          {clienteData.pecasUtilizadas.map((peca, index) => (
+                            <li key={index} className="flex justify-between items-center text-sm p-1 hover:bg-gray-50 rounded">
+                              <span>{peca.nome}</span>
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium">R$ {peca.valor.toFixed(2)}</span>
+                                <button 
+                                  onClick={() => handleRemovePeca(index)}
+                                  className="text-red-500 hover:text-red-700"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            </li>
+                          ))}
+                          <li className="pt-2 mt-2 border-t border-gray-100 flex justify-between font-bold text-sm">
+                            <span>Total Peças:</span>
+                            <span>R$ {clienteData.pecasUtilizadas.reduce((acc, curr) => acc + curr.valor, 0).toFixed(2)}</span>
+                          </li>
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          </details>
+          )}
 
-          {/* Ações */}
-          {/* Ações */}
-          <div className="flex gap-2 pt-4">
-            {!servicoConcluido ? (
-              <Button
-                onClick={handleFinalizarServico}
-                disabled={isSubmitting}
-                className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white"
-              >
-                <CheckCircle className="h-4 w-4" />
-                {isSubmitting 
-                  ? (serviceMode === 'schedule' ? 'Agendando...' : 'Finalizando...') 
-                  : (serviceMode === 'schedule' ? 'Agendar Serviço' : 'Finalizar Serviço')}
+          {/* Passo 3: Finalização */}
+          {currentStep === 3 && (
+            <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+              {servicoConcluido ? (
+                <div className="flex flex-col items-center justify-center py-8 space-y-4 text-center">
+                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                    <CheckCircle className="h-8 w-8 text-green-600" />
+                  </div>
+                  <h3 className="text-xl font-bold text-green-800">Serviço Registrado!</h3>
+                  <p className="text-gray-600 max-w-md">
+                    O serviço foi salvo com sucesso. Você pode enviar o relatório para o cliente agora.
+                  </p>
+                  <Button 
+                    onClick={handleEnviarWhatsApp}
+                    className="bg-green-600 hover:bg-green-700 text-white w-full max-w-xs flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Enviar Relatório no WhatsApp
+                  </Button>
+                  <Button variant="outline" onClick={handleClose} className="mt-2">
+                    Fechar
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="p-4 border border-gray-200 rounded-lg bg-white space-y-4">
+                    <h3 className="font-medium flex items-center gap-2 text-gray-700">
+                      <DollarSign className="h-4 w-4" />
+                      Valores e Observações
+                    </h3>
+
+                    <div>
+                      <Label htmlFor="valor">Valor Total do Serviço (R$) *</Label>
+                      <Input
+                        id="valor"
+                        type="number"
+                        step="0.01"
+                        value={clienteData.valor}
+                        onChange={(e) => handleInputChange('valor', Number(e.target.value))}
+                        placeholder="150.00"
+                        className="text-lg font-bold text-green-700"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="descricaoServico">Observações / Relatório (Opcional)</Label>
+                      <Textarea
+                        id="descricaoServico"
+                        value={relatorioData.descricaoServico}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleRelatorioChange('descricaoServico', e.target.value)}
+                        placeholder="Descreva os procedimentos realizados ou observações importantes..."
+                        rows={4}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100 text-sm text-yellow-800">
+                    <p className="font-bold mb-1">Resumo:</p>
+                    <p>Cliente: {clienteData.nome}</p>
+                    <p>Serviço: {clienteData.tipoServico}</p>
+                    <p>Valor: R$ {clienteData.valor.toFixed(2)}</p>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer com Botões de Navegação */}
+        {!servicoConcluido && (
+          <div className="flex justify-between pt-4 border-t mt-4">
+            <Button
+              variant="outline"
+              onClick={currentStep === 1 ? handleClose : handlePrevStep}
+            >
+              {currentStep === 1 ? 'Cancelar' : 'Voltar'}
+            </Button>
+
+            {currentStep < 3 ? (
+              <Button onClick={handleNextStep}>
+                Próximo
               </Button>
             ) : (
-              <Button
-                onClick={handleEnviarWhatsApp}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+              <Button 
+                onClick={handleFinalizarServico} 
+                disabled={isSubmitting}
+                className="bg-green-600 hover:bg-green-700 text-white"
               >
-                <MessageCircle className="h-4 w-4" />
-                Enviar Relatório via WhatsApp
+                {isSubmitting ? 'Salvando...' : (serviceMode === 'schedule' ? 'Agendar Serviço' : 'Finalizar Serviço')}
               </Button>
             )}
-            
-            <Button variant="outline" onClick={handleClose}>
-              {servicoConcluido ? 'Fechar' : 'Cancelar'}
-            </Button>
           </div>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   );
