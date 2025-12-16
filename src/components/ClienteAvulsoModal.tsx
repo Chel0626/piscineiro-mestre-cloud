@@ -26,6 +26,12 @@ interface ClienteAvulsoData {
   tipoServico: string;
   valor: number;
   descricaoServico?: string;
+  // Campos técnicos
+  equipamento?: string;
+  cargaUtilizada?: string;
+  problemaIdentificado?: string;
+  solucaoAplicada?: string;
+  pecasUtilizadas?: { nome: string; valor: number }[];
 }
 
 const tiposServico = [
@@ -45,18 +51,34 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
     endereco: '',
     telefone: '',
     tipoServico: '',
-    valor: 0
+    valor: 0,
+    pecasUtilizadas: []
   });
   
   const [relatorioData, setRelatorioData] = useState({
     descricaoServico: '',
   });
 
+  const [novaPeca, setNovaPeca] = useState({ nome: '', valor: '' });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [servicoConcluido, setServicoConcluido] = useState(false);
 
-  const handleInputChange = (field: keyof ClienteAvulsoData, value: string | number) => {
+  const handleInputChange = (field: keyof ClienteAvulsoData, value: any) => {
     setClienteData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleAddPeca = () => {
+    if (novaPeca.nome && novaPeca.valor) {
+      const pecas = clienteData.pecasUtilizadas || [];
+      handleInputChange('pecasUtilizadas', [...pecas, { nome: novaPeca.nome, valor: Number(novaPeca.valor) }]);
+      setNovaPeca({ nome: '', valor: '' });
+    }
+  };
+
+  const handleRemovePeca = (index: number) => {
+    const pecas = clienteData.pecasUtilizadas || [];
+    handleInputChange('pecasUtilizadas', pecas.filter((_, i) => i !== index));
   };
 
   const handleRelatorioChange = (field: string, value: string | number) => {
@@ -81,6 +103,14 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
         return;
       }
 
+      // Calcular próxima troca de areia se for o caso
+      let nextSandChange = null;
+      if (clienteData.tipoServico === 'Troca de areia') {
+        const today = new Date();
+        today.setMonth(today.getMonth() + 18); // 1 ano e meio
+        nextSandChange = today.toISOString().split('T')[0];
+      }
+
       // Salvar no Firebase
       const clienteAvulsoRef = collection(db, 'clientes-avulsos');
       const docData = {
@@ -91,6 +121,8 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
         mes: new Date().toISOString().slice(0, 7), // YYYY-MM para faturamento
         status: serviceMode === 'schedule' ? 'scheduled' : 'completed',
         scheduledDate: serviceMode === 'schedule' ? scheduledDate : null,
+        nextSandChange,
+        serviceType: clienteData.tipoServico === 'Limpeza de piscina' ? 'cleaning' : 'technical'
       };
 
       await addDoc(clienteAvulsoRef, docData);
@@ -116,19 +148,63 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
       return;
     }
 
-    let message = `🏊‍♂️ *Relatório de Serviço - ${clienteData.nome}*\n\n`;
-    message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
-    message += `📍 Endereço: ${clienteData.endereco}\n`;
-    message += `🔧 Serviço: ${clienteData.tipoServico}\n`;
-    message += `💰 Valor: R$ ${clienteData.valor.toFixed(2)}\n\n`;
-    
-    // Descrição do serviço
-    if (relatorioData.descricaoServico) {
-      message += `📝 *Descrição do Serviço:*\n${relatorioData.descricaoServico}\n\n`;
+    let message = '';
+
+    if (clienteData.tipoServico === 'Troca de areia' || clienteData.tipoServico === 'Manutenção hidráulica') {
+      // Relatório Técnico
+      message += `🛠️ *RELATÓRIO DE SERVIÇO TÉCNICO*\n*MHM Piscinas & Serviços*\n\n`;
+      message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
+      message += `👤 Técnico: ${user?.displayName || 'Técnico'}\n`;
+      message += `📍 Cliente: ${clienteData.nome}\n\n`;
+      
+      message += `🔧 *SERVIÇO REALIZADO:* ${clienteData.tipoServico}\n\n`;
+      
+      message += `📋 *DETALHES TÉCNICOS:*\n`;
+      if (clienteData.tipoServico === 'Troca de areia') {
+        if (clienteData.equipamento) message += `Filtro: ${clienteData.equipamento}\n`;
+        if (clienteData.cargaUtilizada) message += `Material: ${clienteData.cargaUtilizada}\n`;
+      }
+      
+      if (clienteData.tipoServico === 'Manutenção hidráulica') {
+        if (clienteData.problemaIdentificado) message += `Problema: ${clienteData.problemaIdentificado}\n`;
+        if (clienteData.solucaoAplicada) message += `Solução: ${clienteData.solucaoAplicada}\n`;
+        if (clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0) {
+          message += `\nPeças Utilizadas:\n`;
+          clienteData.pecasUtilizadas.forEach(peca => {
+            message += `- ${peca.nome}: R$ ${peca.valor.toFixed(2)}\n`;
+          });
+        }
+      }
+
+      if (relatorioData.descricaoServico) {
+        message += `\n✅ *SITUAÇÃO:* ${relatorioData.descricaoServico}\n`;
+      }
+
+      message += `\n🛡️ *GARANTIA E PRÓXIMA MANUTENÇÃO:*\nEste serviço tem garantia de 90 dias sobre a mão de obra.\n`;
+      
+      if (clienteData.tipoServico === 'Troca de areia') {
+        const nextDate = new Date();
+        nextDate.setMonth(nextDate.getMonth() + 18);
+        const monthYear = nextDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+        message += `\n🔄 Próxima Troca Recomendada: ${monthYear} (Já agendamos um lembrete para você!)\n`;
+      }
+
+    } else {
+      // Relatório Padrão (Limpeza)
+      message += `🏊‍♂️ *Relatório de Serviço - ${clienteData.nome}*\n\n`;
+      message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
+      message += `📍 Endereço: ${clienteData.endereco}\n`;
+      message += `🔧 Serviço: ${clienteData.tipoServico}\n`;
+      message += `💰 Valor: R$ ${clienteData.valor.toFixed(2)}\n\n`;
+      
+      if (relatorioData.descricaoServico) {
+        message += `📝 *Descrição do Serviço:*\n${relatorioData.descricaoServico}\n\n`;
+      }
+      
+      message += `\n\n✅ Serviço realizado com sucesso!`;
     }
     
-    message += `\n\n✅ Serviço realizado com sucesso!`;
-    message += `\n\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre APP_`;
+    message += `\n\nEnviado via Piscineiro Mestre App`;
 
     const phoneNumber = clienteData.telefone.replace(/\D/g, '');
     const url = `https://wa.me/55${phoneNumber}?text=${encodeURIComponent(message)}`;
@@ -142,7 +218,8 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
       endereco: '',
       telefone: '',
       tipoServico: '',
-      valor: 0
+      valor: 0,
+      pecasUtilizadas: []
     });
     setRelatorioData({
       descricaoServico: '',
@@ -263,20 +340,133 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
               </span>
               <span className="text-gray-400 transition-transform duration-200">▼</span>
             </summary>
-            <div className="p-4 border-t border-gray-200 bg-white">
-              <Label htmlFor="tipoServico">Selecione o tipo de serviço *</Label>
-              <Select onValueChange={(value) => handleInputChange('tipoServico', value)} value={clienteData.tipoServico}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Escolha o tipo de serviço" />
-                </SelectTrigger>
-                <SelectContent>
-                  {tiposServico.map((tipo) => (
-                    <SelectItem key={tipo} value={tipo}>
-                      {tipo}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="p-4 border-t border-gray-200 bg-white space-y-4">
+              <div>
+                <Label htmlFor="tipoServico">Selecione o tipo de serviço *</Label>
+                <Select onValueChange={(value) => handleInputChange('tipoServico', value)} value={clienteData.tipoServico}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Escolha o tipo de serviço" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tiposServico.map((tipo) => (
+                      <SelectItem key={tipo} value={tipo}>
+                        {tipo}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Campos Específicos para Troca de Areia */}
+              {clienteData.tipoServico === 'Troca de areia' && (
+                <div className="space-y-4 p-4 bg-orange-50 rounded-lg border border-orange-100">
+                  <h4 className="font-medium text-orange-800 flex items-center gap-2">
+                    <Wrench className="h-4 w-4" />
+                    Detalhes da Troca de Areia
+                  </h4>
+                  
+                  <div>
+                    <Label htmlFor="equipamento">Equipamento (Filtro)</Label>
+                    <Input
+                      id="equipamento"
+                      value={clienteData.equipamento || ''}
+                      onChange={(e) => handleInputChange('equipamento', e.target.value)}
+                      placeholder="Ex: Sibrape BR-40"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="cargaUtilizada">Carga Utilizada</Label>
+                    <Input
+                      id="cargaUtilizada"
+                      value={clienteData.cargaUtilizada || ''}
+                      onChange={(e) => handleInputChange('cargaUtilizada', e.target.value)}
+                      placeholder="Ex: 3 sacos de 25kg (Areia Especial)"
+                    />
+                  </div>
+
+                  <div className="text-sm text-orange-600 bg-orange-100 p-2 rounded">
+                    ℹ️ A próxima troca será calculada automaticamente para daqui a 1 ano e meio.
+                  </div>
+                </div>
+              )}
+
+              {/* Campos Específicos para Manutenção Hidráulica */}
+              {clienteData.tipoServico === 'Manutenção hidráulica' && (
+                <div className="space-y-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                  <h4 className="font-medium text-blue-800 flex items-center gap-2">
+                    <Wrench className="h-4 w-4" />
+                    Detalhes do Reparo
+                  </h4>
+                  
+                  <div>
+                    <Label htmlFor="problemaIdentificado">Problema Identificado</Label>
+                    <Textarea
+                      id="problemaIdentificado"
+                      value={clienteData.problemaIdentificado || ''}
+                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('problemaIdentificado', e.target.value)}
+                      placeholder="Ex: Vazamento no registro de retorno"
+                      rows={2}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="solucaoAplicada">Solução Aplicada</Label>
+                    <Textarea
+                      id="solucaoAplicada"
+                      value={clienteData.solucaoAplicada || ''}
+                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('solucaoAplicada', e.target.value)}
+                      placeholder="Ex: Substituição do anel de vedação e luva de união"
+                      rows={2}
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="mb-2 block">Peças Utilizadas</Label>
+                    <div className="flex gap-2 mb-2">
+                      <Input
+                        placeholder="Nome da peça"
+                        value={novaPeca.nome}
+                        onChange={(e) => setNovaPeca(prev => ({ ...prev, nome: e.target.value }))}
+                        className="flex-1"
+                      />
+                      <Input
+                        type="number"
+                        placeholder="Valor (R$)"
+                        value={novaPeca.valor}
+                        onChange={(e) => setNovaPeca(prev => ({ ...prev, valor: e.target.value }))}
+                        className="w-24"
+                      />
+                      <Button type="button" onClick={handleAddPeca} size="sm" variant="secondary">
+                        Adicionar
+                      </Button>
+                    </div>
+                    
+                    {clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0 && (
+                      <ul className="space-y-1 bg-white p-2 rounded border border-blue-100">
+                        {clienteData.pecasUtilizadas.map((peca, index) => (
+                          <li key={index} className="flex justify-between items-center text-sm p-1 hover:bg-gray-50 rounded">
+                            <span>{peca.nome}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">R$ {peca.valor.toFixed(2)}</span>
+                              <button 
+                                onClick={() => handleRemovePeca(index)}
+                                className="text-red-500 hover:text-red-700"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                        <li className="pt-2 mt-2 border-t border-gray-100 flex justify-between font-bold text-sm">
+                          <span>Total Peças:</span>
+                          <span>R$ {clienteData.pecasUtilizadas.reduce((acc, curr) => acc + curr.valor, 0).toFixed(2)}</span>
+                        </li>
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </details>
 
