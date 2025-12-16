@@ -352,6 +352,9 @@ export function DailyRouteWidget() {
             id: doc.id,
             ...data,
             name: data.nome || 'Cliente sem nome', // Mapeia 'nome' para 'name'
+            address: data.endereco || '', // Mapeia 'endereco' para 'address'
+            phone: data.telefone || '', // Mapeia 'telefone' para 'phone'
+            neighborhood: '', // Clientes avulsos geralmente não têm bairro separado, ou está no endereço
             isServiceAvulso: true,
             serviceType: data.serviceType || 'Serviço Avulso'
           };

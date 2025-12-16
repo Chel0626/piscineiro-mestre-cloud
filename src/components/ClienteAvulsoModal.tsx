@@ -11,8 +11,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { IMaskInput } from 'react-imask';
-import { User, Wrench, DollarSign, FileText, CheckCircle, MessageCircle, Calendar } from 'lucide-react';
+import { User, Wrench, DollarSign, FileText, CheckCircle, MessageCircle, Calendar, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useClients } from '@/hooks/useClients';
 
 interface ClienteAvulsoModalProps {
   isOpen: boolean;
@@ -43,8 +44,10 @@ const tiposServico = [
 
 export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps) {
   const { user } = useAuth();
+  const { clients } = useClients();
   const [serviceMode, setServiceMode] = useState<'execute' | 'schedule'>('execute');
   const [scheduledDate, setScheduledDate] = useState('');
+  const [selectedClientId, setSelectedClientId] = useState<string>('new');
   
   const [clienteData, setClienteData] = useState<ClienteAvulsoData>({
     nome: '',
@@ -63,6 +66,28 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [servicoConcluido, setServicoConcluido] = useState(false);
+
+  const handleClientSelect = (clientId: string) => {
+    setSelectedClientId(clientId);
+    if (clientId === 'new') {
+      setClienteData(prev => ({
+        ...prev,
+        nome: '',
+        endereco: '',
+        telefone: ''
+      }));
+    } else {
+      const client = clients.find(c => c.id === clientId);
+      if (client) {
+        setClienteData(prev => ({
+          ...prev,
+          nome: client.name,
+          endereco: client.address,
+          telefone: client.phone || ''
+        }));
+      }
+    }
+  };
 
   const handleInputChange = (field: keyof ClienteAvulsoData, value: any) => {
     setClienteData(prev => ({ ...prev, [field]: value }));
@@ -227,6 +252,7 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
     setServicoConcluido(false);
     setServiceMode('execute');
     setScheduledDate('');
+    setSelectedClientId('new');
     onClose();
   };
 
@@ -297,6 +323,33 @@ export function ClienteAvulsoModal({ isOpen, onClose }: ClienteAvulsoModalProps)
               <span className="text-gray-400 transition-transform duration-200">▼</span>
             </summary>
             <div className="p-4 border-t border-gray-200 bg-white space-y-4">
+              {/* Seleção de Cliente Existente */}
+              <div>
+                <Label htmlFor="clientSelect">Selecionar Cliente (Opcional)</Label>
+                <Select value={selectedClientId} onValueChange={handleClientSelect}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um cliente ou crie novo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">➕ Novo Cliente / Não Cadastrado</SelectItem>
+                    {clients.map((client) => (
+                      <SelectItem key={client.id} value={client.id}>
+                        {client.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-gray-200" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-white px-2 text-gray-500">Ou preencha manualmente</span>
+                </div>
+              </div>
+
               <div>
                 <Label htmlFor="nome">Nome Completo *</Label>
                 <Input
