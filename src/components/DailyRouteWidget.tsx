@@ -317,6 +317,10 @@ export function DailyRouteWidget() {
         if (clientId) visitedIds.add(clientId);
       });
 
+      // Adicionar serviços avulsos já concluídos (se houver lógica para isso, mas por padrão eles somem da lista 'scheduled')
+      // Se quisermos mostrar os concluídos, precisaríamos buscar status='completed' também.
+      // Por enquanto, assumimos que se está na lista 'scheduled', não foi visitado.
+
       setVisitedToday(visitedIds);
       lastLoadTimeRef.current = now; // Atualiza timestamp do cache
       lastLoadDateRef.current = currentDate; // Atualiza data do cache
@@ -342,12 +346,16 @@ export function DailyRouteWidget() {
       
       try {
         const snapshot = await getDocs(q);
-        const services = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-          isServiceAvulso: true,
-          serviceType: doc.data().serviceType || 'Serviço Avulso'
-        })) as unknown as DailyClient[];
+        const services = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            ...data,
+            name: data.nome || 'Cliente sem nome', // Mapeia 'nome' para 'name'
+            isServiceAvulso: true,
+            serviceType: data.serviceType || 'Serviço Avulso'
+          };
+        }) as unknown as DailyClient[];
         
         setScheduledServices(services);
       } catch (error) {
@@ -550,13 +558,22 @@ export function DailyRouteWidget() {
     console.log('🔥 Finalizando visita para cliente:', clientId);
     setLoadingClientId(clientId); // Mostrar loading
     try {
-      // Adiciona visita simples sem dados detalhados
-      await addDoc(collection(db, 'clients', clientId, 'visits'), {
-        date: new Date(),
-        timestamp: Timestamp.now(),
-        registeredBy: auth.currentUser?.uid,
-        type: 'quick-finalize'
-      });
+      // Verifica se é um serviço avulso
+      const isAvulso = scheduledServices.some(s => s.id === clientId);
+      
+      if (isAvulso) {
+        // Atualiza o status do serviço avulso
+        const serviceRef = doc(db, 'clientes-avulsos', clientId);
+        await setDoc(serviceRef, { status: 'completed' }, { merge: true });
+      } else {
+        // Adiciona visita simples sem dados detalhados para clientes normais
+        await addDoc(collection(db, 'clients', clientId, 'visits'), {
+          date: new Date(),
+          timestamp: Timestamp.now(),
+          registeredBy: auth.currentUser?.uid,
+          type: 'quick-finalize'
+        });
+      }
 
       // Adicionar cliente à lista de visitados
       setVisitedToday(prev => new Set(prev).add(clientId));
