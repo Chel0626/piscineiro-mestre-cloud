@@ -45,7 +45,8 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
         const technicalServices = services.filter(s => 
           s.tipoServico === 'Manutenção hidráulica' || 
           s.tipoServico === 'Troca de areia' ||
-          s.tipoServico === 'Instalação de equipamentos'
+          s.tipoServico === 'Instalação de equipamentos' ||
+          s.tipoServico === 'Outros'
         );
 
         setRepairs(technicalServices);
@@ -65,7 +66,7 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <Wrench className="h-5 w-5 text-blue-600" />
-            Histórico de Reparo Hidráulico
+            Histórico de Reparo
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -80,13 +81,13 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
           <Wrench className="h-5 w-5 text-blue-600" />
-          Histórico de Reparo Hidráulico
+          Histórico de Reparo
         </CardTitle>
       </CardHeader>
       <CardContent>
         {repairs.length === 0 ? (
           <p className="text-sm text-gray-500 text-center py-4">
-            Nenhum registro de reparo hidráulico encontrado.
+            Nenhum registro de reparo encontrado.
           </p>
         ) : (
           <div className="space-y-4">
