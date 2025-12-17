@@ -14,18 +14,14 @@ import { ClientForm } from '@/components/ClientForm';
 import { MoreHorizontal, User, MapPin, Calendar, Search, ChevronDown, ChevronUp, Clock, Edit, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { deleteDoc, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
-import { ClienteAvulsoModal } from '@/components/ClienteAvulsoModal';
 
 export default function ClientesPage() {
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState('');
     const [isClientesFixosExpanded, setIsClientesFixosExpanded] = useState(true);
     const [isClientesAvulsosExpanded, setIsClientesAvulsosExpanded] = useState(false);
-    const [selectedAvulsoService, setSelectedAvulsoService] = useState<any>(null);
-    const [avulsoModalOpen, setAvulsoModalOpen] = useState(false);
     
     // Toda a lógica agora vem do nosso hook customizado.
     const {
@@ -77,23 +73,6 @@ export default function ClientesPage() {
 
     const handleCardClick = (clientId: string) => {
         router.push(`/dashboard/clientes/${clientId}`);
-    };
-
-    const handleEditAvulso = (service: any) => {
-        setSelectedAvulsoService(service);
-        setAvulsoModalOpen(true);
-    };
-
-    const handleDeleteAvulso = async (serviceId: string) => {
-        if (confirm('Tem certeza que deseja excluir este serviço avulso?')) {
-            try {
-                await deleteDoc(doc(db, 'clientes-avulsos', serviceId));
-                toast.success('Serviço excluído com sucesso');
-            } catch (error) {
-                console.error('Erro ao excluir serviço:', error);
-                toast.error('Erro ao excluir serviço');
-            }
-        }
     };
 
     return (
@@ -305,13 +284,25 @@ export default function ClientesPage() {
                                                             </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
-                                                            <DropdownMenuItem onClick={() => handleEditAvulso(cliente)}>
+                                                            <DropdownMenuItem onClick={() => {
+                                                                if (cliente.clientId) {
+                                                                    router.push(`/dashboard/clientes/${cliente.clientId}`);
+                                                                } else {
+                                                                    toast.error("Este serviço não está vinculado a um cadastro de cliente.");
+                                                                }
+                                                            }}>
                                                                 <Edit className="mr-2 h-4 w-4" />
-                                                                Editar
+                                                                Editar Cadastro
                                                             </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => handleDeleteAvulso(cliente.id)} className="text-red-600">
+                                                            <DropdownMenuItem onClick={() => {
+                                                                if (cliente.clientId) {
+                                                                    openAlert(cliente.clientId);
+                                                                } else {
+                                                                    toast.error("Este serviço não está vinculado a um cadastro de cliente.");
+                                                                }
+                                                            }} className="text-red-600">
                                                                 <Trash2 className="mr-2 h-4 w-4" />
-                                                                Excluir
+                                                                Excluir Cadastro
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
@@ -352,16 +343,6 @@ export default function ClientesPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
-            {/* Modal de Edição de Serviço Avulso */}
-            <ClienteAvulsoModal
-                isOpen={avulsoModalOpen}
-                onClose={() => {
-                    setAvulsoModalOpen(false);
-                    setSelectedAvulsoService(null);
-                }}
-                existingService={selectedAvulsoService}
-            />
 
             {/* Alert Dialog */}
             <AlertDialog open={isAlertOpen} onOpenChange={(isOpen) => !isOpen && closeAlert()}>

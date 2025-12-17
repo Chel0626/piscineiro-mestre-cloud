@@ -16,6 +16,7 @@ export interface ClienteAvulso {
   descricaoServico?: string;
   timestamp: Timestamp;
   mes: string; // YYYY-MM para faturamento
+  clientId?: string;
 }
 
 export function useClientesAvulsos() {
