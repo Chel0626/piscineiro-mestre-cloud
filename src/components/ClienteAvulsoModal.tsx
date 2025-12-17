@@ -89,13 +89,16 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         nome: existingService.name || existingService.nome || '',
         endereco: existingService.address || existingService.endereco || '',
         telefone: existingService.phone || existingService.telefone || '',
-        tipoServico: existingService.serviceType || existingService.tipoServico || '',
+        tipoServico: existingService.tipoServico || existingService.serviceType || '',
         valor: existingService.valor || 0,
         pecasUtilizadas: existingService.pecasUtilizadas || [],
         equipamento: existingService.equipamento || '',
         cargaUtilizada: existingService.cargaUtilizada || '',
         problemaIdentificado: existingService.problemaIdentificado || '',
         solucaoAplicada: existingService.solucaoAplicada || '',
+      });
+      setRelatorioData({
+        descricaoServico: existingService.descricaoServico || existingService.description || '',
       });
       setServiceMode('execute'); // Se já existe, estamos executando/finalizando
     } else if (!existingService && isOpen) {
@@ -107,6 +110,9 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         tipoServico: '',
         valor: 0,
         pecasUtilizadas: []
+      });
+      setRelatorioData({
+        descricaoServico: '',
       });
       setServiceMode('execute');
       setSelectedClientId('new');
