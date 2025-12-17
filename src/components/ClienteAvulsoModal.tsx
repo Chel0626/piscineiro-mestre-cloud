@@ -263,7 +263,12 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
       message += `📋 *DETALHES TÉCNICOS:*\n`;
       if (clienteData.tipoServico === 'Troca de areia') {
         if (clienteData.equipamento) message += `Filtro: ${clienteData.equipamento}\n`;
-        if (clienteData.cargaUtilizada) message += `Material: ${clienteData.cargaUtilizada}\n`;
+        if (clienteData.cargaUtilizada) {
+          // Verifica se é apenas número para adicionar o sufixo
+          const isNumber = /^\d+$/.test(clienteData.cargaUtilizada.trim());
+          const cargaTexto = isNumber ? `${clienteData.cargaUtilizada} kg de areia para filtro de piscinas` : clienteData.cargaUtilizada;
+          message += `Material: ${cargaTexto}\n`;
+        }
       }
       
       if (clienteData.tipoServico === 'Manutenção hidráulica') {
@@ -276,6 +281,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
           });
         }
       }
+
+      message += `\n💰 *Valor Total:* R$ ${clienteData.valor.toFixed(2)}\n`;
 
       if (relatorioData.descricaoServico) {
         message += `\n✅ *SITUAÇÃO:* ${relatorioData.descricaoServico}\n`;
@@ -361,31 +368,33 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
           {/* Passo 1: Cliente e Agendamento */}
           {currentStep === 1 && (
             <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-              {/* Seleção de Modo */}
-              <div className="flex gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    id="execute"
-                    name="serviceMode"
-                    checked={serviceMode === 'execute'}
-                    onChange={() => setServiceMode('execute')}
-                    className="w-4 h-4 text-blue-600"
-                  />
-                  <Label htmlFor="execute" className="cursor-pointer">Execução Imediata</Label>
+              {/* Seleção de Modo - Apenas se não for serviço existente */}
+              {!existingService && (
+                <div className="flex gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      id="execute"
+                      name="serviceMode"
+                      checked={serviceMode === 'execute'}
+                      onChange={() => setServiceMode('execute')}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    <Label htmlFor="execute" className="cursor-pointer">Execução Imediata</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      id="schedule"
+                      name="serviceMode"
+                      checked={serviceMode === 'schedule'}
+                      onChange={() => setServiceMode('schedule')}
+                      className="w-4 h-4 text-blue-600"
+                    />
+                    <Label htmlFor="schedule" className="cursor-pointer">Agendamento</Label>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    id="schedule"
-                    name="serviceMode"
-                    checked={serviceMode === 'schedule'}
-                    onChange={() => setServiceMode('schedule')}
-                    className="w-4 h-4 text-blue-600"
-                  />
-                  <Label htmlFor="schedule" className="cursor-pointer">Agendamento</Label>
-                </div>
-              </div>
+              )}
 
               {/* Data de Agendamento */}
               {serviceMode === 'schedule' && (
@@ -410,32 +419,36 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                   Dados do Cliente
                 </h3>
                 
-                {/* Seleção de Cliente Existente */}
-                <div>
-                  <Label htmlFor="clientSelect">Selecionar Cliente (Opcional)</Label>
-                  <Select value={selectedClientId} onValueChange={handleClientSelect}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione um cliente ou crie novo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="new">➕ Novo Cliente / Não Cadastrado</SelectItem>
-                      {clients.map((client) => (
-                        <SelectItem key={client.id} value={client.id}>
-                          {client.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Seleção de Cliente Existente - Apenas se não for serviço existente */}
+                {!existingService && (
+                  <>
+                    <div>
+                      <Label htmlFor="clientSelect">Selecionar Cliente (Opcional)</Label>
+                      <Select value={selectedClientId} onValueChange={handleClientSelect}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione um cliente ou crie novo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="new">➕ Novo Cliente / Não Cadastrado</SelectItem>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id}>
+                              {client.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                <div className="relative py-2">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-gray-200" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white px-2 text-gray-500">Ou preencha manualmente</span>
-                  </div>
-                </div>
+                    <div className="relative py-2">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t border-gray-200" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-white px-2 text-gray-500">Ou preencha manualmente</span>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div>
                   <Label htmlFor="nome">Nome Completo *</Label>
@@ -516,13 +529,19 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                     </div>
 
                     <div>
-                      <Label htmlFor="cargaUtilizada">Carga Utilizada</Label>
-                      <Input
-                        id="cargaUtilizada"
-                        value={clienteData.cargaUtilizada || ''}
-                        onChange={(e) => handleInputChange('cargaUtilizada', e.target.value)}
-                        placeholder="Ex: 3 sacos de 25kg (Areia Especial)"
-                      />
+                      <Label htmlFor="cargaUtilizada">Carga Utilizada (kg)</Label>
+                      <div className="relative">
+                        <Input
+                          id="cargaUtilizada"
+                          value={clienteData.cargaUtilizada || ''}
+                          onChange={(e) => handleInputChange('cargaUtilizada', e.target.value)}
+                          placeholder="Ex: 150"
+                          className="pr-12"
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500">
+                          kg
+                        </div>
+                      </div>
                     </div>
 
                     <div className="text-sm text-orange-600 bg-orange-100 p-2 rounded">
@@ -643,16 +662,27 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                     </h3>
 
                     <div>
-                      <Label htmlFor="valor">Valor Total do Serviço (R$) *</Label>
-                      <Input
-                        id="valor"
-                        type="number"
-                        step="0.01"
-                        value={clienteData.valor}
-                        onChange={(e) => handleInputChange('valor', Number(e.target.value))}
-                        placeholder="150.00"
-                        className="text-lg font-bold text-green-700"
-                      />
+                      <Label htmlFor="valor">Valor Total do Serviço *</Label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-green-700 font-bold">
+                          R$
+                        </div>
+                        <IMaskInput
+                          id="valor"
+                          mask={Number}
+                          radix=","
+                          mapToRadix={['.']}
+                          thousandsSeparator="."
+                          scale={2}
+                          padFractionalZeros={true}
+                          normalizeZeros={true}
+                          value={String(clienteData.valor)}
+                          unmask={true}
+                          onAccept={(value) => handleInputChange('valor', Number(value))}
+                          placeholder="0,00"
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-lg font-bold text-green-700 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pl-10"
+                        />
+                      </div>
                     </div>
 
                     <div>
