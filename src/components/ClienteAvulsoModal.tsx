@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -46,6 +46,29 @@ const tiposServico = [
 export function ClienteAvulsoModal({ isOpen, onClose, existingService }: ClienteAvulsoModalProps) {
   const { user } = useAuth();
   const { clients } = useClients();
+  const [piscineiroName, setPiscineiroName] = useState('');
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (user) {
+        try {
+          const profileRef = doc(db, 'piscineiroProfiles', user.uid);
+          const profileSnap = await getDoc(profileRef);
+          if (profileSnap.exists()) {
+            const data = profileSnap.data();
+            setPiscineiroName(data.name || user.displayName || 'Técnico');
+          } else {
+            setPiscineiroName(user.displayName || 'Técnico');
+          }
+        } catch (error) {
+          console.error("Error fetching profile:", error);
+          setPiscineiroName(user.displayName || 'Técnico');
+        }
+      }
+    };
+    fetchProfile();
+  }, [user]);
+
   const [serviceMode, setServiceMode] = useState<'execute' | 'schedule'>('execute');
   const [scheduledDate, setScheduledDate] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string>('new');
@@ -255,7 +278,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
       // Relatório Técnico
       message += `🛠️ *RELATÓRIO DE SERVIÇO TÉCNICO*\n*MHM Piscinas & Serviços*\n\n`;
       message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
-      message += `👤 Técnico: ${user?.displayName || 'Técnico'}\n`;
+      message += `👤 Técnico: ${piscineiroName}\n`;
       message += `📍 Cliente: ${clienteData.nome}\n\n`;
       
       message += `🔧 *SERVIÇO REALIZADO:* ${clienteData.tipoServico}\n\n`;
