@@ -40,6 +40,9 @@ export const clientFormSchema = z.object({
   
   // Data de início do contrato
   contractStartDate: z.string().optional(),
+  
+  // Tipo de cliente (ad-hoc ou monthly/undefined)
+  type: z.string().optional(),
 });
 
 // Schema para compatibilidade com dados antigos (migração)

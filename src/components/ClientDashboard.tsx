@@ -10,6 +10,7 @@ import { RegisterMaintenanceModal } from './RegisterMaintenanceModal';
 import { AdjustContractModal } from './AdjustContractModal';
 import { ParametersChart } from './ParametersChart';
 import { ChemicalAnalysisChart } from './ChemicalAnalysisChart';
+import { HydraulicRepairHistoryCard } from './HydraulicRepairHistoryCard';
 
 // Tipos baseados no JSON sugerido
 export type ClientProfile = {
@@ -53,6 +54,7 @@ export type Financial = {
 
 export type ClientData = {
   id: string;
+  type?: 'ad-hoc' | 'monthly' | string; // Adicionado tipo do cliente
   profile: ClientProfile;
   equipment: Equipment;
   financial: Financial;
@@ -70,6 +72,8 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
 
   // Dados dinâmicos do Firestore
   const { client: clientDetails, visits, isLoading } = useClientDetails(client.id);
+  
+  const isAdHoc = clientData.type === 'ad-hoc';
 
   // Atualização do perfil
   async function handleSaveProfile(newProfile: ClientProfile) {
@@ -286,18 +290,26 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
           onRegisterMaintenance={() => setShowMaintenanceModal(true)} 
           onSave={handleSaveEquipment}
         />
-        <FinancialCard 
-          financial={clientData.financial} 
-          onAdjustContract={() => setShowAdjustModal(true)} 
-          onDeleteHistoryItem={handleDeleteHistoryItem}
-          onSave={handleSaveFinancial}
-        />
-
-        {/* Card: Histórico de Análises Químicas (dinâmico) */}
-        {isLoading ? (
-          <div className="text-center p-4 text-gray-500">Carregando análises...</div>
+        
+        {/* Renderização Condicional baseada no tipo de cliente */}
+        {isAdHoc ? (
+          <HydraulicRepairHistoryCard clientId={client.id} />
         ) : (
-          <ChemicalAnalysisChart visits={visits} />
+          <>
+            <FinancialCard 
+              financial={clientData.financial} 
+              onAdjustContract={() => setShowAdjustModal(true)} 
+              onDeleteHistoryItem={handleDeleteHistoryItem}
+              onSave={handleSaveFinancial}
+            />
+
+            {/* Card: Histórico de Análises Químicas (dinâmico) */}
+            {isLoading ? (
+              <div className="text-center p-4 text-gray-500">Carregando análises...</div>
+            ) : (
+              <ChemicalAnalysisChart visits={visits} />
+            )}
+          </>
         )}
       </div>
 

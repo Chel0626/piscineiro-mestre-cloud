@@ -35,6 +35,7 @@ export default function ClienteDetailPage() {
     <div className="p-2 sm:p-4 space-y-6">
       <ClientDashboard client={{
         id: clientId,
+        type: client.type, // Passando o tipo do cliente
         profile: {
           name: client.name,
           address: client.address,
@@ -65,12 +66,16 @@ export default function ClienteDetailPage() {
           reajusteHistory: client.reajusteHistory || [],
         },
       }} />
-      <ClientOperationalPanel
-        poolVolume={poolVolume}
-        clientName={clientName}
-        inventory={inventory}
-        onInventoryUpdate={handleInventoryUpdate}
-      />
+      
+      {/* Painel Operacional (Estoque) - Apenas para clientes mensais */}
+      {client.type !== 'ad-hoc' && (
+        <ClientOperationalPanel
+          poolVolume={poolVolume}
+          clientName={clientName}
+          inventory={inventory}
+          onInventoryUpdate={handleInventoryUpdate}
+        />
+      )}
     </div>
   );
 }
