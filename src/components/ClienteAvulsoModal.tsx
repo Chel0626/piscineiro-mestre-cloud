@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -172,18 +172,41 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
     } else {
       const client = clients.find(c => c.id === clientId);
       if (client) {
-        setClienteData(prev => ({
-          ...prev,
-          nome: client.name,
-          endereco: client.address,
-          telefone: client.phone || ''
-        }));
+        setClienteData(prev => {
+          const newData = {
+            ...prev,
+            nome: client.name,
+            endereco: client.address,
+            telefone: client.phone || ''
+          };
+
+          // Se já estiver selecionado Troca de areia, preencher dados do equipamento
+          if (prev.tipoServico === 'Troca de areia') {
+            if (client.filterModel) newData.equipamento = client.filterModel;
+            if (client.filterSandKg) newData.cargaUtilizada = client.filterSandKg.toString();
+          }
+
+          return newData;
+        });
       }
     }
   };
 
   const handleInputChange = (field: keyof ClienteAvulsoData, value: any) => {
-    setClienteData(prev => ({ ...prev, [field]: value }));
+    setClienteData(prev => {
+      const newData = { ...prev, [field]: value };
+      
+      // Auto-preencher dados do equipamento se for Troca de areia e tiver cliente selecionado
+      if (field === 'tipoServico' && value === 'Troca de areia' && selectedClientId !== 'new') {
+        const client = clients.find(c => c.id === selectedClientId);
+        if (client) {
+          if (client.filterModel && !prev.equipamento) newData.equipamento = client.filterModel;
+          if (client.filterSandKg && !prev.cargaUtilizada) newData.cargaUtilizada = client.filterSandKg.toString();
+        }
+      }
+      
+      return newData;
+    });
   };
 
   const handleAddPeca = () => {
@@ -229,11 +252,59 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         nextSandChange = today.toISOString().split('T')[0];
       }
 
-      // Salvar no Firebase
+      // 1. Gerenciar Cliente (Criar ou Atualizar)
+      let finalClientId = selectedClientId;
+
+      // Se for um novo cliente (ou não selecionado), verificar se já existe pelo telefone ou criar
+      if (finalClientId === 'new') {
+        // Tentar encontrar cliente pelo telefone para evitar duplicidade
+        const clientsRef = collection(db, 'clients');
+        const q = query(clientsRef, where('phone', '==', clienteData.telefone), where('userId', '==', user.uid));
+        const querySnapshot = await getDocs(q);
+
+        if (!querySnapshot.empty) {
+          // Cliente já existe, usar o ID dele
+          finalClientId = querySnapshot.docs[0].id;
+          // Atualizar dados básicos se necessário (opcional, aqui mantemos o que já existe)
+        } else {
+          // Criar novo cliente na coleção 'clients'
+          const newClientRef = await addDoc(collection(db, 'clients'), {
+            userId: user.uid,
+            name: clienteData.nome,
+            address: clienteData.endereco,
+            phone: clienteData.telefone,
+            neighborhood: '', // Campo obrigatório no schema, mas vazio por enquanto
+            poolVolume: 0,
+            serviceValue: 0,
+            visitFrequency: 'weekly', // Padrão
+            visitDays: [], // Sem dias fixos
+            paymentDueDate: 10, // Padrão
+            createdAt: serverTimestamp(),
+            type: 'ad-hoc', // Marcador para identificar clientes avulsos
+            status: 'active'
+          });
+          finalClientId = newClientRef.id;
+        }
+      }
+
+      // 2. Atualizar Equipamento do Cliente (Se for Troca de Areia)
+      if (clienteData.tipoServico === 'Troca de areia' && finalClientId !== 'new') {
+        const clientRef = doc(db, 'clients', finalClientId);
+        await updateDoc(clientRef, {
+          filterModel: clienteData.equipamento,
+          // Tentar extrair apenas o número se possível, ou salvar string
+          filterSandKg: parseFloat(clienteData.cargaUtilizada?.replace(/\D/g, '') || '0'), 
+          lastSandChange: scheduledDate || new Date().toISOString().split('T')[0],
+          nextSandChange: nextSandChange
+        });
+      }
+
+      // 3. Salvar o Serviço (Histórico)
       const docData = {
         ...clienteData,
         ...relatorioData,
         userId: user.uid,
+        clientId: finalClientId, // Vínculo com o cliente real
         timestamp: serverTimestamp(),
         mes: new Date().toISOString().slice(0, 7), // YYYY-MM para faturamento
         status: serviceMode === 'schedule' ? 'scheduled' : 'completed',
@@ -247,6 +318,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         const serviceRef = doc(db, 'clientes-avulsos', existingService.id);
         await updateDoc(serviceRef, {
           ...docData,
+          clientId: finalClientId, // Garantir que o vínculo seja atualizado/mantido
           status: 'completed' // Força status completed ao finalizar
         });
         toast.success('Serviço finalizado com sucesso!');
