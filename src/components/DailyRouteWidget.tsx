@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import { collection, query, where, getDocs, addDoc, Timestamp, doc, setDoc, getDoc, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, Timestamp, doc, setDoc, getDoc, limit, deleteDoc } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { ClientFormData } from '@/lib/validators/clientSchema';
 import { CheckoutModal } from '@/components/CheckoutModal';
@@ -33,6 +33,7 @@ import {
   useSortable
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Trash2 } from 'lucide-react';
 
 const getCurrentDayName = () => {
   const days = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
@@ -56,6 +57,7 @@ function SortableClientCard({
   onToggleExpand,
   onCheckout,
   onFinalize,
+  onDelete,
   isLoading
 }: { 
   client: DailyClient;
@@ -64,6 +66,7 @@ function SortableClientCard({
   onToggleExpand: () => void;
   onCheckout: () => void;
   onFinalize: () => void;
+  onDelete?: () => void;
   isLoading: boolean;
 }) {
   const {
@@ -200,15 +203,30 @@ function SortableClientCard({
               className="flex-1 min-w-[140px]"
             >
               <ListChecks className="mr-2 h-4 w-4" />
-              Registro de Visita
+              {client.isServiceAvulso ? 'Editar Serviço' : 'Registro de Visita'}
             </Button>
 
-            {!client.isRescheduled && (
+            {!client.isRescheduled && !client.isServiceAvulso && (
               <DayReschedule
                 clientId={client.id}
                 clientName={client.name}
                 originalDay={today}
               />
+            )}
+
+            {client.isServiceAvulso && onDelete && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                disabled={isLoading}
+                title="Excluir serviço"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             )}
 
             {!isCompleted && (
@@ -602,6 +620,21 @@ export function DailyRouteWidget() {
     }
   };
 
+  const handleDeleteService = async (serviceId: string) => {
+    // A confirmação já é feita no componente SortableClientCard
+    try {
+      await deleteDoc(doc(db, 'clientes-avulsos', serviceId));
+      toast.success('Serviço excluído com sucesso');
+      // Atualizar lista local removendo o serviço
+      setScheduledServices(prev => prev.filter(s => s.id !== serviceId));
+      // Remover da lista de itens ordenados também
+      setItems(prev => prev.filter(id => id !== serviceId));
+    } catch (error) {
+      console.error('Erro ao excluir serviço:', error);
+      toast.error('Erro ao excluir serviço');
+    }
+  };
+
   const toggleClientExpansion = (clientId: string) => {
     setExpandedClients(prev => {
       const newSet = new Set(prev);
@@ -711,6 +744,7 @@ export function DailyRouteWidget() {
                           onToggleExpand={() => toggleClientExpansion(client.id)}
                           onCheckout={() => handleCheckout(client.id)}
                           onFinalize={() => handleFinalize(client.id)}
+                          onDelete={() => handleDeleteService(client.id)}
                           isLoading={loadingClientId === client.id}
                         />
                       ))}
@@ -744,6 +778,7 @@ export function DailyRouteWidget() {
                       onToggleExpand={() => toggleClientExpansion(client.id)}
                       onCheckout={() => handleCheckout(client.id)}
                       onFinalize={() => handleFinalize(client.id)}
+                      onDelete={() => handleDeleteService(client.id)}
                       isLoading={loadingClientId === client.id}
                     />
                   ))}
