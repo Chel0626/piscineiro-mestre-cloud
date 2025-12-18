@@ -99,7 +99,7 @@ export function ProductSelector({
           {/* Controles de busca e filtro */}
           <div className="space-y-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
               <Input
                 placeholder="Buscar produtos..."
                 value={searchTerm}
@@ -132,7 +132,7 @@ export function ProductSelector({
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-sm">{product.name}</span>
+                      <span className="font-medium text-sm dark:text-gray-200">{product.name}</span>
                       <Badge variant="outline" className={getCategoryColor(product.category)}>
                         {getCategoryLabel(product.category)}
                       </Badge>
@@ -141,7 +141,7 @@ export function ProductSelector({
                       <p className="text-xs text-gray-500 dark:text-gray-400">{product.description}</p>
                     )}
                   </div>
-                  <Package className="h-4 w-4 text-gray-400" />
+                  <Package className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                 </div>
               ))}
               

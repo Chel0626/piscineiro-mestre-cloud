@@ -42,8 +42,8 @@ export function ChemicalAnalysisChart({ visits }: ChemicalAnalysisChartProps) {
 
   if (chartData.length === 0) {
     return (
-      <div className="flex items-center justify-center p-8 border rounded-lg bg-gray-50">
-        <p className="text-gray-500">Nenhum dado de análise disponível.</p>
+      <div className="flex items-center justify-center p-8 border rounded-lg bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+        <p className="text-gray-500 dark:text-gray-400">Nenhum dado de análise disponível.</p>
       </div>
     );
   }
@@ -58,14 +58,22 @@ export function ChemicalAnalysisChart({ visits }: ChemicalAnalysisChartProps) {
         <div className="h-[300px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" />
-              <YAxis />
-              <Tooltip />
+              <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.2} />
+              <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: 'rgba(255, 255, 255, 0.9)', 
+                  borderRadius: '8px', 
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                }}
+                labelStyle={{ color: '#1f2937', fontWeight: 'bold' }}
+              />
               <Legend />
-              <Bar dataKey="pH" fill="#3b82f6" name="pH" />
-              <Bar dataKey="Cloro" fill="#22c55e" name="Cloro (ppm)" />
-              <Bar dataKey="Alcalinidade" fill="#f59e0b" name="Alcalinidade (/10)" />
+              <Bar dataKey="pH" fill="#3b82f6" name="pH" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Cloro" fill="#22c55e" name="Cloro (ppm)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Alcalinidade" fill="#f59e0b" name="Alcalinidade (/10)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -76,7 +76,7 @@ export function FillReminderSimple({ onStateChange }: FillReminderSimpleProps) {
         <Card className="border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950">
           <CardContent className="p-4">
             <div className="text-center space-y-3">
-              <div className="text-2xl font-mono">
+              <div className="text-2xl font-mono text-blue-600 dark:text-blue-400">
                 {formatTime(timeRemaining)}
               </div>
               <div className="flex justify-center gap-2">

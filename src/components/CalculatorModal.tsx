@@ -323,7 +323,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ open, onClose,
                 </div>
               </div>
             </div>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
               <strong>Valores Ideais:</strong> pH 7.2-7.6 | Cloro 2-3 ppm | Alcalinidade 100-120 ppm
             </p>
           </div>
@@ -342,12 +342,12 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ open, onClose,
                       className="h-5 w-5"
                     />
                     <label htmlFor={produto.id} className="flex-1 text-sm font-medium cursor-pointer">
-                      {produto.name}: <span className="font-bold text-blue-600">{produto.quantity}{produto.unit}</span>
+                      {produto.name}: <span className="font-bold text-blue-600 dark:text-blue-400">{produto.quantity}{produto.unit}</span>
                     </label>
                   </div>
                 ))}
                 {selectedProducts.size > 0 && (
-                  <div className="flex items-center justify-between pt-3 border-t">
+                  <div className="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-gray-700">
                     <p className="text-sm text-green-600 dark:text-green-400">
                       ✓ {selectedProducts.size} produto(s) selecionado(s)
                     </p>
@@ -361,7 +361,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ open, onClose,
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-500">Aguardando parâmetros...</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Aguardando parâmetros...</p>
             )}
           </div>
         </div>

@@ -137,8 +137,8 @@ export function VisitProductManager({
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {products.map((product) => (
-                  <div key={product.id} className="flex items-center justify-between p-2 border rounded-lg">
-                    <span className="text-sm">{product.name}</span>
+                  <div key={product.id} className="flex items-center justify-between p-2 border dark:border-gray-700 rounded-lg">
+                    <span className="text-sm dark:text-gray-200">{product.name}</span>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -179,7 +179,7 @@ export function VisitProductManager({
                   </h4>
                   {productsUsed.map((product) => (
                     <div key={product.productName} className="flex items-center justify-between">
-                      <span className="text-sm">
+                      <span className="text-sm dark:text-gray-200">
                         {product.productName} (x{product.quantity})
                       </span>
                       <Button
@@ -211,8 +211,8 @@ export function VisitProductManager({
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {products.map((product) => (
-                  <div key={product.id} className="flex items-center justify-between p-2 border rounded-lg">
-                    <span className="text-sm">{product.name}</span>
+                  <div key={product.id} className="flex items-center justify-between p-2 border dark:border-gray-700 rounded-lg">
+                    <span className="text-sm dark:text-gray-200">{product.name}</span>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -254,7 +254,7 @@ export function VisitProductManager({
                     </h4>
                     {productsRequested.map((product) => (
                       <div key={product.productName} className="flex items-center justify-between">
-                        <span className="text-sm">
+                        <span className="text-sm dark:text-gray-200">
                           {product.productName} (x{product.quantity})
                         </span>
                         <Button

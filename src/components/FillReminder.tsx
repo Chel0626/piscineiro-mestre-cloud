@@ -190,10 +190,10 @@ export function FillReminder({ onStateChange }: FillReminderProps) {
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="text-center">
-                <div className="text-2xl font-mono font-bold text-blue-600">
+                <div className="text-2xl font-mono font-bold text-blue-600 dark:text-blue-400">
                   {formatTime(timeRemaining)}
                 </div>
-                <div className="text-xs text-gray-500">restantes</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">restantes</div>
               </div>
               
               <div className="flex gap-2">

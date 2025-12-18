@@ -98,7 +98,7 @@ export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing
         </p>
         <div className="w-full max-w-md mx-auto">
           <Progress value={progress} className="h-2" />
-          <p className="text-sm text-gray-500 mt-1">{Math.round(progress)}% completo</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{Math.round(progress)}% completo</p>
         </div>
       </div>
 
@@ -122,7 +122,7 @@ export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing
                       className="w-full"
                     />
                     {errors.nome && (
-                      <p className="text-sm text-red-600 break-words">{errors.nome.message}</p>
+                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.nome.message}</p>
                     )}
                   </div>
                   <div>
@@ -134,7 +134,7 @@ export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing
                       className="w-full"
                     />
                     {errors.sobrenome && (
-                      <p className="text-sm text-red-600 break-words">{errors.sobrenome.message}</p>
+                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.sobrenome.message}</p>
                     )}
                   </div>
                 </div>
@@ -149,7 +149,7 @@ export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing
                       className="w-full"
                     />
                     {errors.email && (
-                      <p className="text-sm text-red-600 break-words">{errors.email.message}</p>
+                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.email.message}</p>
                     )}
                   </div>
                   <div>
@@ -161,7 +161,7 @@ export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing
                       className="w-full"
                     />
                     {errors.telefone && (
-                      <p className="text-sm text-red-600 break-words">{errors.telefone.message}</p>
+                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.telefone.message}</p>
                     )}
                   </div>
                 </div>

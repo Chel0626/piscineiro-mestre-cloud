@@ -56,7 +56,7 @@ export function OverduePaymentsWidget() {
   };
 
   return (
-    <Card className="border-red-200 dark:border-red-700 bg-red-50 dark:bg-red-900/30">
+    <Card className="border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex-1">
@@ -64,7 +64,7 @@ export function OverduePaymentsWidget() {
               <AlertTriangle className="h-5 w-5" />
               Pagamentos Vencidos
             </CardTitle>
-            <CardDescription className="dark:text-red-300">
+            <CardDescription className="text-red-600/80 dark:text-red-300/80">
               {overdueClients.length} cliente(s) • Total: R$ {getTotalOverdue().toFixed(2)}
             </CardDescription>
           </div>
@@ -72,7 +72,7 @@ export function OverduePaymentsWidget() {
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-xs text-red-600 dark:text-red-400"
+            className="text-xs text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40"
           >
             {isExpanded ? 'Ocultar' : 'Expandir'}
           </Button>
@@ -87,15 +87,15 @@ export function OverduePaymentsWidget() {
             return (
               <li 
                 key={client.id} 
-                className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-700 rounded-lg cursor-pointer hover:bg-red-50 dark:hover:bg-red-800/30"
+                className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                 onClick={() => router.push(`/dashboard/clientes/${client.id}`)}
               >
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <User className="h-5 w-5 text-red-500 dark:text-red-400 flex-shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold dark:text-white truncate">{client.name}</p>
-                    <p className="text-sm text-muted-foreground dark:text-gray-400 truncate">{client.neighborhood}</p>
-                    <p className="text-xs text-red-600 dark:text-red-400">
+                    <p className="font-semibold text-gray-900 dark:text-gray-100 truncate">{client.name}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{client.neighborhood}</p>
+                    <p className="text-xs text-red-600 dark:text-red-400 font-medium">
                       {daysOverdue > 0 ? `${daysOverdue} dia(s) em atraso` : 'Venceu hoje'}
                     </p>
                   </div>

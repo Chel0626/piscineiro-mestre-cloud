@@ -131,31 +131,31 @@ export function BillingWidget() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="w-full justify-start p-3 h-auto bg-gray-700 hover:bg-gray-600 text-left overflow-hidden">
+        <Button variant="ghost" className="w-full justify-start p-3 h-auto bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-left overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm">
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between w-full mb-1">
               <div className="flex items-center gap-2 min-w-0">
-                <DollarSign className="h-4 w-4 text-green-400 flex-shrink-0" />
-                <span className="text-sm font-medium truncate">Faturamento</span>
+                <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0" />
+                <span className="text-sm font-medium truncate text-gray-900 dark:text-gray-100">Faturamento</span>
               </div>
               <div
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleShowValues(e);
                 }}
-                className="h-6 w-6 p-0 hover:bg-gray-500 flex-shrink-0 rounded cursor-pointer flex items-center justify-center"
+                className="h-6 w-6 p-0 hover:bg-gray-100 dark:hover:bg-gray-600 flex-shrink-0 rounded cursor-pointer flex items-center justify-center"
               >
                 {showValues ? (
-                  <EyeOff className="h-4 w-4 opacity-70" />
+                  <EyeOff className="h-4 w-4 opacity-70 text-gray-500 dark:text-gray-400" />
                 ) : (
-                  <Eye className="h-4 w-4 opacity-70" />
+                  <Eye className="h-4 w-4 opacity-70 text-gray-500 dark:text-gray-400" />
                 )}
               </div>
             </div>
-            <div className="text-base font-bold text-green-400 truncate">
+            <div className="text-base font-bold text-green-600 dark:text-green-400 truncate">
               {formatCurrency(billingData.totalMensal)}
             </div>
-            <div className="text-xs text-gray-400">Este mês</div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">Este mês</div>
           </div>
         </Button>
       </DialogTrigger>
@@ -163,7 +163,7 @@ export function BillingWidget() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-green-500" />
+            <DollarSign className="h-5 w-5 text-green-600 dark:text-green-500" />
             Resumo Financeiro
           </DialogTitle>
         </DialogHeader>
@@ -178,7 +178,7 @@ export function BillingWidget() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
+              <div className="text-2xl font-bold text-green-600 dark:text-green-400">
                 {formatCurrency(billingData.totalMensal)}
               </div>
               <p className="text-sm text-muted-foreground">
@@ -196,7 +196,7 @@ export function BillingWidget() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-600">
+              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
                 {formatCurrency(billingData.totalAnual)}
               </div>
               <p className="text-sm text-muted-foreground">
@@ -222,7 +222,7 @@ export function BillingWidget() {
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-purple-600">
+              <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                 {formatCurrency(adjustedAverage)}
               </div>
               <p className="text-sm text-muted-foreground">

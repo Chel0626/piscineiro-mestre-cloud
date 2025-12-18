@@ -57,7 +57,7 @@ export function PaymentsDueWidget() {
   };
 
   return (
-    <Card className="border-orange-200 dark:border-orange-700 bg-orange-50 dark:bg-orange-900/30">
+    <Card className="border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex-1">
@@ -65,7 +65,7 @@ export function PaymentsDueWidget() {
               <Clock className="h-5 w-5" />
               Vencimentos de Hoje
             </CardTitle>
-            <CardDescription className="dark:text-orange-300">
+            <CardDescription className="text-orange-600/80 dark:text-orange-300/80">
               {dueClients.length} cliente(s) • Total: R$ {getTotalDue().toFixed(2)}
             </CardDescription>
           </div>
@@ -73,7 +73,7 @@ export function PaymentsDueWidget() {
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-xs text-orange-600 dark:text-orange-400"
+            className="text-xs text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-900/40"
           >
             {isExpanded ? 'Ocultar' : 'Expandir'}
           </Button>
@@ -85,15 +85,15 @@ export function PaymentsDueWidget() {
           {dueClients.map(client => (
             <li 
               key={client.id} 
-              className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-700 rounded-lg cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-800/30"
+              className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-white dark:bg-gray-800 border border-orange-200 dark:border-orange-800 rounded-lg cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors"
               onClick={() => router.push(`/dashboard/clientes/${client.id}`)}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <User className="h-5 w-5 text-orange-500 dark:text-orange-400 flex-shrink-0" />
                 <div className="min-w-0 flex-1">
-                    <p className="font-semibold dark:text-white truncate">{client.name}</p>
-                    <p className="text-sm text-muted-foreground dark:text-gray-400 truncate">{client.neighborhood}</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Vence hoje</p>
+                    <p className="font-semibold text-gray-900 dark:text-gray-100 truncate">{client.name}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{client.neighborhood}</p>
+                    <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">Vence hoje</p>
                 </div>
               </div>
               

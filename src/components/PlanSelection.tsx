@@ -94,7 +94,7 @@ export function PlanSelection() {
   if (loading) {
     return (
       <div className="flex justify-center items-center p-8">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
       </div>
     );
   }
@@ -138,7 +138,7 @@ export function PlanSelection() {
                   {plan.price === 0 ? 'Grátis' : `R$ ${plan.price.toFixed(2).replace('.', ',')}`}
                 </span>
                 {plan.price > 0 && (
-                  <span className="text-gray-500 ml-2">
+                  <span className="text-gray-500 dark:text-gray-400 ml-2">
                     /{plan.interval === 'month' ? 'mês' : 'ano'}
                   </span>
                 )}
@@ -177,7 +177,7 @@ export function PlanSelection() {
         ))}
       </div>
       
-      <div className="mt-8 text-center text-sm text-gray-500">
+      <div className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
         <p>Pagamento seguro via Mercado Pago. Cancele quando quiser.</p>
       </div>
     </div>

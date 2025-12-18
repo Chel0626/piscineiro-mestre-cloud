@@ -55,7 +55,7 @@ export function PiscineiroProfileWidget() {
   // Se está carregando o perfil
   if (isLoading) {
     return (
-      <Card className="bg-gray-700 dark:bg-gray-800 border-gray-600 dark:border-gray-700">
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-blue-600 animate-pulse" />
@@ -64,7 +64,7 @@ export function PiscineiroProfileWidget() {
               <div className="h-3 bg-blue-600 rounded animate-pulse w-2/3" />
             </div>
           </div>
-          <p className="text-xs text-gray-400 mt-2">Carregando perfil...</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Carregando perfil...</p>
         </CardContent>
       </Card>
     );
@@ -73,9 +73,9 @@ export function PiscineiroProfileWidget() {
   // Se não há usuário logado
   if (!user) {
     return (
-      <Card className="bg-gray-700 dark:bg-gray-800 border-gray-600 dark:border-gray-700">
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardContent className="p-4">
-          <div className="text-center text-gray-400">
+          <div className="text-center text-gray-500 dark:text-gray-400">
             <p className="text-sm">Faça login para ver seu perfil</p>
           </div>
         </CardContent>
@@ -86,14 +86,14 @@ export function PiscineiroProfileWidget() {
   // Se houve erro
   if (error) {
     return (
-      <Card className="bg-gray-700 dark:bg-gray-800 border-gray-600 dark:border-gray-700">
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardContent className="p-4">
-          <div className="text-center text-red-400">
+          <div className="text-center text-red-500 dark:text-red-400">
             <p className="text-sm">{error}</p>
             <Button 
               variant="outline" 
               size="sm" 
-              className="mt-2 border-red-600 text-red-400 hover:bg-red-600 hover:text-white"
+              className="mt-2 border-red-200 dark:border-red-600 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-600 hover:text-red-600 dark:hover:text-white"
               onClick={() => window.location.reload()}
             >
               Tentar Novamente
@@ -107,12 +107,12 @@ export function PiscineiroProfileWidget() {
   // Se não há perfil
   if (!profile) {
     return (
-      <Card className="bg-gray-700 dark:bg-gray-800 border-gray-600 dark:border-gray-700">
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardContent className="p-4">
-          <div className="text-center text-gray-400">
+          <div className="text-center text-gray-500 dark:text-gray-400">
             <p className="text-sm">Perfil não encontrado</p>
             <Link href="/dashboard/perfil">
-              <Button variant="outline" size="sm" className="mt-2 border-gray-600 text-gray-300 hover:bg-gray-600">
+              <Button variant="outline" size="sm" className="mt-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600">
                 Criar Perfil
               </Button>
             </Link>
@@ -150,11 +150,11 @@ export function PiscineiroProfileWidget() {
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <Card className="bg-gray-700 dark:bg-gray-800 border-gray-600 dark:border-gray-700 overflow-hidden">
+      <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 overflow-hidden">
         <CollapsibleTrigger asChild>
           <Button 
             variant="ghost" 
-            className="w-full p-4 h-auto hover:bg-gray-600 dark:hover:bg-gray-700 transition-colors"
+            className="w-full p-4 h-auto hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
             <div className="flex items-center gap-3 w-full">
               <Avatar className="w-10 h-10">
@@ -164,12 +164,12 @@ export function PiscineiroProfileWidget() {
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 text-left min-w-0">
-                <p className="font-medium text-white truncate">
+                <p className="font-medium text-gray-900 dark:text-white truncate">
                   {profile.nome} {profile.sobrenome}
                 </p>
                 {/* 
                 {(profile.cidade || profile.estado) && (
-                  <p className="text-sm text-gray-300 flex items-center gap-1 truncate">
+                  <p className="text-sm text-gray-500 dark:text-gray-300 flex items-center gap-1 truncate">
                     <MapPin className="w-3 h-3 flex-shrink-0" />
                     <span className="truncate">
                       {[profile.cidade, profile.estado].filter(Boolean).join(', ')}
@@ -179,21 +179,21 @@ export function PiscineiroProfileWidget() {
                 */}
               </div>
               {isOpen ? (
-                <ChevronUp className="w-4 h-4 text-gray-400" />
+                <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
+                <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               )}
             </div>
           </Button>
         </CollapsibleTrigger>
         
         <CollapsibleContent>
-          <CardContent className="p-4 pt-0 space-y-4 border-t border-gray-600 dark:border-gray-700">
+          <CardContent className="p-4 pt-0 space-y-4 border-t border-gray-200 dark:border-gray-700">
             {/* Experiência */}
             {/* 
             {profile.experiencia && (
               <div className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-gray-400" />
+                <Briefcase className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                 <Badge className={getExperienceColor(profile.experiencia)} variant="secondary">
                   {getExperienceLabel(profile.experiencia)}
                 </Badge>
@@ -205,8 +205,8 @@ export function PiscineiroProfileWidget() {
             {/* 
             {profile.empresa && (
               <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-300">{profile.empresa}</span>
+                <Star className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                <span className="text-sm text-gray-500 dark:text-gray-300">{profile.empresa}</span>
               </div>
             )}
             */}
@@ -214,7 +214,7 @@ export function PiscineiroProfileWidget() {
             {/* Biografia */}
             {/* 
             {profile.biografia && (
-              <div className="text-sm text-gray-300 leading-relaxed">
+              <div className="text-sm text-gray-500 dark:text-gray-300 leading-relaxed">
                 {profile.biografia.length > 100 
                   ? `${profile.biografia.substring(0, 100)}...`
                   : profile.biografia
@@ -227,13 +227,13 @@ export function PiscineiroProfileWidget() {
             {/* 
             {profile.especialidades && profile.especialidades.length > 0 && (
               <div>
-                <p className="text-xs text-gray-400 mb-2">Especialidades:</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Especialidades:</p>
                 <div className="flex flex-wrap gap-1">
                   {profile.especialidades.slice(0, 3).map((especialidade) => (
                     <Badge 
                       key={especialidade} 
                       variant="outline" 
-                      className="text-xs border-gray-600 text-gray-300"
+                      className="text-xs border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300"
                     >
                       {especialidade}
                     </Badge>
@@ -241,7 +241,7 @@ export function PiscineiroProfileWidget() {
                   {profile.especialidades.length > 3 && (
                     <Badge 
                       variant="outline" 
-                      className="text-xs border-gray-600 text-gray-300"
+                      className="text-xs border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-300"
                     >
                       +{profile.especialidades.length - 3}
                     </Badge>
@@ -255,11 +255,11 @@ export function PiscineiroProfileWidget() {
             {/* 
             <div className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full ${profile.disponivel ? 'bg-green-500' : 'bg-gray-500'}`} />
-              <span className="text-sm text-gray-300">
+              <span className="text-sm text-gray-500 dark:text-gray-300">
                 {profile.disponivel ? 'Disponível' : 'Indisponível'}
               </span>
               {profile.aceitaEmergencia && (
-                <Badge variant="outline" className="text-xs border-red-600 text-red-400">
+                <Badge variant="outline" className="text-xs border-red-200 dark:border-red-600 text-red-500 dark:text-red-400">
                   Emergência
                 </Badge>
               )}
@@ -274,7 +274,7 @@ export function PiscineiroProfileWidget() {
                   href={profile.site} 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                  className="flex items-center gap-2 text-sm text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
                 >
                   <ExternalLink className="w-3 h-3" />
                   Site
@@ -285,7 +285,7 @@ export function PiscineiroProfileWidget() {
                   href={`https://instagram.com/${profile.instagram.replace('@', '')}`} 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                  className="flex items-center gap-2 text-sm text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
                 >
                   <ExternalLink className="w-3 h-3" />
                   Instagram
@@ -295,12 +295,12 @@ export function PiscineiroProfileWidget() {
             */}
 
             {/* Botão de editar */}
-            <div className="pt-2 border-t border-gray-600 dark:border-gray-700">
+            <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
               <Link href="/dashboard/perfil">
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="w-full border-gray-600 text-gray-300 hover:bg-gray-600 hover:text-white"
+                  className="w-full border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 hover:text-gray-900 dark:hover:text-white"
                 >
                   <Edit className="w-3 h-3 mr-2" />
                   Editar Perfil

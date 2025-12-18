@@ -29,47 +29,47 @@ const SortableClientItem: React.FC<SortableClientItemProps> = ({ client, state, 
       }}
       className={`rounded-lg p-4 shadow-md transition-all flex items-center ${
         state === 'pending'
-          ? 'bg-white border'
+          ? 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
           : state === 'inProgress'
-          ? 'border-blue-500 bg-blue-50 animate-pulse'
-          : 'bg-gray-100 opacity-60 border-green-500'
+          ? 'border border-blue-500 bg-blue-50 dark:bg-blue-900/30 animate-pulse'
+          : 'bg-gray-100 dark:bg-gray-800/50 opacity-60 border border-green-500'
       }`}
     >
       <button
         {...attributes}
         {...listeners}
-        className="mr-3 p-2 rounded-full bg-gray-200 hover:bg-gray-300 active:bg-gray-400 cursor-grab"
+        className="mr-3 p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 active:bg-gray-400 dark:active:bg-gray-500 cursor-grab"
         title="Arraste para reordenar"
         style={{ touchAction: 'none' }}
       >
         <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M7 10v4m5-4v4m5-4v4"/></svg>
       </button>
       <div className="flex-1">
-        <div className="font-bold text-lg">{client.name}</div>
-        <div className="text-sm text-gray-600">{client.address} - {client.neighborhood}</div>
+        <div className="font-bold text-lg text-gray-900 dark:text-white">{client.name}</div>
+        <div className="text-sm text-gray-600 dark:text-gray-400">{client.address} - {client.neighborhood}</div>
       </div>
       <div className="flex gap-2 items-center">
         {state === 'pending' && (
           <button
-            className="bg-blue-500 text-white px-3 py-1 rounded"
+            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded"
             onClick={onCheckIn}
           >Iniciar Visita</button>
         )}
         {state === 'inProgress' && (
           <>
-            <span className="font-mono text-blue-700">{timer ? `${timer} min` : '00:00 min'}</span>
+            <span className="font-mono text-blue-700 dark:text-blue-400">{timer ? `${timer} min` : '00:00 min'}</span>
             <button
-              className="bg-gray-200 px-2 py-1 rounded"
+              className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-2 py-1 rounded"
               onClick={onOpenTools}
             >Ferramentas</button>
             <button
-              className="bg-green-500 text-white px-3 py-1 rounded"
+              className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded"
               onClick={onCheckOut}
             >Finalizar Visita</button>
           </>
         )}
         {state === 'done' && (
-          <span className="text-green-600 font-bold flex items-center gap-1">
+          <span className="text-green-600 dark:text-green-400 font-bold flex items-center gap-1">
             <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M5 13l4 4L19 7"/></svg>
             Concluído
           </span>

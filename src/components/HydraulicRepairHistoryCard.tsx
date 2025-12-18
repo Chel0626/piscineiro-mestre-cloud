@@ -71,7 +71,7 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-gray-500">Carregando histórico...</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Carregando histórico...</p>
         </CardContent>
       </Card>
     );
@@ -81,30 +81,30 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
     <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          <Wrench className="h-5 w-5 text-blue-600" />
+          <Wrench className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           Histórico de Reparo
         </CardTitle>
       </CardHeader>
       <CardContent>
         {repairs.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-4">
+          <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
             Nenhum registro de reparo encontrado.
           </p>
         ) : (
           <div className="space-y-4">
             {repairs.map((repair) => (
-              <div key={repair.id} className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800/50">
+              <div key={repair.id} className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-800/50 dark:border-gray-700">
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-900 dark:text-gray-100">
                       {repair.tipoServico}
                     </span>
-                    <span className="text-xs text-gray-500 bg-white dark:bg-gray-700 px-2 py-0.5 rounded border">
+                    <span className="text-xs text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-700 px-2 py-0.5 rounded border dark:border-gray-600">
                       {repair.timestamp ? format(repair.timestamp.toDate(), "dd 'de' MMMM, yyyy", { locale: ptBR }) : 'Data desconhecida'}
                     </span>
                   </div>
                   {repair.valor && (
-                    <div className="flex items-center gap-1 text-green-600 font-medium text-sm">
+                    <div className="flex items-center gap-1 text-green-600 dark:text-green-400 font-medium text-sm">
                       <DollarSign className="h-3 w-3" />
                       {repair.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </div>
@@ -119,14 +119,14 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
                 )}
 
                 {repair.equipamento && (
-                  <div className="text-xs text-gray-500 mb-2">
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
                     <strong>Equipamento:</strong> {repair.equipamento}
                   </div>
                 )}
 
                 {repair.pecasUtilizadas && repair.pecasUtilizadas.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                    <p className="text-xs font-medium text-gray-500 mb-1">Peças Utilizadas:</p>
+                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Peças Utilizadas:</p>
                     <ul className="space-y-1">
                       {repair.pecasUtilizadas.map((peca, idx) => (
                         <li key={idx} className="text-xs flex justify-between text-gray-600 dark:text-gray-400">

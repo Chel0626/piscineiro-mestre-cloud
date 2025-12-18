@@ -116,7 +116,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
           <div className="flex flex-col items-center gap-4">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-            <p className="text-gray-500">Verificando assinatura...</p>
+            <p className="text-gray-500 dark:text-gray-400">Verificando assinatura...</p>
           </div>
         </div>
       );
@@ -137,7 +137,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
                     toast.error('Erro ao sair. Tente novamente.');
                   }
                 }}
-                className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
               >
                 Sair
               </Button>

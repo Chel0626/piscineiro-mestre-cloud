@@ -92,7 +92,7 @@ export default function ClientesPage() {
             {/* Campo de busca */}
             <div className="mb-4 sm:mb-6 w-full">
                 <div className="relative w-full">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 h-4 w-4" />
                     <Input
                         placeholder="Buscar cliente por nome, endereço ou bairro..."
                         value={searchTerm}
@@ -101,7 +101,7 @@ export default function ClientesPage() {
                     />
                 </div>
                 {searchTerm && (
-                    <p className="text-sm text-gray-500 mt-2">
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
                         {filteredClients.length + filteredClientesAvulsos.length} cliente(s) encontrado(s) de {clients.length + clientesAvulsos.length} total
                     </p>
                 )}
@@ -114,7 +114,7 @@ export default function ClientesPage() {
                         <CardHeader className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                             <div className="flex items-center justify-between w-full">
                                 <CardTitle className="flex items-center gap-2 truncate">
-                                    <User className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                                    <User className="h-5 w-5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
                                     <span className="truncate">Clientes Fixos ({filteredClients.length})</span>
                                 </CardTitle>
                                 {isClientesFixosExpanded ? (
@@ -140,7 +140,7 @@ export default function ClientesPage() {
                                     </TableHeader>
                                     <TableBody>
                                         {filteredClients.map((client) => (
-                                            <TableRow key={client.id} onClick={() => handleRowClick(client.id)} className="cursor-pointer hover:bg-gray-100">
+                                            <TableRow key={client.id} onClick={() => handleRowClick(client.id)} className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800/50">
                                                 <TableCell className="font-medium text-sm max-w-[150px] truncate">{client.name}</TableCell>
                                                 <TableCell className="text-sm max-w-[250px] truncate">{`${client.address}, ${client.neighborhood}`}</TableCell>
                                                 <TableCell className="text-sm max-w-[120px] truncate">
@@ -157,7 +157,7 @@ export default function ClientesPage() {
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
                                                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleRowClick(client.id); }}>Ver Detalhes</DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600">Excluir</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600 dark:text-red-400">Excluir</DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </TableCell>
@@ -175,22 +175,22 @@ export default function ClientesPage() {
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="flex-1 min-w-0 space-y-2 group-hover:opacity-80 transition-opacity">
                                                     <div className="flex items-center gap-2">
-                                                        <User className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                                                        <User className="h-4 w-4 text-blue-500 dark:text-blue-400 flex-shrink-0" />
                                                         <p className="font-semibold text-sm truncate">{client.name}</p>
                                                     </div>
                                                     <div className="flex items-start gap-2">
-                                                        <MapPin className="h-4 w-4 text-gray-500 flex-shrink-0 mt-0.5" />
-                                                        <p className="text-xs text-gray-600 leading-relaxed">{`${client.address}, ${client.neighborhood}`}</p>
+                                                        <MapPin className="h-4 w-4 text-gray-500 dark:text-gray-400 flex-shrink-0 mt-0.5" />
+                                                        <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">{`${client.address}, ${client.neighborhood}`}</p>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <Calendar className="h-4 w-4 text-green-500 flex-shrink-0" />
-                                                        <p className="text-xs text-gray-600">
+                                                        <Calendar className="h-4 w-4 text-green-500 dark:text-green-400 flex-shrink-0" />
+                                                        <p className="text-xs text-gray-600 dark:text-gray-300">
                                                           {client.visitDays ? client.visitDays.join(', ') : 
                                                            (client as typeof client & { visitDay?: string }).visitDay || 'Não definido'}
                                                         </p>
                                                     </div>
                                                     <div className="pt-1">
-                                                        <span className="text-xs text-blue-600 font-medium">Toque para ver detalhes</span>
+                                                        <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">Toque para ver detalhes</span>
                                                     </div>
                                                 </div>
                                                 <DropdownMenu>
@@ -204,7 +204,7 @@ export default function ClientesPage() {
                                                         <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleCardClick(client.id); }}>
                                                             Ver Detalhes
                                                         </DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600">
+                                                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600 dark:text-red-400">
                                                             Excluir
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
@@ -226,7 +226,7 @@ export default function ClientesPage() {
                         <CardHeader className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                             <div className="flex items-center justify-between w-full">
                                 <CardTitle className="flex items-center gap-2 truncate">
-                                    <Clock className="h-5 w-5 text-orange-500 flex-shrink-0" />
+                                    <Clock className="h-5 w-5 text-orange-500 dark:text-orange-400 flex-shrink-0" />
                                     <span className="truncate">Clientes Avulsos ({filteredClientesAvulsos.length})</span>
                                 </CardTitle>
                                 {isClientesAvulsosExpanded ? (
@@ -241,11 +241,11 @@ export default function ClientesPage() {
                         <CardContent className="pt-0 w-full overflow-hidden">
                             {isLoadingAvulsos ? (
                                 <div className="text-center py-4">
-                                    <p className="text-gray-500">Carregando clientes avulsos...</p>
+                                    <p className="text-gray-500 dark:text-gray-400">Carregando clientes avulsos...</p>
                                 </div>
                             ) : filteredClientesAvulsos.length === 0 ? (
                                 <div className="text-center py-4">
-                                    <p className="text-gray-500">Nenhum cliente avulso encontrado.</p>
+                                    <p className="text-gray-500 dark:text-gray-400">Nenhum cliente avulso encontrado.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-3 w-full">
@@ -255,23 +255,23 @@ export default function ClientesPage() {
                                                 <div className="flex items-start justify-between gap-3 w-full">
                                                     <div className="flex-1 min-w-0 space-y-2 overflow-hidden">
                                                         <div className="flex items-center gap-2">
-                                                            <Clock className="h-4 w-4 text-orange-500 flex-shrink-0" />
+                                                            <Clock className="h-4 w-4 text-orange-500 dark:text-orange-400 flex-shrink-0" />
                                                             <p className="font-semibold text-sm truncate">{cliente.nome}</p>
                                                         </div>
                                                         {cliente.endereco && (
                                                             <div className="flex items-start gap-2">
-                                                                <MapPin className="h-4 w-4 text-gray-500 flex-shrink-0 mt-0.5" />
-                                                                <p className="text-xs text-gray-600 leading-relaxed break-words">{cliente.endereco}</p>
+                                                                <MapPin className="h-4 w-4 text-gray-500 dark:text-gray-400 flex-shrink-0 mt-0.5" />
+                                                                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words">{cliente.endereco}</p>
                                                             </div>
                                                         )}
                                                         <div className="flex items-center gap-2">
-                                                            <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                                                            <p className="text-xs text-gray-600">
+                                                            <Calendar className="h-4 w-4 text-gray-500 dark:text-gray-400 flex-shrink-0" />
+                                                            <p className="text-xs text-gray-600 dark:text-gray-300">
                                                                 {new Date(cliente.timestamp?.seconds * 1000).toLocaleDateString('pt-BR')}
                                                             </p>
                                                         </div>
                                                         {cliente.valor && (
-                                                            <p className="text-sm font-medium text-green-600">
+                                                            <p className="text-sm font-medium text-green-600 dark:text-green-400">
                                                                 R$ {cliente.valor.toFixed(2)}
                                                             </p>
                                                         )}

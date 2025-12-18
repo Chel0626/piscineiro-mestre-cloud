@@ -62,11 +62,11 @@ export function ParametersChart({ clientId, isOpen, onClose }: ParametersChartPr
 
         {isLoading ? (
           <div className="flex items-center justify-center p-8">
-            <p className="text-gray-500">Carregando dados...</p>
+            <p className="text-gray-500 dark:text-gray-400">Carregando dados...</p>
           </div>
         ) : chartData.length === 0 ? (
           <div className="flex items-center justify-center p-8">
-            <p className="text-gray-500">Nenhum registro de visita encontrado.</p>
+            <p className="text-gray-500 dark:text-gray-400">Nenhum registro de visita encontrado.</p>
           </div>
         ) : (
           <div className="space-y-6">
@@ -80,10 +80,18 @@ export function ParametersChart({ clientId, isOpen, onClose }: ParametersChartPr
                 <div className="h-[200px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" />
-                      <YAxis domain={[6.5, 8.5]} />
-                      <Tooltip />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.2} />
+                      <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                      <YAxis domain={[6.5, 8.5]} stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: 'rgba(255, 255, 255, 0.9)', 
+                          borderRadius: '8px', 
+                          border: '1px solid #e2e8f0',
+                          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                        }}
+                        labelStyle={{ color: '#1f2937', fontWeight: 'bold' }}
+                      />
                       <Line 
                         type="monotone" 
                         dataKey="pH" 

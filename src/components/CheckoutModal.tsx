@@ -135,7 +135,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
             >
               <CardTitle className="flex items-center justify-between text-lg">
                 <div className="flex items-center gap-2">
-                  <ClipboardList className="h-5 w-5 text-blue-600" />
+                  <ClipboardList className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   Registrar Nova Visita
                 </div>
                 {openSections.visit ? (

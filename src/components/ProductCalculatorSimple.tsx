@@ -99,21 +99,21 @@ export function ProductCalculator() {
             </div>
           </div>
 
-          <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+          <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700">
             <h4 className="font-semibold text-lg mb-3">Plano de Ação:</h4>
             {poolVolume === 0 ? (
-              <div className="text-orange-600 font-medium">⚠️ Informe o volume da piscina para calcular o tratamento.</div>
+              <div className="text-orange-600 dark:text-orange-400 font-medium">⚠️ Informe o volume da piscina para calcular o tratamento.</div>
             ) : result && result.steps.length > 0 ? (
               <ol className="space-y-3 list-decimal ml-4">
                 {result.steps.map(step => (
                   <li key={step.order} className="text-sm text-gray-800 dark:text-gray-200">
                     <span className="font-semibold">{step.product}:</span> <span className="font-mono">{step.amount} {step.unit}</span><br />
-                    <span className="italic text-gray-600">{step.instruction}</span>
+                    <span className="italic text-gray-600 dark:text-gray-400">{step.instruction}</span>
                   </li>
                 ))}
               </ol>
             ) : (
-              <div className="text-green-600 font-medium">✅ Parâmetros dentro da faixa ideal. Manutenção normal.</div>
+              <div className="text-green-600 dark:text-green-400 font-medium">✅ Parâmetros dentro da faixa ideal. Manutenção normal.</div>
             )}
             {result && result.warnings.length > 0 && (
               <div className="mt-4 space-y-2">

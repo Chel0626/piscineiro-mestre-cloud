@@ -57,7 +57,7 @@ export function WeatherWidget() {
 
   if (error) {
     return (
-      <Card className="bg-red-100 dark:bg-red-900 border-red-400 dark:border-red-600 text-red-700 dark:text-red-300">
+      <Card className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">
         <CardHeader><CardTitle className="text-sm sm:text-base">Erro na Previsão do Tempo</CardTitle></CardHeader>
         <CardContent><p className="text-sm">{error}</p></CardContent>
       </Card>
@@ -76,7 +76,7 @@ export function WeatherWidget() {
   // Verificar se os dados estão completos
   if (!weather.current || typeof weather.current.weather_code === 'undefined') {
     return (
-      <Card className="bg-yellow-100 dark:bg-yellow-900 border-yellow-400 dark:border-yellow-600 text-yellow-700 dark:text-yellow-300">
+      <Card className="bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-700 dark:text-yellow-400">
         <CardHeader><CardTitle className="text-sm sm:text-base">Previsão do Tempo</CardTitle></CardHeader>
         <CardContent><p className="text-sm">Dados do tempo incompletos. Tente novamente em alguns minutos.</p></CardContent>
       </Card>

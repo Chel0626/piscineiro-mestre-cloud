@@ -87,20 +87,20 @@ function SortableClientCard({
       style={style}
       className={`flex flex-col rounded-lg transition-all overflow-hidden border ${
         client.isServiceAvulso
-          ? 'bg-orange-50 dark:bg-orange-900/30 border-orange-300 dark:border-orange-500'
+          ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-300 dark:border-orange-700'
           : client.isTemporary
-          ? 'bg-purple-50 dark:bg-purple-900/30 border-purple-300 dark:border-purple-500'
+          ? 'bg-purple-50 dark:bg-purple-900/20 border-purple-300 dark:border-purple-700'
           : client.isRescheduled
-          ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-500'
+          ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700'
           : isCompleted
-          ? 'bg-green-50 dark:bg-green-900/30 border-green-300 dark:border-green-500'
-          : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'
+          ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700'
+          : 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
       }`}
     >
       {/* Cabeçalho clicável - toda área é clicável para abrir o checkout, exceto o chevron */}
       <div
         onClick={onCheckout}
-        className="flex items-center justify-between gap-3 p-4 cursor-pointer hover:bg-white/50 dark:hover:bg-gray-700/50 active:bg-white/80 dark:active:bg-gray-700/80 transition-colors"
+        className="flex items-center justify-between gap-3 p-4 cursor-pointer hover:bg-white/50 dark:hover:bg-gray-700/30 active:bg-white/80 dark:active:bg-gray-700/50 transition-colors"
       >
         <div className="flex items-center gap-3 flex-1 min-w-0">
           {/* Indicador visual circular com seta - clique aqui para expandir */}
@@ -124,7 +124,7 @@ function SortableClientCard({
                 {client.name || `Cliente ${client.id}`}
               </p>
               {client.isServiceAvulso && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-orange-100 dark:bg-orange-900 rounded-full shrink-0">
+                <div className="flex items-center gap-1 px-2 py-1 bg-orange-100 dark:bg-orange-900/50 rounded-full shrink-0">
                   <Wrench className="h-3 w-3 text-orange-600 dark:text-orange-400" />
                   <span className="text-xs text-orange-600 dark:text-orange-400 font-medium">
                     {client.serviceType || 'Serviço Avulso'}
@@ -132,7 +132,7 @@ function SortableClientCard({
                 </div>
               )}
               {client.isTemporary && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-purple-100 dark:bg-purple-900 rounded-full shrink-0">
+                <div className="flex items-center gap-1 px-2 py-1 bg-purple-100 dark:bg-purple-900/50 rounded-full shrink-0">
                   <Plus className="h-3 w-3 text-purple-600 dark:text-purple-400" />
                   <span className="text-xs text-purple-600 dark:text-purple-400 font-medium">
                     Temporário
@@ -140,7 +140,7 @@ function SortableClientCard({
                 </div>
               )}
               {client.isRescheduled && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900 rounded-full shrink-0">
+                <div className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/50 rounded-full shrink-0">
                   <UserPlus className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                   <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
                     Reagendado
@@ -171,7 +171,7 @@ function SortableClientCard({
         <div 
           {...attributes}
           {...listeners}
-          className="flex flex-col gap-1 p-2 cursor-move hover:bg-gray-200 dark:hover:bg-gray-600 rounded shrink-0"
+          className="flex flex-col gap-1 p-2 cursor-move hover:bg-gray-200 dark:hover:bg-gray-600/50 rounded shrink-0"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="w-1 h-1 bg-gray-400 dark:bg-gray-500 rounded-full"></div>
@@ -183,9 +183,9 @@ function SortableClientCard({
       {/* Conteúdo expandido */}
       {isExpanded && (
         <div className="px-4 pb-4 space-y-3 border-t border-gray-200 dark:border-gray-700 pt-3">
-          <div className="p-3 rounded bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm space-y-1">
-            <div><strong>Telefone:</strong> {client.phone || 'Não informado'}</div>
-            <div><strong>Endereço:</strong> {client.address || 'Não informado'}</div>
+          <div className="p-3 rounded bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm space-y-1">
+            <div className="text-gray-700 dark:text-gray-300"><strong>Telefone:</strong> {client.phone || 'Não informado'}</div>
+            <div className="text-gray-700 dark:text-gray-300"><strong>Endereço:</strong> {client.address || 'Não informado'}</div>
           </div>
 
           <div className="flex flex-wrap gap-2">

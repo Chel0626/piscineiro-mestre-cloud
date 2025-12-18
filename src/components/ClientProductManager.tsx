@@ -57,12 +57,12 @@ export function ClientProductManager({ clientId }: { clientId: string }) {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p>Carregando produtos...</p>
+            <p className="dark:text-gray-300">Carregando produtos...</p>
           ) : products.length > 0 ? (
             <ul className="space-y-3">
               {products.map(product => (
-                <li key={product.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <span className="font-medium">{product.name}</span>
+                <li key={product.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700">
+                  <span className="font-medium dark:text-gray-200">{product.name}</span>
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -71,14 +71,14 @@ export function ClientProductManager({ clientId }: { clientId: string }) {
                       onChange={(e) => updateProductQuantity(product.id, Number(e.target.value))}
                     />
                     <Button variant="ghost" size="icon" onClick={() => deleteProduct(product.id)}>
-                      <Trash2 className="h-4 w-4 text-red-500" />
+                      <Trash2 className="h-4 w-4 text-red-500 dark:text-red-400" />
                     </Button>
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-center text-gray-500 py-4">Nenhum produto em estoque.</p>
+            <p className="text-sm text-center text-gray-500 dark:text-gray-400 py-4">Nenhum produto em estoque.</p>
           )}
         </CardContent>
       </Card>

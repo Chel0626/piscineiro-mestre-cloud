@@ -408,14 +408,14 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               </div>
 
               {suggestedProducts.length > 0 && (
-                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg border border-green-200">
+                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg border border-green-200 dark:border-green-800">
                   <h4 className="font-bold text-green-800 dark:text-green-200 mb-2">Sugestões de Aplicação</h4>
                   <div className="space-y-2">
                     {suggestedProducts.map((p) => (
                       <div key={p.id} className="flex items-center gap-2">
                         <Checkbox id={p.id} checked={selectedProductIds.has(p.id)} onCheckedChange={() => toggleProduct(p.id)} />
-                        <label htmlFor={p.id} className="text-sm cursor-pointer flex-1">
-                          {p.name} <span className="font-bold text-green-600">({p.quantity}{p.unit})</span>
+                        <label htmlFor={p.id} className="text-sm cursor-pointer flex-1 text-gray-900 dark:text-gray-100">
+                          {p.name} <span className="font-bold text-green-600 dark:text-green-400">({p.quantity}{p.unit})</span>
                         </label>
                       </div>
                     ))}

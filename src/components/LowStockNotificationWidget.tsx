@@ -86,10 +86,10 @@ export function LowStockNotificationWidget() {
   }
 
   return (
-    <Card className="shadow-lg border-2 border-orange-300 bg-orange-50 dark:bg-orange-900/20">
+    <Card className="shadow-lg border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-orange-600" />
+          <AlertTriangle className="h-5 w-5 text-orange-600 dark:text-orange-400" />
           <CardTitle className="text-base sm:text-lg text-orange-700 dark:text-orange-400">
             Produtos Acabando ({lowStockAlerts.length})
           </CardTitle>
@@ -100,7 +100,7 @@ export function LowStockNotificationWidget() {
           {lowStockAlerts.slice(0, 5).map((alert, idx) => {
             const percentage = (alert.quantity / alert.minQuantity) * 100;
             return (
-              <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-orange-200">
+              <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-orange-200 dark:border-orange-800">
                 <div className="flex justify-between items-start mb-2">
                   <div>
                     <p className="font-semibold text-sm text-gray-900 dark:text-gray-100">
@@ -110,11 +110,11 @@ export function LowStockNotificationWidget() {
                       {alert.productName}
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-orange-600 bg-orange-100 px-2 py-1 rounded">
+                  <span className="text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/50 px-2 py-1 rounded">
                     {alert.quantity} restante(s)
                   </span>
                 </div>
-                <Progress value={percentage} className="h-2 bg-gray-200" />
+                <Progress value={percentage} className="h-2 bg-gray-200 dark:bg-gray-700" />
               </div>
             );
           })}

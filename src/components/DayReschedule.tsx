@@ -78,10 +78,10 @@ export function DayReschedule({ clientId, clientName, originalDay, onSuccess, on
           Mover Dia
         </Button>
       ) : (
-        <Card className="absolute top-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] shadow-lg border transform -translate-y-2">
+        <Card className="absolute top-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] shadow-lg border transform -translate-y-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-medium">Mover para outro dia</h4>
+              <h4 className="text-sm font-medium text-gray-900 dark:text-white">Mover para outro dia</h4>
               <Button
                 variant="ghost"
                 size="sm"
@@ -93,7 +93,7 @@ export function DayReschedule({ clientId, clientName, originalDay, onSuccess, on
             </div>
             
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
-              Selecione o dia para onde deseja mover <strong>{clientName}</strong>:
+              Selecione o dia para onde deseja mover <strong className="text-gray-900 dark:text-white">{clientName}</strong>:
             </p>
 
             <div className="grid grid-cols-1 gap-1.5 mb-3 max-h-48 overflow-y-auto">

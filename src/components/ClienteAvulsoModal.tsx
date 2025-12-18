@@ -500,8 +500,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
               {/* Data de Agendamento */}
               {serviceMode === 'schedule' && (
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <Label htmlFor="scheduledDate" className="flex items-center gap-2 mb-2 text-blue-800">
+                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                  <Label htmlFor="scheduledDate" className="flex items-center gap-2 mb-2 text-blue-800 dark:text-blue-300">
                     <Calendar className="h-4 w-4" />
                     Data do Agendamento *
                   </Label>
@@ -510,13 +510,13 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                     type="date"
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
-                    className="bg-white"
+                    className="bg-white dark:bg-gray-800 dark:border-gray-700"
                   />
                 </div>
               )}
 
-              <div className="p-4 border border-gray-200 rounded-lg bg-white space-y-4">
-                <h3 className="font-medium flex items-center gap-2 text-gray-700">
+              <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 space-y-4">
+                <h3 className="font-medium flex items-center gap-2 text-gray-700 dark:text-gray-200">
                   <User className="h-4 w-4" />
                   Dados do Cliente
                 </h3>
@@ -543,10 +543,10 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
                     <div className="relative py-2">
                       <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t border-gray-200" />
+                        <span className="w-full border-t border-gray-200 dark:border-gray-700" />
                       </div>
                       <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-white px-2 text-gray-500">Ou preencha manualmente</span>
+                        <span className="bg-white dark:bg-gray-800 px-2 text-gray-500 dark:text-gray-400">Ou preencha manualmente</span>
                       </div>
                     </div>
                   </>
@@ -590,8 +590,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
           {/* Passo 2: Serviço */}
           {currentStep === 2 && (
             <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-              <div className="p-4 border border-gray-200 rounded-lg bg-white space-y-4">
-                <h3 className="font-medium flex items-center gap-2 text-gray-700">
+              <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 space-y-4">
+                <h3 className="font-medium flex items-center gap-2 text-gray-700 dark:text-gray-200">
                   <Wrench className="h-4 w-4" />
                   Detalhes do Serviço
                 </h3>
@@ -614,8 +614,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
                 {/* Campos Específicos para Troca de Areia */}
                 {clienteData.tipoServico === 'Troca de areia' && (
-                  <div className="space-y-4 p-4 bg-orange-50 rounded-lg border border-orange-100">
-                    <h4 className="font-medium text-orange-800 flex items-center gap-2">
+                  <div className="space-y-4 p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-100 dark:border-orange-800">
+                    <h4 className="font-medium text-orange-800 dark:text-orange-300 flex items-center gap-2">
                       <Wrench className="h-4 w-4" />
                       Detalhes da Troca de Areia
                     </h4>
@@ -627,6 +627,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                         value={clienteData.equipamento || ''}
                         onChange={(e) => handleInputChange('equipamento', e.target.value)}
                         placeholder="Ex: Sibrape BR-40"
+                        className="dark:bg-gray-700 dark:text-white dark:border-gray-600"
                       />
                     </div>
 
@@ -638,15 +639,15 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                           value={clienteData.cargaUtilizada || ''}
                           onChange={(e) => handleInputChange('cargaUtilizada', e.target.value)}
                           placeholder="Ex: 150"
-                          className="pr-12"
+                          className="pr-12 dark:bg-gray-700 dark:text-white dark:border-gray-600"
                         />
-                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500">
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-500 dark:text-gray-400">
                           kg
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-sm text-orange-600 bg-orange-100 p-2 rounded">
+                    <div className="text-sm text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/40 p-2 rounded">
                       ℹ️ A próxima troca será calculada automaticamente para daqui a 1 ano e meio.
                     </div>
                   </div>
@@ -654,8 +655,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
                 {/* Campos Específicos para Manutenção Hidráulica */}
                 {clienteData.tipoServico === 'Manutenção hidráulica' && (
-                  <div className="space-y-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    <h4 className="font-medium text-blue-800 flex items-center gap-2">
+                  <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800">
+                    <h4 className="font-medium text-blue-800 dark:text-blue-300 flex items-center gap-2">
                       <Wrench className="h-4 w-4" />
                       Detalhes do Reparo
                     </h4>
@@ -668,6 +669,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('problemaIdentificado', e.target.value)}
                         placeholder="Ex: Vazamento no registro de retorno"
                         rows={2}
+                        className="dark:bg-gray-700 dark:text-white dark:border-gray-600"
                       />
                     </div>
 
@@ -679,6 +681,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('solucaoAplicada', e.target.value)}
                         placeholder="Ex: Substituição do anel de vedação e luva de união"
                         rows={2}
+                        className="dark:bg-gray-700 dark:text-white dark:border-gray-600"
                       />
                     </div>
 
@@ -689,14 +692,14 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                           placeholder="Nome da peça"
                           value={novaPeca.nome}
                           onChange={(e) => setNovaPeca(prev => ({ ...prev, nome: e.target.value }))}
-                          className="flex-1"
+                          className="flex-1 dark:bg-gray-700 dark:text-white dark:border-gray-600"
                         />
                         <Input
                           type="number"
                           placeholder="Valor (R$)"
                           value={novaPeca.valor}
                           onChange={(e) => setNovaPeca(prev => ({ ...prev, valor: e.target.value }))}
-                          className="w-24"
+                          className="w-24 dark:bg-gray-700 dark:text-white dark:border-gray-600"
                         />
                         <Button type="button" onClick={handleAddPeca} size="sm" variant="secondary">
                           Adicionar
@@ -704,22 +707,22 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                       </div>
                       
                       {clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0 && (
-                        <ul className="space-y-1 bg-white p-2 rounded border border-blue-100">
+                        <ul className="space-y-1 bg-white dark:bg-gray-800 p-2 rounded border border-blue-100 dark:border-blue-800">
                           {clienteData.pecasUtilizadas.map((peca, index) => (
-                            <li key={index} className="flex justify-between items-center text-sm p-1 hover:bg-gray-50 rounded">
-                              <span>{peca.nome}</span>
+                            <li key={index} className="flex justify-between items-center text-sm p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded">
+                              <span className="dark:text-gray-200">{peca.nome}</span>
                               <div className="flex items-center gap-2">
-                                <span className="font-medium">R$ {peca.valor.toFixed(2)}</span>
+                                <span className="font-medium dark:text-gray-200">R$ {peca.valor.toFixed(2)}</span>
                                 <button 
                                   onClick={() => handleRemovePeca(index)}
-                                  className="text-red-500 hover:text-red-700"
+                                  className="text-red-500 hover:text-red-700 dark:hover:text-red-400"
                                 >
                                   ×
                                 </button>
                               </div>
                             </li>
                           ))}
-                          <li className="pt-2 mt-2 border-t border-gray-100 flex justify-between font-bold text-sm">
+                          <li className="pt-2 mt-2 border-t border-gray-100 dark:border-gray-700 flex justify-between font-bold text-sm dark:text-gray-200">
                             <span>Total Peças:</span>
                             <span>R$ {clienteData.pecasUtilizadas.reduce((acc, curr) => acc + curr.valor, 0).toFixed(2)}</span>
                           </li>
@@ -737,11 +740,11 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
             <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
               {servicoConcluido ? (
                 <div className="flex flex-col items-center justify-center py-8 space-y-4 text-center">
-                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-                    <CheckCircle className="h-8 w-8 text-green-600" />
+                  <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
+                    <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
                   </div>
-                  <h3 className="text-xl font-bold text-green-800">Serviço Registrado!</h3>
-                  <p className="text-gray-600 max-w-md">
+                  <h3 className="text-xl font-bold text-green-800 dark:text-green-300">Serviço Registrado!</h3>
+                  <p className="text-gray-600 dark:text-gray-300 max-w-md">
                     O serviço foi salvo com sucesso. Você pode enviar o relatório para o cliente agora.
                   </p>
                   <Button 
@@ -757,8 +760,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                 </div>
               ) : (
                 <>
-                  <div className="p-4 border border-gray-200 rounded-lg bg-white space-y-4">
-                    <h3 className="font-medium flex items-center gap-2 text-gray-700">
+                  <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 space-y-4">
+                    <h3 className="font-medium flex items-center gap-2 text-gray-700 dark:text-gray-200">
                       <DollarSign className="h-4 w-4" />
                       Valores e Observações
                     </h3>
@@ -766,7 +769,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                     <div>
                       <Label htmlFor="valor">Valor Total do Serviço *</Label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-green-700 font-bold">
+                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-green-700 dark:text-green-400 font-bold">
                           R$
                         </div>
                         <IMaskInput
@@ -782,7 +785,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                           unmask={true}
                           onAccept={(value) => handleInputChange('valor', Number(value))}
                           placeholder="0,00"
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-lg font-bold text-green-700 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pl-10"
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-lg font-bold text-green-700 dark:text-green-400 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pl-10 dark:bg-gray-700 dark:border-gray-600"
                         />
                       </div>
                     </div>
@@ -795,11 +798,12 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleRelatorioChange('descricaoServico', e.target.value)}
                         placeholder="Descreva os procedimentos realizados ou observações importantes..."
                         rows={4}
+                        className="dark:bg-gray-700 dark:text-white dark:border-gray-600"
                       />
                     </div>
                   </div>
 
-                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100 text-sm text-yellow-800">
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg border border-yellow-100 dark:border-yellow-800 text-sm text-yellow-800 dark:text-yellow-200">
                     <p className="font-bold mb-1">Resumo:</p>
                     <p>Cliente: {clienteData.nome}</p>
                     <p>Serviço: {clienteData.tipoServico}</p>

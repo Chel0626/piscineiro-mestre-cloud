@@ -269,15 +269,15 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
       {/* Header do Cliente */}
       <div className="flex items-center gap-4">
         {/* Avatar/Foto */}
-        <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-2xl font-bold">
+        <div className="w-16 h-16 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-2xl font-bold dark:text-white">
           {clientData.profile.name[0]}
         </div>
         <div>
-          <div className="font-semibold text-lg">{clientData.profile.name}</div>
-          <div className="text-sm text-gray-600">{clientData.profile.address}</div>
+          <div className="font-semibold text-lg dark:text-white">{clientData.profile.name}</div>
+          <div className="text-sm text-gray-600 dark:text-gray-400">{clientData.profile.address}</div>
         </div>
         {/* Ações rápidas removidas conforme solicitado */}
-        <button className="ml-auto p-2 rounded bg-gray-100" title="Editar Perfil" onClick={() => setShowEditProfile(true)}>
+        <button className="ml-auto p-2 rounded bg-gray-100 dark:bg-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" title="Editar Perfil" onClick={() => setShowEditProfile(true)}>
           ✏️
         </button>
       </div>
@@ -305,7 +305,7 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
 
             {/* Card: Histórico de Análises Químicas (dinâmico) */}
             {isLoading ? (
-              <div className="text-center p-4 text-gray-500">Carregando análises...</div>
+              <div className="text-center p-4 text-gray-500 dark:text-gray-400">Carregando análises...</div>
             ) : (
               <ChemicalAnalysisChart visits={visits} />
             )}
@@ -329,7 +329,7 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
       {showEditProfile && (
         <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
           <ClientProfileForm profile={clientData.profile} onSave={handleSaveProfile} />
-          <button className="absolute top-4 right-4 px-3 py-1 bg-gray-300 rounded" onClick={() => setShowEditProfile(false)}>Fechar</button>
+          <button className="absolute top-4 right-4 px-3 py-1 bg-gray-300 dark:bg-gray-600 dark:text-white rounded" onClick={() => setShowEditProfile(false)}>Fechar</button>
         </div>
       )}
       

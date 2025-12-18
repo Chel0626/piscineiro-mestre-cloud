@@ -51,7 +51,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           // ✅ CORREÇÃO: Trocamos h-screen por h-dvh (dynamic viewport height)
           // Isso garante que a altura da sidebar se ajuste dinamicamente,
           // nunca ficando escondida atrás da barra do navegador.
-          'fixed top-0 left-0 z-40 w-64 h-dvh bg-gray-800 dark:bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out border-r border-gray-700 dark:border-gray-800',
+          'fixed top-0 left-0 z-40 w-64 h-dvh bg-white dark:bg-gray-900 text-gray-900 dark:text-white flex flex-col transition-transform duration-300 ease-in-out border-r border-gray-200 dark:border-gray-800',
           'md:translate-x-0',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
@@ -59,9 +59,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="flex items-center justify-between p-6">
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="Piscineiro Mestre APP" className="w-8 h-8" />
-            <h2 className="text-sm font-bold text-white">Piscineiro Mestre APP</h2>
+            <h2 className="text-sm font-bold text-gray-900 dark:text-white">Piscineiro Mestre APP</h2>
           </div>
-          <Button variant="ghost" size="icon" className="md:hidden text-white hover:bg-gray-700" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="md:hidden text-gray-500 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700" onClick={onClose}>
             <X className="h-6 w-6" />
           </Button>
         </div>
@@ -69,17 +69,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Seção do Perfil - PRIMEIRO */}
         <div className="flex-1 px-4 py-2 overflow-y-auto">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
               Perfil
             </h3>
             <PiscineiroProfileWidget />
           </div>
 
-          <Separator className="my-4 bg-gray-700 dark:bg-gray-600" />
+          <Separator className="my-4 bg-gray-200 dark:bg-gray-700" />
           
           {/* Seção de Ferramentas - SEGUNDO */}
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
               Ferramentas
             </h3>
             <div className="space-y-2">
@@ -96,7 +96,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         {/* Seção de Configurações - com padding extra para evitar sobreposição do bottom tab */}
-        <div className="p-4 space-y-3 border-t border-gray-700 dark:border-gray-600 pb-20 md:pb-4">
+        <div className="p-4 space-y-3 border-t border-gray-200 dark:border-gray-700 pb-20 md:pb-4">
           <BillingWidget />
           <div className="flex items-center justify-between">
             <ThemeToggle />
