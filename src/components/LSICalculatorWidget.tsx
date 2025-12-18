@@ -85,16 +85,25 @@ export function LSICalculatorWidget() {
 
         {/* Input Alcalinidade */}
         <div className="space-y-2">
-          <Label htmlFor="alkalinity-input" className="text-xs font-medium text-gray-600 dark:text-gray-400">Alcalinidade Total (ppm)</Label>
-          <div className="relative">
-            <Input
-              id="alkalinity-input"
-              type="number"
-              value={alkalinity}
-              onChange={(e) => setAlkalinity(Number(e.target.value))}
-              className="h-8 text-sm pr-12"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">ppm</span>
+          <div className="flex justify-between">
+            <Label htmlFor="alkalinity-slider" className="text-xs font-medium text-gray-600 dark:text-gray-400">Alcalinidade (ppm)</Label>
+            <span className="text-xs font-bold text-blue-600 dark:text-blue-400">{alkalinity}</span>
+          </div>
+          <input
+            id="alkalinity-slider"
+            type="range"
+            min="0"
+            max="200"
+            step="10"
+            value={alkalinity}
+            onChange={(e) => setAlkalinity(Number(e.target.value))}
+            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700 accent-blue-600"
+          />
+          <div className="flex justify-between text-[10px] text-gray-400">
+            <span>0</span>
+            <span>80</span>
+            <span>120</span>
+            <span>200</span>
           </div>
         </div>
 
@@ -105,6 +114,22 @@ export function LSICalculatorWidget() {
             {getStatusMessage()}
           </div>
         </div>
+
+        {/* Sugestão de Correção */}
+        {status !== 'balanced' && (
+          <div className="mt-2 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700 text-xs">
+            <p className="font-bold text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1">
+              <Info className="h-3 w-3" />
+              Sugestão:
+            </p>
+            <p className="text-gray-600 dark:text-gray-400">
+              {status === 'corrosive' 
+                ? (ph < 7.2 ? "Elevar pH com Barrilha." : alkalinity < 80 ? "Elevar Alcalinidade com Bicarbonato." : "Ajustar equilíbrio (pH/Alcalinidade) para cima.")
+                : (ph > 7.6 ? "Reduzir pH com Ácido." : alkalinity > 120 ? "Reduzir Alcalinidade com Ácido." : "Ajustar equilíbrio (pH/Alcalinidade) para baixo.")
+              }
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

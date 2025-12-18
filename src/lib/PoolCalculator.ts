@@ -36,128 +36,147 @@ export function calculateTreatment({ poolVolume, ph, alkalinity, chlorine, aspec
   let order = 1;
   let status: 'OK' | 'WARNING' | 'CRITICAL' = 'OK';
 
-  // Passo 1: Ajuste de Alcalinidade
-  if (alkalinity < 80) {
-    const amount = Math.round((100 - alkalinity) * poolVolume * 1.7);
-    steps.push({
-      order: order++,
-      product: 'Elevador de Alcalinidade (Bicarbonato)',
-      amount,
-      unit: 'g',
-      instruction: 'Aplique primeiro e aguarde 2 horas antes de ajustar o pH.'
-    });
-    status = 'WARNING';
-  }
+  // Lógica alinhada com VisitForm.tsx
 
-  // Passo 2: Ajuste de pH
-  if (ph < 7.2) {
-    let amount = 0;
-    if (ph < 6.8) {
-      amount = Math.round(20 * poolVolume);
-    } else if (ph >= 6.8 && ph < 7.0) {
-      amount = Math.round(10 * poolVolume);
-    } else {
-      amount = Math.round(10 * poolVolume);
-    }
+  // 1. Ajuste de pH
+  if (ph > 7.6) {
+    const diferencaPh = ph - 7.4;
+    const redutorNecessario = (15 * poolVolume * diferencaPh) / 0.2;
     steps.push({
       order: order++,
-      product: 'Barrilha Leve (Carbonato de Sódio)',
-      amount,
-      unit: 'g',
-      instruction: 'Corrija o pH baixo.'
-    });
-    status = 'WARNING';
-  } else if (ph > 7.6) {
-    let amount = 0;
-    if (ph > 8.0) {
-      amount = Math.round(20 * poolVolume);
-    } else {
-      amount = Math.round(10 * poolVolume);
-    }
-    steps.push({
-      order: order++,
-      product: 'Redutor de pH (Ácido)',
-      amount,
+      product: 'Redutor de pH',
+      amount: Math.round(redutorNecessario),
       unit: 'ml',
-      instruction: 'Corrija o pH alto.'
+      instruction: 'Reduzir pH para 7.4'
+    });
+    status = 'WARNING';
+  } else if (ph < 7.2) {
+    // VisitForm não tem lógica explícita para elevar pH na função calcularProdutos, 
+    // mas vamos manter uma lógica básica de segurança ou usar a lógica de alcalinidade se ela também estiver baixa.
+    // Se alcalinidade estiver ok mas pH baixo, usa barrilha.
+    if (alkalinity >= 80) {
+       const diferencaPh = 7.4 - ph;
+       // Estimativa: 10g/m3 para subir 0.2 (aprox)
+       const barrilha = (10 * poolVolume * diferencaPh) / 0.2;
+       steps.push({
+        order: order++,
+        product: 'Barrilha Leve',
+        amount: Math.round(barrilha),
+        unit: 'g',
+        instruction: 'Elevar pH para 7.4'
+       });
+       status = 'WARNING';
+    }
+  }
+
+  // 2. Ajuste de Alcalinidade
+  if (alkalinity <= 70) {
+    const aumentoDesejado = 100 - alkalinity;
+    const elevadorNecessario = (aumentoDesejado / 10) * 17 * poolVolume;
+    steps.push({
+      order: order++,
+      product: 'Elevador de Alcalinidade',
+      amount: Math.round(elevadorNecessario),
+      unit: 'g',
+      instruction: 'Ajustar alcalinidade para 100ppm'
     });
     status = 'WARNING';
   }
 
-  // Passo 3: Seletor de Tratamento
+  // 3. Cloro (Assumindo 3-em-1 e 7 dias como padrão do VisitForm)
+  const daysUntilNext = 7;
+  if (chlorine === 0) {
+    // VisitForm: 30g * volume
+    steps.push({
+      order: order++,
+      product: 'Cloro 3 em 1',
+      amount: Math.round(30 * poolVolume),
+      unit: 'g',
+      instruction: 'Cloração de choque (nível zero)'
+    });
+  } else if (chlorine >= 1 && chlorine <= 2) {
+    // VisitForm: volume * 2 * days
+    steps.push({
+      order: order++,
+      product: 'Cloro 3 em 1 (Manutenção)',
+      amount: Math.round(poolVolume * 2 * daysUntilNext),
+      unit: 'g',
+      instruction: 'Manutenção semanal'
+    });
+  }
+
+  // 4. Tratamento por Aspecto (VisitForm Logic)
   if (aspect === 'GREEN' || aspect === 'DARK_GREEN') {
-    // Choque
+    // VisitForm: Sulfato (20*vol), Barrilha (20*vol), Cloro Choque (30*vol)
     status = 'CRITICAL';
     steps.push({
       order: order++,
-      product: 'Cloro Granulado (Dose de Choque)',
-      amount: Math.round(14 * poolVolume),
+      product: 'Sulfato de Alumínio (Decantação)',
+      amount: Math.round(20 * poolVolume),
       unit: 'g',
-      instruction: 'Supercloração para matar algas.'
+      instruction: 'Decantação'
     });
     steps.push({
       order: order++,
-      product: 'Algicida de Choque',
-      amount: Math.round(7 * poolVolume),
+      product: 'Barrilha (Elevador de pH)',
+      amount: Math.round(20 * poolVolume),
+      unit: 'g',
+      instruction: 'Decantação'
+    });
+    steps.push({
+      order: order++,
+      product: 'Cloro Granulado (Choque)',
+      amount: Math.round(30 * poolVolume),
+      unit: 'g',
+      instruction: 'Choque'
+    });
+    warnings.push('Água verde: Escovar e decantar.');
+  } else if (aspect === 'CLOUDY' || aspect === 'MILKY') {
+    // VisitForm: Clarificante 6 * volume
+    steps.push({
+      order: order++,
+      product: 'Clarificante (Dosagem Reforçada)',
+      amount: Math.round(6 * poolVolume),
       unit: 'ml',
-      instruction: 'Aplique 1 hora após o cloro.'
+      instruction: 'Água turva/leitosa'
     });
+    // VisitForm: Algicida 6 * volume
     steps.push({
       order: order++,
-      product: 'Decantador (Sulfato de Alumínio)',
-      amount: Math.round(40 * poolVolume),
-      unit: 'g',
-      instruction: 'Aplique para decantar impurezas.'
+      product: 'Algicida',
+      amount: Math.round(6 * poolVolume),
+      unit: 'ml',
+      instruction: 'Prevenção'
     });
-    steps.push({
-      order: order++,
-      product: 'Barrilha Leve (Complemento pH)',
-      amount: Math.round(16 * poolVolume),
-      unit: 'g',
-      instruction: 'Ajuste o pH após sulfato.'
-    });
-    warnings.push('Água verde detectada: Escove bem as paredes.');
-    warnings.push('Filtrar por 6h e deixar decantar.');
   } else if (aspect === 'CRYSTAL') {
-    // Manutenção
-    const cloroMeta = 3.0;
-    const deltaCloro = Math.max(0, cloroMeta - chlorine);
-    if (deltaCloro > 0.1) {
-      steps.push({
-        order: order++,
-        product: 'Cloro Granulado (Dicloro)',
-        amount: Math.round(deltaCloro * poolVolume * 4),
-        unit: 'g',
-        instruction: 'Ajuste de cloro para manutenção.'
-      });
-    }
-    steps.push({
-      order: order++,
-      product: 'Algicida de Manutenção',
-      amount: Math.round(5 * poolVolume),
-      unit: 'ml',
-      instruction: 'Dose semanal de algicida.'
-    });
-  } else if (aspect === 'CLOUDY') {
-    // Turva
+    // VisitForm: Clarificante 1.5 * volume
     steps.push({
       order: order++,
       product: 'Clarificante',
-      amount: Math.round(6 * poolVolume),
+      amount: Math.round(1.5 * poolVolume),
       unit: 'ml',
-      instruction: 'Filtrar por 6 horas.'
+      instruction: 'Polimento'
     });
-    warnings.push('Água turva: Filtrar por 6h.');
-  } else if (aspect === 'MILKY') {
-    // Leitosa
+    // VisitForm: Algicida 6 * volume
     steps.push({
       order: order++,
-      product: 'Clarificante Max',
+      product: 'Algicida',
       amount: Math.round(6 * poolVolume),
       unit: 'ml',
-      instruction: 'Filtrar intensamente e ajustar pH.'
+      instruction: 'Manutenção'
     });
-    warnings.push('Água leitosa: Priorize ajuste de pH e filtração intensa.');
+  }
+
+  // Pastilhas (VisitForm logic)
+  const pastilhas = poolVolume / 25;
+  if (pastilhas >= 0.5) {
+    steps.push({
+      order: order++,
+      product: 'Pastilha de Cloro',
+      amount: Math.ceil(pastilhas),
+      unit: pastilhas > 1 ? 'unidades' : 'unidade',
+      instruction: 'Reposição no flutuador/skimmer'
+    });
   }
 
   return {

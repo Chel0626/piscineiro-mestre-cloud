@@ -20,14 +20,8 @@ export function ProductCalculatorDialog() {
           <span className="ml-3">Calculadora de Produtos</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Calculadora de Produtos</DialogTitle>
-          <DialogDescription>
-            Calcule as quantidades de produtos necessárias para correção dos parâmetros da água ou para decantação.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4">
+      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto p-0 border-none bg-transparent shadow-none">
+        <div className="mt-0">
           <ProductCalculator />
         </div>
       </DialogContent>
