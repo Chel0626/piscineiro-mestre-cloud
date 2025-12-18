@@ -442,11 +442,19 @@ export function DailyRouteWidget() {
 
       if (orderDoc.exists()) {
         isFirstLoad.current = true;
-        const savedOrder = orderDoc.data().order as string[];
+        const data = orderDoc.data();
+        const savedOrder = data.order as string[];
+        const savedTemporary = (data.temporaryClients as string[]) || [];
+        
+        // Restaurar temporários
+        if (savedTemporary.length > 0) {
+           setTemporaryClients(new Set(savedTemporary));
+        }
         
         // Mesclar ordem salva com clientes atuais
         // 1. Manter a ordem salva, mas remover IDs que não deveriam mais estar aqui (ex: movidos para outro dia depois de salvar)
-        const validSavedOrder = savedOrder.filter(id => currentDayClientIds.includes(id));
+        // NOTA: Para temporários, eles não estão em currentDayClientIds, então precisamos garantir que eles não sejam removidos se estiverem em savedTemporary
+        const validSavedOrder = savedOrder.filter(id => currentDayClientIds.includes(id) || savedTemporary.includes(id));
         
         // 2. Adicionar novos clientes que apareceram depois (ex: temporários adicionados agora)
         const newClients = currentDayClientIds.filter(id => !savedOrder.includes(id));
@@ -477,6 +485,7 @@ export function DailyRouteWidget() {
       const orderRef = doc(db, `users/${auth.currentUser.uid}/clientOrders/${today}`);
       await setDoc(orderRef, {
         order: items,
+        temporaryClients: Array.from(temporaryClients),
         updatedAt: new Date()
       });
     };
@@ -484,7 +493,7 @@ export function DailyRouteWidget() {
     if (items.length > 0) {
       saveOrder();
     }
-  }, [items]);
+  }, [items, temporaryClients]);
 
   // Obter clientes do dia
   const allDailyClients: DailyClient[] = (() => {

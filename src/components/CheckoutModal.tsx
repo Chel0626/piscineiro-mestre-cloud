@@ -40,6 +40,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       const visitsCollectionRef = collection(db, 'clients', clientId, 'visits');
       await addDoc(visitsCollectionRef, {
         ...data,
+        date: new Date(), // Adiciona campo date para compatibilidade com queries
         timestamp: serverTimestamp(),
       });
       
