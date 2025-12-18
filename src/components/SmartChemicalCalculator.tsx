@@ -83,7 +83,7 @@ export function SmartChemicalCalculator() {
     const newDosages = [];
 
     if (volVal > 0) {
-      // Subir Alcalinidade (se < 80ppm)
+      // 1. Subir Alcalinidade (se < 80ppm)
       // Meta: 120ppm (conforme fórmula do usuário: 120 - atual)
       // Fórmula: (120 - Alcalinidade_atual) * Volume / 100.000 * 1.7 (kg)
       if (alkVal < 80) {
@@ -98,7 +98,7 @@ export function SmartChemicalCalculator() {
         }
       }
 
-      // Baixar pH (se > 7.6)
+      // 2. Baixar pH (se > 7.6)
       // Meta: 7.2 (conforme fórmula do usuário: atual - 7.2)
       // Fórmula: (pH_atual - 7.2) * Volume / 10.000 * 0.1 (Litros)
       if (phVal > 7.6) {
@@ -111,6 +111,42 @@ export function SmartChemicalCalculator() {
             unit: 'L'
           });
         }
+      }
+
+      // 3. Subir pH (se < 7.2)
+      // Meta: 7.4
+      // Estimativa: 10g/m3 sobe 0.2 pH (Barrilha) -> 50g/m3 sobe 1.0 pH
+      if (phVal < 7.2) {
+         // Grams = (7.4 - pH) * 50 * (Volume/1000)
+         const amountGrams = (7.4 - phVal) * 50 * (volVal / 1000);
+         const amountKg = amountGrams / 1000;
+         
+         if (amountKg > 0) {
+            newDosages.push({
+                action: 'Subir pH',
+                product: 'Barrilha Leve',
+                amount: Number(amountKg.toFixed(2)),
+                unit: 'kg'
+            });
+         }
+      }
+
+      // 4. Baixar Alcalinidade (se > 120)
+      // Meta: 100
+      // Estimativa: 10ml/m3 baixa 10ppm (Ácido)
+      if (alkVal > 120) {
+          // ml = (Alk - 100) * (Volume/1000)
+          const amountMl = (alkVal - 100) * (volVal / 1000);
+          const amountL = amountMl / 1000;
+
+          if (amountL > 0) {
+             newDosages.push({
+                 action: 'Baixar Alcalinidade',
+                 product: 'Ácido Clorídrico/Muriático',
+                 amount: Number(amountL.toFixed(3)),
+                 unit: 'L'
+             });
+          }
       }
     }
 
@@ -270,6 +306,14 @@ export function SmartChemicalCalculator() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Warning if no volume */}
+              {result && result.status !== 'balanced' && (!volume || Number(volume) === 0) && (
+                 <div className="p-3 bg-yellow-50 text-yellow-800 rounded-md text-sm border border-yellow-200 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <span>Informe o volume da piscina para ver a dosagem recomendada.</span>
+                 </div>
+              )}
 
               {/* Dosagem */}
               {dosages.length > 0 && (

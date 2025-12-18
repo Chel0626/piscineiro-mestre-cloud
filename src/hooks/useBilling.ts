@@ -1,5 +1,8 @@
 'use client';
 
+import { useState, useEffect } from 'react';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
 import { useClients } from './useClients';
 import { usePayments } from './usePayments';
 import { ClientWithPayment } from '@/lib/validators/clientSchema';
@@ -10,11 +13,32 @@ export interface BillingData {
   clientesAtivos: number;
   proximoVencimento: string;
   recebimentosPendentes: number;
+  recebimentosAvulsos: number;
 }
 
 export function useBilling(): BillingData {
   const { clients, authLoading } = useClients();
   const { getPaymentStatus } = usePayments();
+  const [recebimentosAvulsos, setRecebimentosAvulsos] = useState(0);
+
+  useEffect(() => {
+    if (!auth.currentUser) return;
+
+    const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const q = query(
+      collection(db, 'clientes-avulsos'),
+      where('userId', '==', auth.currentUser.uid),
+      where('status', '==', 'completed'),
+      where('mes', '==', currentMonth)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const total = snapshot.docs.reduce((acc, doc) => acc + (doc.data().valor || 0), 0);
+      setRecebimentosAvulsos(total);
+    });
+
+    return () => unsubscribe();
+  }, [auth.currentUser]);
 
   if (authLoading) {
     return {
@@ -22,7 +46,8 @@ export function useBilling(): BillingData {
       totalAnual: 0,
       clientesAtivos: 0,
       proximoVencimento: '',
-      recebimentosPendentes: 0
+      recebimentosPendentes: 0,
+      recebimentosAvulsos: 0
     };
   }
 
@@ -51,7 +76,8 @@ export function useBilling(): BillingData {
     totalAnual,
     clientesAtivos,
     proximoVencimento,
-    recebimentosPendentes
+    recebimentosPendentes,
+    recebimentosAvulsos
   };
 }
 

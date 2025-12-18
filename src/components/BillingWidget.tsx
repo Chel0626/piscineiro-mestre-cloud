@@ -153,7 +153,7 @@ export function BillingWidget() {
               </div>
             </div>
             <div className="text-base font-bold text-green-600 dark:text-green-400 truncate">
-              {formatCurrency(billingData.totalMensal)}
+              {formatCurrency(billingData.totalMensal + billingData.recebimentosAvulsos)}
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400">Este mês</div>
           </div>
@@ -174,7 +174,7 @@ export function BillingWidget() {
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
-                Faturamento Mensal
+                Faturamento Mensal (Recorrente)
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -183,6 +183,24 @@ export function BillingWidget() {
               </div>
               <p className="text-sm text-muted-foreground">
                 {billingData.clientesAtivos} clientes ativos
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Recebimentos Avulsos */}
+          <Card className="bg-orange-50 dark:bg-orange-900/10 border-orange-200 dark:border-orange-800">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2 text-orange-700 dark:text-orange-400">
+                <TrendingUp className="h-4 w-4" />
+                Recebimentos Avulsos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+                {formatCurrency(billingData.recebimentosAvulsos)}
+              </div>
+              <p className="text-sm text-orange-600/80 dark:text-orange-400/80">
+                Serviços extras finalizados este mês
               </p>
             </CardContent>
           </Card>
