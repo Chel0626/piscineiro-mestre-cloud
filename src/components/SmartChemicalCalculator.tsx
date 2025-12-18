@@ -89,9 +89,9 @@ export function SmartChemicalCalculator() {
     if (volVal > 0) {
       // 1. Subir Alcalinidade (se < 80ppm)
       // Meta: 120ppm
-      // Fórmula do sistema: (170 * volume * (120 - atual)) / 10 (gramas)
+      // Fórmula corrigida: 17g por m³ para elevar 10ppm
       if (alkVal < 80) {
-        const amountGrams = (170 * volVal * (120 - alkVal)) / 10;
+        const amountGrams = (17 * volVal * (120 - alkVal)) / 10;
         const amountKg = amountGrams / 1000;
         
         if (amountGrams > 0) {
@@ -108,9 +108,9 @@ export function SmartChemicalCalculator() {
 
       // 2. Baixar pH (se > 7.6)
       // Meta: 7.4
-      // Fórmula do sistema: (100 * volume * (atual - 7.4)) / 0.2 (ml)
+      // Fórmula corrigida: 10ml por m³ para reduzir 0.2 pH
       if (phVal > 7.6) {
-        const amountMl = (100 * volVal * (phVal - 7.4)) / 0.2;
+        const amountMl = (10 * volVal * (phVal - 7.4)) / 0.2;
         const amountL = amountMl / 1000;
         
         if (amountMl > 0) {
@@ -127,9 +127,9 @@ export function SmartChemicalCalculator() {
 
       // 3. Subir pH (se < 7.2)
       // Meta: 7.4
-      // Fórmula do sistema: (100 * volume * (7.4 - atual)) / 0.2 (gramas)
+      // Fórmula corrigida: 10g por m³ para elevar 0.2 pH
       if (phVal < 7.2) {
-         const amountGrams = (100 * volVal * (7.4 - phVal)) / 0.2;
+         const amountGrams = (10 * volVal * (7.4 - phVal)) / 0.2;
          const amountKg = amountGrams / 1000;
          
          if (amountGrams > 0) {
@@ -146,7 +146,7 @@ export function SmartChemicalCalculator() {
 
       // 4. Baixar Alcalinidade (se > 120)
       // Meta: 100
-      // Estimativa: 10ml/m3 baixa 10ppm (Ácido) -> 1ml/m3 baixa 1ppm
+      // Estimativa: 10ml/m3 baixa 10ppm (Ácido)
       if (alkVal > 120) {
           // ml = (Alk - 100) * Volume_m3
           const amountMl = (alkVal - 100) * volVal;
