@@ -197,8 +197,8 @@ export function SmartChemicalCalculator() {
           variant="ghost" 
           className="w-full justify-start px-4 py-2 text-gray-300 dark:text-gray-400 rounded-lg hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white transition-colors h-auto"
         >
-          <FlaskConical className="h-5 w-5" />
-          <span className="ml-3">Calculadora Química (LSI/CSI)</span>
+          <FlaskConical className="h-5 w-5 flex-shrink-0" />
+          <span className="ml-3 truncate">Calc. Química (LSI/CSI)</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">

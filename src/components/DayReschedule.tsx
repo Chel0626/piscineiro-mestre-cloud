@@ -2,9 +2,17 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Calendar, X, ArrowRight } from 'lucide-react';
+import { Calendar, ArrowRight } from 'lucide-react';
 import { useTemporaryReschedule } from '@/hooks/useTemporaryReschedule';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 interface DayRescheduleProps {
   clientId: string;
@@ -48,11 +56,13 @@ export function DayReschedule({ clientId, clientName, originalDay, onSuccess, on
     }
   };
 
-  const handleCancel = () => {
-    setIsExpanded(false);
-    setSelectedDay('');
-    onCancel?.();
-  };
+  const handleOpenChange = (open: boolean) => {
+    setIsExpanded(open);
+    if (!open) {
+        setSelectedDay('');
+        onCancel?.();
+    }
+  }
 
   // Se já foi reagendado, mostrar status
   if (isAlreadyRescheduled) {
@@ -65,85 +75,71 @@ export function DayReschedule({ clientId, clientName, originalDay, onSuccess, on
   }
 
   return (
-    <div className="relative">
-      {!isExpanded ? (
+    <Dialog open={isExpanded} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setIsExpanded(true)}
           className="text-xs h-7 px-2"
           disabled={isLoading}
+          onClick={(e) => e.stopPropagation()}
         >
           <Calendar className="mr-1 h-3 w-3" />
           Mover Dia
         </Button>
-      ) : (
-        <Card className="absolute top-0 right-0 z-50 w-72 max-w-[calc(100vw-2rem)] shadow-lg border transform -translate-y-2 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
-          <CardContent className="p-3">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-medium text-gray-900 dark:text-white">Mover para outro dia</h4>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCancel}
-                className="h-6 w-6 p-0"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            
-            <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
-              Selecione o dia para onde deseja mover <strong className="text-gray-900 dark:text-white">{clientName}</strong>:
-            </p>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]" onClick={(e) => e.stopPropagation()}>
+        <DialogHeader>
+          <DialogTitle>Mover para outro dia</DialogTitle>
+          <DialogDescription>
+            Selecione o dia para onde deseja mover <strong className="text-gray-900 dark:text-white">{clientName}</strong>.
+          </DialogDescription>
+        </DialogHeader>
 
-            <div className="grid grid-cols-1 gap-1.5 mb-3 max-h-48 overflow-y-auto">
-              {daysOfWeek.map((day) => (
-                <Button
-                  key={day}
-                  variant={selectedDay === day ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handleDaySelect(day)}
-                  disabled={day === originalDay}
-                  className={`justify-start text-xs h-7 ${
-                    day === originalDay 
-                      ? 'opacity-50 cursor-not-allowed' 
-                      : ''
-                  }`}
-                >
-                  {day}
-                  {day === originalDay && ' (dia atual)'}
-                </Button>
-              ))}
-            </div>
+        <div className="grid grid-cols-1 gap-1.5 py-4 max-h-[60vh] overflow-y-auto">
+            {daysOfWeek.map((day) => (
+            <Button
+                key={day}
+                variant={selectedDay === day ? "default" : "outline"}
+                size="sm"
+                onClick={() => handleDaySelect(day)}
+                disabled={day === originalDay}
+                className={`justify-start text-sm h-9 ${
+                day === originalDay 
+                    ? 'opacity-50 cursor-not-allowed' 
+                    : ''
+                }`}
+            >
+                {day}
+                {day === originalDay && ' (dia atual)'}
+            </Button>
+            ))}
+        </div>
 
-            <div className="flex gap-2 mt-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCancel}
-                className="flex-1 text-xs h-7"
-              >
-                Cancelar
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleConfirmReschedule}
-                disabled={!selectedDay || selectedDay === originalDay || isLoading}
-                className="flex-1 text-xs h-7"
-              >
-                {isLoading ? (
-                  'Movendo...'
-                ) : (
-                  <>
-                    <ArrowRight className="mr-1 h-3 w-3" />
-                    Confirmar
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+        <DialogFooter>
+            <Button
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            className="flex-1"
+            >
+            Cancelar
+            </Button>
+            <Button
+            onClick={handleConfirmReschedule}
+            disabled={!selectedDay || selectedDay === originalDay || isLoading}
+            className="flex-1"
+            >
+            {isLoading ? (
+                'Movendo...'
+            ) : (
+                <>
+                <ArrowRight className="mr-2 h-4 w-4" />
+                Confirmar
+                </>
+            )}
+            </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
