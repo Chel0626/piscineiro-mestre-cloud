@@ -7,6 +7,7 @@ import { Button } from './ui/button';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { ProductCalculatorDialog } from './ProductCalculatorDialog';
+import { LSICalculatorWidget } from './LSICalculatorWidget';
 import { BillingWidget } from './BillingWidget';
 import { PiscineiroProfileWidget } from './PiscineiroProfileWidget';
 import { ClienteAvulsoModal } from './ClienteAvulsoModal';
@@ -91,6 +92,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <Users className="h-4 w-4 mr-2" />
                 Serviço Avulso
               </Button>
+            </div>
+            <div className="mt-4">
+              <LSICalculatorWidget />
             </div>
           </div>
         </div>

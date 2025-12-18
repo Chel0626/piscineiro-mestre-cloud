@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, setPersistence, browserLocalPersistence } from "firebase/auth";
-import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
+import { getFirestore, connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { getStorage, connectStorageEmulator } from "firebase/storage";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
 
@@ -55,7 +55,12 @@ if (typeof window !== 'undefined') {
     console.error('[firebase] Erro ao definir persistência do Auth:', err);
   });
 }
-const db = getFirestore(appInstance);
+// Inicializa o Firestore com persistência offline habilitada (IndexedDB)
+const db = initializeFirestore(appInstance, {
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager()
+  })
+});
 const storage = getStorage(appInstance);
 const functions = getFunctions(appInstance);
 
