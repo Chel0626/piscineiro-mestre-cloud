@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Wrench, Calendar, DollarSign, FileText } from 'lucide-react';
 import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -26,12 +26,13 @@ export function HydraulicRepairHistoryCard({ clientId }: HydraulicRepairHistoryC
 
   useEffect(() => {
     const fetchRepairs = async () => {
-      if (!clientId) return;
+      if (!clientId || !auth.currentUser) return;
 
       try {
         const q = query(
           collection(db, 'clientes-avulsos'),
           where('clientId', '==', clientId),
+          where('userId', '==', auth.currentUser.uid),
           orderBy('timestamp', 'desc')
         );
 

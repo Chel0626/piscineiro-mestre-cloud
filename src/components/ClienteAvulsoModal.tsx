@@ -101,6 +101,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         descricaoServico: existingService.descricaoServico || existingService.description || '',
       });
       setServiceMode('execute'); // Se já existe, estamos executando/finalizando
+      setSelectedClientId(existingService.clientId || 'new');
     } else if (!existingService && isOpen) {
       // Resetar se for novo
       setClienteData({
