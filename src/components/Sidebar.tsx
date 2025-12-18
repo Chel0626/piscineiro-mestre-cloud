@@ -7,7 +7,7 @@ import { Button } from './ui/button';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { ProductCalculatorDialog } from './ProductCalculatorDialog';
-import { LSICalculatorWidget } from './LSICalculatorWidget';
+import { SmartChemicalCalculator } from './SmartChemicalCalculator';
 import { BillingWidget } from './BillingWidget';
 import { PiscineiroProfileWidget } from './PiscineiroProfileWidget';
 import { ClienteAvulsoModal } from './ClienteAvulsoModal';
@@ -85,6 +85,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </h3>
             <div className="space-y-2">
               <ProductCalculatorDialog />
+              <SmartChemicalCalculator />
               <Button 
                 onClick={() => setIsClienteAvulsoModalOpen(true)}
                 className="w-full justify-start bg-blue-600 hover:bg-blue-700 text-white"
@@ -92,9 +93,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <Users className="h-4 w-4 mr-2" />
                 Serviço Avulso
               </Button>
-            </div>
-            <div className="mt-4">
-              <LSICalculatorWidget />
             </div>
           </div>
         </div>
