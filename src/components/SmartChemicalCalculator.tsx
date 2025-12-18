@@ -32,6 +32,10 @@ export function SmartChemicalCalculator() {
     product: string;
     amount: number;
     unit: string;
+    amountKg?: number;
+    unitKg?: string;
+    amountL?: number;
+    unitL?: string;
     action: string;
   }[]>([]);
 
@@ -79,72 +83,83 @@ export function SmartChemicalCalculator() {
     });
 
     // Calculate Dosages
-    const volVal = Number(volume) || 0;
+    const volVal = Number(volume) || 0; // Agora em m³
     const newDosages = [];
 
     if (volVal > 0) {
       // 1. Subir Alcalinidade (se < 80ppm)
-      // Meta: 120ppm (conforme fórmula do usuário: 120 - atual)
-      // Fórmula: (120 - Alcalinidade_atual) * Volume / 100.000 * 1.7 (kg)
+      // Meta: 120ppm
+      // Fórmula do sistema: (170 * volume * (120 - atual)) / 10 (gramas)
       if (alkVal < 80) {
-        const amount = ((120 - alkVal) * volVal / 100000) * 1.7;
-        if (amount > 0) {
+        const amountGrams = (170 * volVal * (120 - alkVal)) / 10;
+        const amountKg = amountGrams / 1000;
+        
+        if (amountGrams > 0) {
           newDosages.push({
             action: 'Subir Alcalinidade',
             product: 'Bicarbonato de Sódio',
-            amount: Number(amount.toFixed(2)),
-            unit: 'kg'
+            amount: amountGrams,
+            amountKg: amountKg,
+            unit: 'g',
+            unitKg: 'kg'
           });
         }
       }
 
       // 2. Baixar pH (se > 7.6)
-      // Meta: 7.2 (conforme fórmula do usuário: atual - 7.2)
-      // Fórmula: (pH_atual - 7.2) * Volume / 10.000 * 0.1 (Litros)
+      // Meta: 7.4
+      // Fórmula do sistema: (100 * volume * (atual - 7.4)) / 0.2 (ml)
       if (phVal > 7.6) {
-        const amount = ((phVal - 7.2) * volVal / 10000) * 0.1;
-        if (amount > 0) {
+        const amountMl = (100 * volVal * (phVal - 7.4)) / 0.2;
+        const amountL = amountMl / 1000;
+        
+        if (amountMl > 0) {
           newDosages.push({
             action: 'Baixar pH',
-            product: 'Ácido Clorídrico/Muriático',
-            amount: Number(amount.toFixed(3)), // 3 casas decimais para litros (ml)
-            unit: 'L'
+            product: 'Redutor de pH',
+            amount: amountMl,
+            amountL: amountL,
+            unit: 'ml',
+            unitL: 'L'
           });
         }
       }
 
       // 3. Subir pH (se < 7.2)
       // Meta: 7.4
-      // Estimativa: 10g/m3 sobe 0.2 pH (Barrilha) -> 50g/m3 sobe 1.0 pH
+      // Fórmula do sistema: (100 * volume * (7.4 - atual)) / 0.2 (gramas)
       if (phVal < 7.2) {
-         // Grams = (7.4 - pH) * 50 * (Volume/1000)
-         const amountGrams = (7.4 - phVal) * 50 * (volVal / 1000);
+         const amountGrams = (100 * volVal * (7.4 - phVal)) / 0.2;
          const amountKg = amountGrams / 1000;
          
-         if (amountKg > 0) {
+         if (amountGrams > 0) {
             newDosages.push({
                 action: 'Subir pH',
                 product: 'Barrilha Leve',
-                amount: Number(amountKg.toFixed(2)),
-                unit: 'kg'
+                amount: amountGrams,
+                amountKg: amountKg,
+                unit: 'g',
+                unitKg: 'kg'
             });
          }
       }
 
       // 4. Baixar Alcalinidade (se > 120)
       // Meta: 100
-      // Estimativa: 10ml/m3 baixa 10ppm (Ácido)
+      // Estimativa: 10ml/m3 baixa 10ppm (Ácido) -> 1ml/m3 baixa 1ppm
       if (alkVal > 120) {
-          // ml = (Alk - 100) * (Volume/1000)
-          const amountMl = (alkVal - 100) * (volVal / 1000);
+          // ml = (Alk - 100) * Volume_m3
+          const amountMl = (alkVal - 100) * volVal;
           const amountL = amountMl / 1000;
 
-          if (amountL > 0) {
+          if (amountMl > 0) {
              newDosages.push({
                  action: 'Baixar Alcalinidade',
-                 product: 'Ácido Clorídrico/Muriático',
-                 amount: Number(amountL.toFixed(3)),
-                 unit: 'L'
+                 product: 'Redutor de pH / Ácido',
+                 amount: amountMl,
+                 amountL: amountL,
+                 unit: 'ml',
+                 unitL: 'L'
              });
           }
       }
@@ -216,11 +231,11 @@ export function SmartChemicalCalculator() {
           {/* Entradas */}
           <div className="space-y-4">
             <div>
-              <Label htmlFor="volume">Volume da Piscina (Litros)</Label>
+              <Label htmlFor="volume">Volume da Piscina (m³)</Label>
               <Input 
                 id="volume" 
                 type="number" 
-                placeholder="Ex: 30000" 
+                placeholder="Ex: 30" 
                 value={volume} 
                 onChange={(e) => setVolume(e.target.value === '' ? '' : Number(e.target.value))}
               />
@@ -328,11 +343,20 @@ export function SmartChemicalCalculator() {
                     {dosages.map((dose, idx) => (
                       <div key={idx} className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700">
                         <p className="text-xs font-semibold text-gray-500 uppercase mb-1">{dose.action}</p>
-                        <div className="flex justify-between items-end">
-                          <span className="font-medium text-gray-900 dark:text-gray-100">{dose.product}</span>
-                          <span className="font-bold text-blue-600 dark:text-blue-400 text-lg">
-                            {dose.amount} <span className="text-sm font-normal text-gray-500">{dose.unit}</span>
-                          </span>
+                        <div className="flex flex-col gap-1">
+                          <div className="flex justify-between items-end">
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{dose.product}</span>
+                            <div className="text-right">
+                                <span className="font-bold text-blue-600 dark:text-blue-400 text-lg block">
+                                    {dose.amount.toFixed(dose.unit === 'g' || dose.unit === 'ml' ? 0 : 2)} <span className="text-sm font-normal text-gray-500">{dose.unit}</span>
+                                </span>
+                                {(dose.amountKg || dose.amountL) && (
+                                    <span className="text-sm text-gray-500 block">
+                                        ou {(dose.amountKg || dose.amountL)?.toFixed(3)} {dose.unitKg || dose.unitL}
+                                    </span>
+                                )}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     ))}
