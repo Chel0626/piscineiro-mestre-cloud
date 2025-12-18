@@ -78,8 +78,11 @@ export function useClientStock(clientId: string | null) {
       const productsRef = collection(db, 'clients', clientId, 'products');
       
       // Normaliza o nome buscado
-      const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const normalizedSearchName = normalize(productName);
+      const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      // Remove sufixos entre parênteses para melhorar o match (ex: "Cloro (Manutenção)" -> "Cloro")
+      const cleanName = (s: string) => s.replace(/\s*\(.*?\)\s*/g, "").trim();
+      
+      const normalizedSearchName = normalize(cleanName(productName));
 
       // Busca todos os produtos para encontrar correspondência
       const snapshot = await getDocs(productsRef);
@@ -90,7 +93,8 @@ export function useClientStock(clientId: string | null) {
       snapshot.forEach((doc) => {
         const data = doc.data();
         const name = data.name || data.productName || '';
-        if (normalize(name) === normalizedSearchName) {
+        // Tenta match exato normalizado OU match com nome limpo
+        if (normalize(name) === normalizedSearchName || normalize(cleanName(name)) === normalizedSearchName) {
           matchDocId = doc.id;
           currentQuantity = data.quantity || 0;
         }

@@ -472,7 +472,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
             <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
               {/* Seleção de Modo - Apenas se não for serviço existente */}
               {!existingService && (
-                <div className="flex gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
                   <div className="flex items-center gap-2">
                     <input
                       type="radio"
@@ -482,7 +482,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                       onChange={() => setServiceMode('execute')}
                       className="w-4 h-4 text-blue-600"
                     />
-                    <Label htmlFor="execute" className="cursor-pointer">Execução Imediata</Label>
+                    <Label htmlFor="execute" className="cursor-pointer dark:text-gray-200">Execução Imediata</Label>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -493,7 +493,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                       onChange={() => setServiceMode('schedule')}
                       className="w-4 h-4 text-blue-600"
                     />
-                    <Label htmlFor="schedule" className="cursor-pointer">Agendamento</Label>
+                    <Label htmlFor="schedule" className="cursor-pointer dark:text-gray-200">Agendamento</Label>
                   </div>
                 </div>
               )}

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import { collection, query, where, getDocs, addDoc, Timestamp, doc, setDoc, getDoc, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, Timestamp, doc, setDoc, getDoc, limit, onSnapshot } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { ClientFormData } from '@/lib/validators/clientSchema';
 import { CheckoutModal } from '@/components/CheckoutModal';
@@ -338,40 +338,37 @@ export function DailyRouteWidget() {
 
   // Carregar serviços avulsos agendados para hoje
   useEffect(() => {
-    const fetchScheduledServices = async () => {
-      if (!auth.currentUser?.uid) return;
-      
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
-      const q = query(
-        collection(db, 'clientes-avulsos'),
-        where('userId', '==', auth.currentUser.uid),
-        where('status', '==', 'scheduled'),
-        where('scheduledDate', '==', todayStr)
-      );
-      
-      try {
-        const snapshot = await getDocs(q);
-        const services = snapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            ...data,
-            name: data.nome || 'Cliente sem nome', // Mapeia 'nome' para 'name'
-            address: data.endereco || '', // Mapeia 'endereco' para 'address'
-            phone: data.telefone || '', // Mapeia 'telefone' para 'phone'
-            neighborhood: '', // Clientes avulsos geralmente não têm bairro separado, ou está no endereço
-            isServiceAvulso: true,
-            serviceType: data.serviceType === 'technical' ? 'Técnico' : (data.serviceType === 'cleaning' ? 'Limpeza' : 'Serviço Avulso')
-          };
-        }) as unknown as DailyClient[];
-        
-        setScheduledServices(services);
-      } catch (error) {
-        console.error("Erro ao buscar serviços avulsos:", error);
-      }
-    };
+    if (!auth.currentUser?.uid) return;
     
-    fetchScheduledServices();
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const q = query(
+      collection(db, 'clientes-avulsos'),
+      where('userId', '==', auth.currentUser.uid),
+      where('status', '==', 'scheduled'),
+      where('scheduledDate', '==', todayStr)
+    );
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const services = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          name: data.nome || 'Cliente sem nome', // Mapeia 'nome' para 'name'
+          address: data.endereco || '', // Mapeia 'endereco' para 'address'
+          phone: data.telefone || '', // Mapeia 'telefone' para 'phone'
+          neighborhood: '', // Clientes avulsos geralmente não têm bairro separado, ou está no endereço
+          isServiceAvulso: true,
+          serviceType: data.serviceType === 'technical' ? 'Técnico' : (data.serviceType === 'cleaning' ? 'Limpeza' : 'Serviço Avulso')
+        };
+      }) as unknown as DailyClient[];
+      
+      setScheduledServices(services);
+    }, (error) => {
+      console.error("Erro ao buscar serviços avulsos:", error);
+    });
+
+    return () => unsubscribe();
   }, [auth.currentUser?.uid]);
 
   // Função para forçar atualização manual
