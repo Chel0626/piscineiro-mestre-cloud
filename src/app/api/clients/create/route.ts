@@ -44,19 +44,21 @@ export async function POST(request: NextRequest) {
       const subDoc = await db.collection('subscriptions').doc(uid).get();
       const subData = subDoc.data();
       
-      // Se não tiver assinatura ativa, bloqueia (embora o front já bloqueie, é bom garantir)
-      if (!subData || subData.status !== 'authorized') {
-         return NextResponse.json({ error: 'Assinatura inativa.' }, { status: 403 });
-      }
+      // Determinar se o usuário é PRO
+      // Consideramos PRO se tiver status ativo/autorizado E o plano não for explicitamente 'free'
+      const isPro = subData && 
+                    ['authorized', 'active', 'trialing'].includes(subData.status) && 
+                    subData.planId !== 'free';
 
-      // Se for plano gratuito, verificar limite de 3 clientes
-      if (subData.planId === 'free') {
+      // Se NÃO for PRO, aplicar limite do plano gratuito
+      if (!isPro) {
         const clientsSnapshot = await db.collection('clients').where('userId', '==', uid).count().get();
         const clientCount = clientsSnapshot.data().count;
         
+        // Limite de 3 clientes para plano gratuito
         if (clientCount >= 3) {
           return NextResponse.json({ 
-            error: 'Limite de clientes atingido no plano Gratuito. Faça upgrade para adicionar mais clientes.' 
+            error: 'Limite de clientes atingido no plano Gratuito (máx. 3). Assine o plano PRO para adicionar clientes ilimitados.' 
           }, { status: 403 });
         }
       }

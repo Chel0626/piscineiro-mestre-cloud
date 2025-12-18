@@ -27,19 +27,34 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   
   const isProtectedRoute = pathname.startsWith('/dashboard');
   const isSetupRoute = pathname === '/setup-piscineiro';
+  const [profileChecked, setProfileChecked] = useState(false);
 
   // Verificar se o usuário tem perfil completo
   useEffect(() => {
+    // Se já verificou para este usuário, não verifica de novo
+    if (profileChecked) return;
+    
     const checkProfile = async () => {
       if (!user || authLoading || !isProtectedRoute || isSetupRoute) return;
       
       try {
+        // Otimização: Verificar se já temos no localStorage para evitar leitura no banco
+        const cachedProfile = sessionStorage.getItem(`profile_checked_${user.uid}`);
+        if (cachedProfile) {
+          setProfileChecked(true);
+          return;
+        }
+
         const profileRef = doc(db, 'piscineiroProfiles', user.uid);
         const profileSnap = await getDoc(profileRef);
         
         if (!profileSnap.exists()) {
           // Se não tem perfil, redireciona para setup
           router.push('/setup-piscineiro');
+        } else {
+          // Marca como verificado
+          setProfileChecked(true);
+          sessionStorage.setItem(`profile_checked_${user.uid}`, 'true');
         }
       } catch (error) {
         console.error('Erro ao verificar perfil:', error);
@@ -47,7 +62,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
     };
 
     checkProfile();
-  }, [user, authLoading, isProtectedRoute, isSetupRoute, router]);
+  }, [user, authLoading, isProtectedRoute, isSetupRoute, router, profileChecked]);
 
   if (isProtectedRoute) {
     // Bloqueio para e-mail não verificado

@@ -5,7 +5,8 @@ import { db } from '@/lib/firebase';
 import { isSuperAdmin } from '@/lib/userRoles';
 
 export interface SubscriptionState {
-  hasActiveSubscription: boolean;
+  hasActiveSubscription: boolean; // Se true, pode acessar o app (Free ou Pro)
+  isPro: boolean; // Se true, tem recursos ilimitados
   isLoading: boolean;
   planId?: string;
   status?: string;
@@ -15,6 +16,7 @@ export function useSubscription(): SubscriptionState {
   const { user, authLoading } = useAuth();
   const [state, setState] = useState<SubscriptionState>({
     hasActiveSubscription: false,
+    isPro: false,
     isLoading: true,
   });
 
@@ -22,7 +24,7 @@ export function useSubscription(): SubscriptionState {
     if (authLoading) return;
 
     if (!user) {
-      setState({ hasActiveSubscription: false, isLoading: false });
+      setState({ hasActiveSubscription: false, isPro: false, isLoading: false });
       return;
     }
 
@@ -30,43 +32,48 @@ export function useSubscription(): SubscriptionState {
     if (isSuperAdmin(user.uid)) {
       setState({
         hasActiveSubscription: true,
+        isPro: true,
         isLoading: false,
         planId: 'super_admin',
         status: 'active'
       });
       return;
     }
-
-    // Escutar mudanças no documento do usuário (onde salvaremos o status da assinatura)
-    // Nota: Idealmente teríamos uma subcoleção 'subscriptions' ou similar, 
-    // mas para simplificar vamos assumir campos no doc do usuário por enquanto
-    // ou uma coleção separada 'subscriptions' linkada ao userId.
-    // Vamos usar uma coleção 'subscriptions' onde o ID do documento é o UID do usuário.
     
     const subRef = doc(db, 'subscriptions', user.uid);
     
     const unsubscribe = onSnapshot(subRef, (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
-        // 'authorized' é usado pelo Mercado Pago e pelo nosso plano gratuito
         const isActive = ['active', 'trialing', 'authorized'].includes(data.status);
+        const isPro = isActive && data.planId !== 'free';
+        
+        // Se tiver assinatura ativa (mesmo free) ou se o status for authorized
+        // Consideramos que tem acesso.
+        // Se o status for cancelado/expirado, talvez queiramos bloquear ou voltar pro free?
+        // Vamos assumir que qualquer um pode acessar o app no modo Free, a menos que banido.
         
         setState({
-          hasActiveSubscription: isActive,
+          hasActiveSubscription: true, // Sempre true para permitir acesso ao modo Free
+          isPro: isPro,
           isLoading: false,
-          planId: data.planId,
+          planId: data.planId || 'free',
           status: data.status
         });
       } else {
-        // Sem documento de assinatura
+        // Sem documento de assinatura = Modo Free Implícito
         setState({
-          hasActiveSubscription: false,
-          isLoading: false
+          hasActiveSubscription: true,
+          isPro: false,
+          isLoading: false,
+          planId: 'free',
+          status: 'none'
         });
       }
     }, (error) => {
       console.error("Erro ao buscar assinatura:", error);
-      setState({ hasActiveSubscription: false, isLoading: false });
+      // Em caso de erro, libera acesso Free para não travar o usuário
+      setState({ hasActiveSubscription: true, isPro: false, isLoading: false });
     });
 
     return () => unsubscribe();
