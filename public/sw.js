@@ -102,47 +102,54 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estratégia Cache First para assets estáticos (performance)
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Retorna do cache mas atualiza em background
-        fetch(request).then((response) => {
-          if (response && response.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, response);
-            });
+  // Estratégia Network First para Navegação (HTML)
+  // Garante que o usuário sempre receba a versão mais recente da aplicação
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .catch(() => {
+          return caches.match(request);
+        })
+    );
+    return;
+  }
+
+  // Estratégia Cache First para assets estáticos do Next.js e imagens
+  // Arquivos em /_next/static/ têm hash no nome, então são imutáveis e seguros para cachear
+  if (
+    request.url.includes('/_next/static/') ||
+    request.url.includes('/images/') ||
+    request.url.includes('/icons/') ||
+    request.destination === 'style' ||
+    request.destination === 'script' ||
+    request.destination === 'image'
+  ) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+
+        return fetch(request).then((response) => {
+          if (!response || response.status !== 200 || response.type !== 'basic') {
+            return response;
           }
-        });
-        return cachedResponse;
-      }
 
-      // Se não está no cache, busca da rede
-      return fetch(request).then((response) => {
-        if (!response || response.status !== 200) {
-          return response;
-        }
-
-        // Fix: Evita erro "response served by service worker has redirections"
-        if (response.redirected) {
-          // Retorna uma nova resposta "limpa" (redirected: false) com o conteúdo do destino
-          // Não cacheamos redirects para evitar inconsistências
-          return new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
+          const responseClone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(request, responseClone);
           });
-        }
 
-        const responseClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(request, responseClone);
+          return response;
         });
+      })
+    );
+    return;
+  }
 
-        return response;
-      });
-    })
-  );
+  // Para outras requisições, apenas fetch normal (sem cache)
+  // Isso evita cachear JSONs de dados dinâmicos ou outras chamadas não intencionais
+  event.respondWith(fetch(request));
 });
 
 // Mensagens do cliente
