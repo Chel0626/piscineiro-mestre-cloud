@@ -32,8 +32,11 @@ service cloud.firestore {
       // Allow create if the new document's userId matches the authenticated user
       allow create: if isOwner(request.resource.data.userId);
       
-      // Allow read/update/delete if the existing document's userId matches the authenticated user
-      allow read, update, delete: if isOwner(resource.data.userId);
+      // Allow read/update if the existing document's userId matches the authenticated user
+      allow read, update: if isOwner(resource.data.userId);
+
+      // Allow delete if the document doesn't exist (idempotent) or if the user owns it
+      allow delete: if resource == null || isOwner(resource.data.userId);
       
       // Subcollections (visits, stock, etc.)
       // Since visits don't have userId, we check the parent client's userId
