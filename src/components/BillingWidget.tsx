@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Separator } from './ui/separator';
 import { Checkbox } from './ui/checkbox';
 import { Label } from './ui/label';
+import { cn } from '@/lib/utils';
 import { useBilling } from '@/hooks/useBilling';
 import { useClients } from '@/hooks/useClients';
 import { usePayments } from '@/hooks/usePayments';
@@ -129,7 +130,6 @@ export function BillingWidget() {
   };
 
   return (
-    <>
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="ghost" className="w-full justify-start p-3 h-auto bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-left overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -161,7 +161,14 @@ export function BillingWidget() {
         </Button>
       </DialogTrigger>
       
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={cn(
+        "transition-all duration-200",
+        showDetailedReport ? "sm:max-w-4xl max-h-[90vh] overflow-y-auto p-0" : 
+        showExclusionSettings ? "max-w-md max-h-[80vh] p-0" : 
+        "sm:max-w-md"
+      )}>
+        {!showDetailedReport && !showExclusionSettings && (
+          <>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-green-600 dark:text-green-500" />
@@ -284,13 +291,12 @@ export function BillingWidget() {
             </Button>
           </div>
         </div>
-        </DialogContent>
-      </Dialog>
+        </>
+        )}
 
         {/* Configuração de Exclusão de Clientes */}
         {showExclusionSettings && (
-          <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full max-h-[80vh] overflow-hidden flex flex-col">
+            <div className="flex flex-col h-full">
               <div className="p-4 border-b flex items-center justify-between">
                 <h3 className="font-semibold">Excluir Clientes do Cálculo</h3>
                 <Button variant="ghost" size="sm" onClick={() => setShowExclusionSettings(false)}>
@@ -321,13 +327,11 @@ export function BillingWidget() {
                 ))}
               </div>
             </div>
-          </div>
         )}
 
         {/* Relatório Detalhado */}
         {showDetailedReport && (
-          <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="h-full">
               <div className="sticky top-0 bg-white dark:bg-gray-800 border-b p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -500,8 +504,8 @@ export function BillingWidget() {
                 </div>
               </div>
             </div>
-          </div>
         )}
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
