@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
+import { deleteDoc, doc, writeBatch } from 'firebase/firestore';
 
 export default function ClientesPage() {
     const router = useRouter();
@@ -44,6 +45,10 @@ export default function ClientesPage() {
     // Hook para clientes avulsos
     const { clientesAvulsos, isLoading: isLoadingAvulsos } = useClientesAvulsos();
 
+    // Estados para exclusão de avulsos
+    const [deletingAvulsoKey, setDeletingAvulsoKey] = useState<string | null>(null);
+    const [isAvulsoAlertOpen, setIsAvulsoAlertOpen] = useState(false);
+
     // Filtrar clientes baseado na busca
     const filteredClients = useMemo(() => {
         if (!searchTerm.trim()) return clients;
@@ -66,6 +71,68 @@ export default function ClientesPage() {
             (cliente.endereco && cliente.endereco.toLowerCase().includes(searchLower))
         );
     }, [clientesAvulsos, searchTerm]);
+
+    // Agrupar clientes avulsos por nome e telefone
+    const groupedClientesAvulsos = useMemo(() => {
+        const groups: Record<string, typeof clientesAvulsos> = {};
+        
+        filteredClientesAvulsos.forEach(cliente => {
+            // Normaliza a chave para agrupar
+            const key = `${cliente.nome.trim()}-${cliente.telefone ? cliente.telefone.trim() : 'sem-telefone'}`;
+            if (!groups[key]) {
+                groups[key] = [];
+            }
+            groups[key].push(cliente);
+        });
+
+        return Object.entries(groups).map(([key, servicos]) => {
+            // Pega o serviço mais recente para exibir os dados principais
+            const latest = servicos.reduce((prev, current) => 
+                (prev.timestamp?.seconds || 0) > (current.timestamp?.seconds || 0) ? prev : current
+            );
+            
+            return {
+                key,
+                mainData: latest,
+                services: servicos,
+                totalServices: servicos.length,
+                totalValue: servicos.reduce((acc, curr) => acc + (curr.valor || 0), 0)
+            };
+        }).sort((a, b) => a.mainData.nome.localeCompare(b.mainData.nome));
+    }, [filteredClientesAvulsos]);
+
+    const openAvulsoAlert = (key: string) => {
+        setDeletingAvulsoKey(key);
+        setIsAvulsoAlertOpen(true);
+    };
+
+    const closeAvulsoAlert = () => {
+        setDeletingAvulsoKey(null);
+        setIsAvulsoAlertOpen(false);
+    };
+
+    const handleDeleteAvulso = async () => {
+        if (!deletingAvulsoKey) return;
+        
+        const group = groupedClientesAvulsos.find(g => g.key === deletingAvulsoKey);
+        if (!group) return;
+
+        try {
+            const batch = writeBatch(db);
+            group.services.forEach(service => {
+                const ref = doc(db, 'clientes-avulsos', service.id);
+                batch.delete(ref);
+            });
+            
+            await batch.commit();
+            toast.success(`${group.services.length} registros excluídos com sucesso!`);
+        } catch (error) {
+            console.error("Erro ao excluir cliente avulso:", error);
+            toast.error("Erro ao excluir registros.");
+        } finally {
+            closeAvulsoAlert();
+        }
+    };
     
     const handleRowClick = (clientId: string) => {
         router.push(`/dashboard/clientes/${clientId}`);
@@ -102,7 +169,7 @@ export default function ClientesPage() {
                 </div>
                 {searchTerm && (
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                        {filteredClients.length + filteredClientesAvulsos.length} cliente(s) encontrado(s) de {clients.length + clientesAvulsos.length} total
+                        {filteredClients.length + groupedClientesAvulsos.length} cliente(s) encontrado(s) de {clients.length + groupedClientesAvulsos.length} total
                     </p>
                 )}
             </div>
@@ -227,7 +294,7 @@ export default function ClientesPage() {
                             <div className="flex items-center justify-between w-full">
                                 <CardTitle className="flex items-center gap-2 truncate">
                                     <Clock className="h-5 w-5 text-orange-500 dark:text-orange-400 flex-shrink-0" />
-                                    <span className="truncate">Clientes Avulsos ({filteredClientesAvulsos.length})</span>
+                                    <span className="truncate">Clientes Avulsos ({groupedClientesAvulsos.length})</span>
                                 </CardTitle>
                                 {isClientesAvulsosExpanded ? (
                                     <ChevronUp className="h-4 w-4 flex-shrink-0" />
@@ -243,38 +310,36 @@ export default function ClientesPage() {
                                 <div className="text-center py-4">
                                     <p className="text-gray-500 dark:text-gray-400">Carregando clientes avulsos...</p>
                                 </div>
-                            ) : filteredClientesAvulsos.length === 0 ? (
+                            ) : groupedClientesAvulsos.length === 0 ? (
                                 <div className="text-center py-4">
                                     <p className="text-gray-500 dark:text-gray-400">Nenhum cliente avulso encontrado.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-3 w-full">
-                                    {filteredClientesAvulsos.map((cliente) => (
-                                        <Card key={cliente.id} className="hover:shadow-md transition-shadow w-full">
+                                    {groupedClientesAvulsos.map((group) => (
+                                        <Card key={group.key} className="hover:shadow-md transition-shadow w-full">
                                             <CardContent className="p-3 sm:p-4 w-full">
                                                 <div className="flex items-start justify-between gap-3 w-full">
                                                     <div className="flex-1 min-w-0 space-y-2 overflow-hidden">
                                                         <div className="flex items-center gap-2">
                                                             <Clock className="h-4 w-4 text-orange-500 dark:text-orange-400 flex-shrink-0" />
-                                                            <p className="font-semibold text-sm truncate">{cliente.nome}</p>
+                                                            <p className="font-semibold text-sm truncate">{group.mainData.nome}</p>
+                                                            <span className="text-xs bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 px-2 py-0.5 rounded-full">
+                                                                {group.totalServices} serviço(s)
+                                                            </span>
                                                         </div>
-                                                        {cliente.endereco && (
+                                                        {group.mainData.endereco && (
                                                             <div className="flex items-start gap-2">
                                                                 <MapPin className="h-4 w-4 text-gray-500 dark:text-gray-400 flex-shrink-0 mt-0.5" />
-                                                                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words">{cliente.endereco}</p>
+                                                                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words">{group.mainData.endereco}</p>
                                                             </div>
                                                         )}
                                                         <div className="flex items-center gap-2">
                                                             <Calendar className="h-4 w-4 text-gray-500 dark:text-gray-400 flex-shrink-0" />
                                                             <p className="text-xs text-gray-600 dark:text-gray-300">
-                                                                {new Date(cliente.timestamp?.seconds * 1000).toLocaleDateString('pt-BR')}
+                                                                Último: {new Date(group.mainData.timestamp?.seconds * 1000).toLocaleDateString('pt-BR')}
                                                             </p>
                                                         </div>
-                                                        {cliente.valor && (
-                                                            <p className="text-sm font-medium text-green-600 dark:text-green-400">
-                                                                R$ {cliente.valor.toFixed(2)}
-                                                            </p>
-                                                        )}
                                                     </div>
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
@@ -285,24 +350,18 @@ export default function ClientesPage() {
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
                                                             <DropdownMenuItem onClick={() => {
-                                                                if (cliente.clientId) {
-                                                                    router.push(`/dashboard/clientes/${cliente.clientId}`);
+                                                                if (group.mainData.clientId) {
+                                                                    router.push(`/dashboard/clientes/${group.mainData.clientId}`);
                                                                 } else {
-                                                                    toast.error("Este serviço não está vinculado a um cadastro de cliente.");
+                                                                    toast.info("Visualização de histórico detalhado em breve.");
                                                                 }
                                                             }}>
                                                                 <Edit className="mr-2 h-4 w-4" />
-                                                                Editar Cadastro
+                                                                Ver Detalhes
                                                             </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => {
-                                                                if (cliente.clientId) {
-                                                                    openAlert(cliente.clientId);
-                                                                } else {
-                                                                    toast.error("Este serviço não está vinculado a um cadastro de cliente.");
-                                                                }
-                                                            }} className="text-red-600">
+                                                            <DropdownMenuItem onClick={() => openAvulsoAlert(group.key)} className="text-red-600">
                                                                 <Trash2 className="mr-2 h-4 w-4" />
-                                                                Excluir Cadastro
+                                                                Excluir Todos
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
@@ -343,6 +402,22 @@ export default function ClientesPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Alert Dialog para Clientes Avulsos */}
+            <AlertDialog open={isAvulsoAlertOpen} onOpenChange={(isOpen) => !isOpen && closeAvulsoAlert()}>
+                <AlertDialogContent className="mx-2 sm:mx-auto">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-base sm:text-lg">Excluir Cliente Avulso?</AlertDialogTitle>
+                        <AlertDialogDescription className="text-sm">
+                            Isso excluirá <strong>todos</strong> os registros de serviço associados a este nome. Essa ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
+                        <AlertDialogCancel className="text-sm">Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteAvulso} className="text-sm bg-red-600 hover:bg-red-700">Excluir Tudo</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {/* Alert Dialog */}
             <AlertDialog open={isAlertOpen} onOpenChange={(isOpen) => !isOpen && closeAlert()}>

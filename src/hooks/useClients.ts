@@ -71,7 +71,12 @@ export function useClients(): UseClientsReturn {
                 querySnapshot.forEach((doc) => {
                     clientsData.push({ id: doc.id, ...(doc.data() as ClientFormData) });
                 });
+                // Ordenar clientes por nome localmente para garantir consistência
+                clientsData.sort((a, b) => a.name.localeCompare(b.name));
                 setClients(clientsData);
+            }, (error) => {
+                console.error("Erro ao buscar clientes:", error);
+                toast.error("Erro ao carregar lista de clientes. Verifique sua conexão.");
             });
             return () => unsubscribe();
         }

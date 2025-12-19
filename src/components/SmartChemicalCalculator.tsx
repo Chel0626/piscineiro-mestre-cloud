@@ -210,7 +210,7 @@ export function SmartChemicalCalculator() {
       <DialogTrigger asChild>
         <Button 
           variant="ghost" 
-          className="w-full justify-start px-4 py-2 text-gray-300 dark:text-gray-400 rounded-lg hover:bg-gray-700 dark:hover:bg-gray-800 hover:text-white transition-colors h-auto"
+          className="w-full justify-start px-4 py-2 text-gray-700 dark:text-gray-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white transition-colors h-auto"
         >
           <FlaskConical className="h-5 w-5 flex-shrink-0" />
           <span className="ml-3 truncate">Calc. Química (LSI/CSI)</span>

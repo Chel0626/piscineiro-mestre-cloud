@@ -129,6 +129,7 @@ export function BillingWidget() {
   };
 
   return (
+    <>
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="ghost" className="w-full justify-start p-3 h-auto bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-left overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -283,10 +284,12 @@ export function BillingWidget() {
             </Button>
           </div>
         </div>
+        </DialogContent>
+      </Dialog>
 
         {/* Configuração de Exclusão de Clientes */}
         {showExclusionSettings && (
-          <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4">
             <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full max-h-[80vh] overflow-hidden flex flex-col">
               <div className="p-4 border-b flex items-center justify-between">
                 <h3 className="font-semibold">Excluir Clientes do Cálculo</h3>
@@ -323,7 +326,7 @@ export function BillingWidget() {
 
         {/* Relatório Detalhado */}
         {showDetailedReport && (
-          <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4">
             <div className="bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
               <div className="sticky top-0 bg-white dark:bg-gray-800 border-b p-6">
                 <div className="flex items-center justify-between">
@@ -499,7 +502,6 @@ export function BillingWidget() {
             </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

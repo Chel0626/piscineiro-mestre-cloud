@@ -105,7 +105,10 @@ export default function RoteirosPage() {
     try {
       // Salvar log da visita no Firestore
       const visitsCollectionRef = collection(db, 'clients', selectedClientId, 'visits');
-      await addDoc(visitsCollectionRef, visitLog);
+      await addDoc(visitsCollectionRef, {
+        ...visitLog,
+        timestamp: serverTimestamp()
+      });
       // Atualizar inventário do cliente (mock: apenas exibe toast)
       toast.success('Visita registrada e inventário atualizado!');
       setVisitModalOpen(false);

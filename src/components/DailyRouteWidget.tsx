@@ -298,20 +298,34 @@ export function DailyRouteWidget() {
       const today = new Date();
       const todayStart = startOfDay(today);
       const todayEnd = endOfDay(today);
+      const todayStr = format(today, 'yyyy-MM-dd');
 
       // Criar array de promises para executar em paralelo
       const checkPromises = clients.map(async (client) => {
         const visitsRef = collection(db, 'clients', client.id, 'visits');
-        const q = query(
+        
+        // Verificação robusta: tenta buscar por Date object E por string YYYY-MM-DD
+        // Isso resolve problemas de inconsistência de formato no banco
+        const q1 = query(
           visitsRef,
           where('date', '>=', todayStart),
           where('date', '<=', todayEnd),
           limit(1)
         );
 
-        const snapshot = await getDocs(q);
-        if (!snapshot.empty) {
-          return client.id;
+        const q2 = query(
+          visitsRef,
+          where('date', '==', todayStr),
+          limit(1)
+        );
+
+        try {
+          const [snap1, snap2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+          if (!snap1.empty || !snap2.empty) {
+            return client.id;
+          }
+        } catch (err) {
+          console.error(`Erro ao verificar visitas para ${client.id}:`, err);
         }
         return null;
       });
