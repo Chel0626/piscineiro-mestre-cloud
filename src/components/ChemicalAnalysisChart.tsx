@@ -34,9 +34,9 @@ export function ChemicalAnalysisChart({ visits }: ChemicalAnalysisChartProps) {
 
       return {
         date: dateStr,
-        pH: visit.ph || 0,
-        Cloro: visit.cloro || 0,
-        Alcalinidade: visit.alcalinidade ? visit.alcalinidade / 10 : 0, // Escala ajustada
+        pH: visit.ph || null,
+        Cloro: visit.cloro || null,
+        Alcalinidade: visit.alcalinidade ? visit.alcalinidade / 10 : null, // Escala ajustada
       };
     });
 
@@ -71,9 +71,9 @@ export function ChemicalAnalysisChart({ visits }: ChemicalAnalysisChartProps) {
                 labelStyle={{ color: '#1f2937', fontWeight: 'bold' }}
               />
               <Legend />
-              <Line type="monotone" dataKey="pH" stroke="#3b82f6" name="pH" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-              <Line type="monotone" dataKey="Cloro" stroke="#22c55e" name="Cloro (ppm)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-              <Line type="monotone" dataKey="Alcalinidade" stroke="#f59e0b" name="Alcalinidade (/10)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="linear" connectNulls dataKey="pH" stroke="#3b82f6" name="pH" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="linear" connectNulls dataKey="Cloro" stroke="#22c55e" name="Cloro (ppm)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="linear" connectNulls dataKey="Alcalinidade" stroke="#f59e0b" name="Alcalinidade (/10)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
