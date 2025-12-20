@@ -162,9 +162,9 @@ export function BillingWidget() {
       </DialogTrigger>
       
       <DialogContent className={cn(
-        "transition-all duration-200",
-        showDetailedReport ? "sm:max-w-4xl max-h-[90vh] overflow-y-auto p-0" : 
-        showExclusionSettings ? "max-w-md max-h-[80vh] p-0" : 
+        "transition-all duration-200 max-h-[90vh] overflow-y-auto",
+        showDetailedReport ? "sm:max-w-4xl p-0" : 
+        showExclusionSettings ? "max-w-md p-0" : 
         "sm:max-w-md"
       )}>
         {!showDetailedReport && !showExclusionSettings && (
