@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 interface Visit {
@@ -57,7 +57,7 @@ export function ChemicalAnalysisChart({ visits }: ChemicalAnalysisChartProps) {
       <CardContent>
         <div className="h-[300px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+            <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#888888" opacity={0.2} />
               <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
@@ -71,10 +71,10 @@ export function ChemicalAnalysisChart({ visits }: ChemicalAnalysisChartProps) {
                 labelStyle={{ color: '#1f2937', fontWeight: 'bold' }}
               />
               <Legend />
-              <Bar dataKey="pH" fill="#3b82f6" name="pH" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Cloro" fill="#22c55e" name="Cloro (ppm)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Alcalinidade" fill="#f59e0b" name="Alcalinidade (/10)" radius={[4, 4, 0, 0]} />
-            </BarChart>
+              <Line type="monotone" dataKey="pH" stroke="#3b82f6" name="pH" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="Cloro" stroke="#22c55e" name="Cloro (ppm)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+              <Line type="monotone" dataKey="Alcalinidade" stroke="#f59e0b" name="Alcalinidade (/10)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+            </LineChart>
           </ResponsiveContainer>
         </div>
       </CardContent>
