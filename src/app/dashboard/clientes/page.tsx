@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { ClientForm } from '@/components/ClientForm';
+import { ClienteAvulsoHistoryModal } from '@/components/ClienteAvulsoHistoryModal';
 import { MoreHorizontal, User, MapPin, Calendar, Search, ChevronDown, ChevronUp, Clock, Edit, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -48,6 +49,10 @@ export default function ClientesPage() {
     // Estados para exclusão de avulsos
     const [deletingAvulsoKey, setDeletingAvulsoKey] = useState<string | null>(null);
     const [isAvulsoAlertOpen, setIsAvulsoAlertOpen] = useState(false);
+
+    // Estados para histórico de avulsos
+    const [historyModalOpen, setHistoryModalOpen] = useState(false);
+    const [selectedHistoryGroupKey, setSelectedHistoryGroupKey] = useState<string | null>(null);
 
     // Filtrar clientes baseado na busca
     const filteredClients = useMemo(() => {
@@ -140,6 +145,26 @@ export default function ClientesPage() {
 
     const handleCardClick = (clientId: string) => {
         router.push(`/dashboard/clientes/${clientId}`);
+    };
+
+    // Obter dados para o modal de histórico
+    const selectedHistoryGroup = useMemo(() => {
+        if (!selectedHistoryGroupKey) return null;
+        return groupedClientesAvulsos.find(g => g.key === selectedHistoryGroupKey);
+    }, [selectedHistoryGroupKey, groupedClientesAvulsos]);
+
+    const handleOpenHistory = (key: string) => {
+        setSelectedHistoryGroupKey(key);
+        setHistoryModalOpen(true);
+    };
+
+    const handleServiceDeleted = (serviceId: string) => {
+        // A atualização acontece automaticamente via onSnapshot no hook useClientesAvulsos
+        // Mas se o grupo ficar vazio, fechamos o modal
+        if (selectedHistoryGroup && selectedHistoryGroup.services.length <= 1) {
+            setHistoryModalOpen(false);
+            setSelectedHistoryGroupKey(null);
+        }
     };
 
     return (
@@ -349,13 +374,7 @@ export default function ClientesPage() {
                                                             </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
-                                                            <DropdownMenuItem onClick={() => {
-                                                                if (group.mainData.clientId) {
-                                                                    router.push(`/dashboard/clientes/${group.mainData.clientId}`);
-                                                                } else {
-                                                                    toast.info("Visualização de histórico detalhado em breve.");
-                                                                }
-                                                            }}>
+                                                            <DropdownMenuItem onClick={() => handleOpenHistory(group.key)}>
                                                                 <Edit className="mr-2 h-4 w-4" />
                                                                 Ver Detalhes
                                                             </DropdownMenuItem>
@@ -434,6 +453,17 @@ export default function ClientesPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            {/* Modal de Histórico de Serviços Avulsos */}
+            {selectedHistoryGroup && (
+                <ClienteAvulsoHistoryModal
+                    isOpen={historyModalOpen}
+                    onClose={() => setHistoryModalOpen(false)}
+                    clientName={selectedHistoryGroup.mainData.nome}
+                    services={selectedHistoryGroup.services}
+                    onServiceDeleted={handleServiceDeleted}
+                />
+            )}
         </div>
     );
 }
