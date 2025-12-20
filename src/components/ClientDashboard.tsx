@@ -98,7 +98,51 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
 
   // Registrar manutenção
   async function handleRegisterMaintenance(event: MaintenanceEvent) {
-    // ...existing code...
+    if (!client.id) return;
+
+    try {
+      const clientRef = doc(db, 'clients', client.id);
+      
+      // Prepara os dados para atualização
+      const updates: any = {
+        maintenanceHistory: arrayUnion(event)
+      };
+
+      // Se for troca de areia, atualiza as datas
+      let nextChangeDate = clientData.equipment.next_change_forecast;
+      let lastChangeDate = clientData.equipment.last_sand_change;
+
+      if (event.type === 'sand_change') {
+        lastChangeDate = event.date;
+        
+        // Calcula próxima troca (18 meses depois)
+        const date = new Date(event.date);
+        date.setMonth(date.getMonth() + 18);
+        nextChangeDate = date.toISOString().split('T')[0];
+
+        updates.lastSandChange = lastChangeDate;
+        updates.nextSandChange = nextChangeDate;
+      }
+
+      await updateDoc(clientRef, updates);
+
+      // Atualiza estado local
+      setClientData(prev => ({
+        ...prev,
+        equipment: {
+          ...prev.equipment,
+          maintenance_history: [event, ...prev.equipment.maintenance_history],
+          last_sand_change: lastChangeDate,
+          next_change_forecast: nextChangeDate
+        }
+      }));
+
+      toast.success('Manutenção registrada com sucesso!');
+      setShowMaintenanceModal(false);
+    } catch (error) {
+      console.error("Erro ao registrar manutenção:", error);
+      toast.error('Erro ao salvar manutenção.');
+    }
   }
 
   // Reajustar contrato
