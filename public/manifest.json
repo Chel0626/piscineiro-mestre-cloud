@@ -1,6 +1,6 @@
 {
-  "name": "Piscineiro App - Gestão Profissional de Piscinas",
-  "short_name": "PiscineiroApp",
+  "name": "Piscineiro Mestre APP",
+  "short_name": "Piscineiro Mestre",
   "description": "App completo para gestão profissional de piscinas com clientes, roteiros, calculadora de produtos químicos e controle de pagamentos",
   "start_url": "/",
   "display": "standalone",
