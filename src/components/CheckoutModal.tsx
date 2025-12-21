@@ -21,7 +21,7 @@ interface CheckoutModalProps {
 
 export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
   const { client, isLoading } = useClientDetails(clientId);
-  const { stock, updateStock, deductProductByName } = useClientStock(clientId);
+  const { stock, updateStock, deductProductByName, deductProductById } = useClientStock(clientId);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({ visit: true });
   const [visitData, setVisitData] = useState<VisitFormData | null>(null);
@@ -47,7 +47,11 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       // Atualizar estoque com produtos utilizados
       if (structuredProducts && structuredProducts.length > 0) {
         for (const product of structuredProducts) {
-          await deductProductByName(product.name, product.quantity, product.unit);
+          if (product.id && deductProductById) {
+            await deductProductById(product.id, product.quantity);
+          } else {
+            await deductProductByName(product.name, product.quantity, product.unit);
+          }
         }
       }
       

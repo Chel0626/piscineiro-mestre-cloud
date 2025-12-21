@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, doc, updateDoc, onSnapshot, addDoc, getDocs } from 'firebase/firestore';
+import { collection, doc, updateDoc, onSnapshot, addDoc, getDocs, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { getProductById } from '@/lib/products';
 
 export interface StockItem {
   id: string;
@@ -122,6 +123,37 @@ export function useClientStock(clientId: string | null) {
     }
   };
 
+  const deductProductById = async (productId: string, quantityToDeduct: number) => {
+    if (!clientId) return;
+
+    try {
+      const productRef = doc(db, 'clients', clientId, 'products', productId);
+      const productDoc = await getDoc(productRef);
+      
+      if (productDoc.exists()) {
+        const currentQty = productDoc.data().quantity || 0;
+        await updateDoc(productRef, { 
+          quantity: Math.max(0, currentQty - quantityToDeduct) 
+        });
+      } else {
+        // Se não existe, cria com quantidade 0 (conforme solicitado)
+        const productInfo = getProductById(productId);
+        if (productInfo) {
+          await setDoc(productRef, {
+            name: productInfo.name,
+            quantity: 0,
+            unit: productInfo.unit,
+            createdAt: new Date().toISOString()
+          });
+        } else {
+          console.warn(`Produto com ID ${productId} não encontrado na lista padrão.`);
+        }
+      }
+    } catch (err) {
+      console.error('Erro ao deduzir produto pelo ID:', err);
+    }
+  };
+
   const getLowStockItems = () => {
     return stock.filter(item => {
       const min = item.minQuantity || 0;
@@ -135,6 +167,7 @@ export function useClientStock(clientId: string | null) {
     error,
     updateStock,
     deductProductByName,
+    deductProductById,
     getLowStockItems
   };
 }

@@ -7,19 +7,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { PlusCircle, Trash2 } from 'lucide-react';
+import { STANDARD_PRODUCTS } from '@/lib/products';
 
 export function ClientProductManager({ clientId }: { clientId: string }) {
   const { products, isLoading, addProduct, updateProductQuantity, deleteProduct } = useClientProducts(clientId);
-  const [newProductName, setNewProductName] = useState('');
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [newProductQuantity, setNewProductQuantity] = useState(1);
 
   const handleAddProduct = () => {
-    if (newProductName.trim() === '' || newProductQuantity <= 0) {
+    if (!selectedProductId || newProductQuantity <= 0) {
       return;
     }
-    addProduct(newProductName.trim(), newProductQuantity);
-    setNewProductName('');
-    setNewProductQuantity(1);
+    const product = STANDARD_PRODUCTS.find(p => p.id === selectedProductId);
+    if (product) {
+      addProduct(product.name, newProductQuantity, product.unit, product.id);
+      setSelectedProductId('');
+      setNewProductQuantity(1);
+    }
   };
 
   return (
@@ -27,15 +31,22 @@ export function ClientProductManager({ clientId }: { clientId: string }) {
       <Card>
         <CardHeader>
           <CardTitle>Adicionar Novo Produto</CardTitle>
-          <CardDescription>Insira o nome e a quantidade do produto para adicionar ao estoque do cliente.</CardDescription>
+          <CardDescription>Selecione o produto e a quantidade para adicionar ao estoque do cliente.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-2">
-            <Input
-              placeholder="Nome do Produto (ex: Cloro Granulado)"
-              value={newProductName}
-              onChange={(e) => setNewProductName(e.target.value)}
-            />
+            <select
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              value={selectedProductId}
+              onChange={(e) => setSelectedProductId(e.target.value)}
+            >
+              <option value="">Selecione um produto...</option>
+              {STANDARD_PRODUCTS.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name} ({product.unit})
+                </option>
+              ))}
+            </select>
             <Input
               type="number"
               placeholder="Qtde."
@@ -64,6 +75,7 @@ export function ClientProductManager({ clientId }: { clientId: string }) {
                 <li key={product.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700">
                   <span className="font-medium dark:text-gray-200">{product.name}</span>
                   <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-500 mr-2">{product.unit}</span>
                     <Input
                       type="number"
                       className="w-20 h-8"

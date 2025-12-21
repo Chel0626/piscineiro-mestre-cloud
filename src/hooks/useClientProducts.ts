@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, addDoc, deleteDoc, doc, updateDoc, query } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, deleteDoc, doc, updateDoc, query, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 
@@ -10,6 +10,7 @@ export interface Product {
   id: string;
   name: string;
   quantity: number;
+  unit?: string;
 }
 
 export function useClientProducts(clientId: string) {
@@ -38,12 +39,19 @@ export function useClientProducts(clientId: string) {
     return () => unsubscribe();
   }, [clientId]);
 
-  const addProduct = async (name: string, quantity: number) => {
+  const addProduct = async (name: string, quantity: number, unit?: string, id?: string) => {
     try {
       const productsCollectionRef = collection(db, 'clients', clientId, 'products');
-      await addDoc(productsCollectionRef, { name, quantity });
+      if (id) {
+        // Use the provided ID as the document ID
+        await setDoc(doc(productsCollectionRef, id), { name, quantity, unit });
+      } else {
+        // Fallback for custom products without ID
+        await addDoc(productsCollectionRef, { name, quantity, unit });
+      }
       toast.success("Produto adicionado ao estoque!");
-    } catch {
+    } catch (error) {
+      console.error(error);
       toast.error("Falha ao adicionar produto.");
     }
   };

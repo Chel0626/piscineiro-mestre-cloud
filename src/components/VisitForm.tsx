@@ -20,6 +20,7 @@ import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowL
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { STANDARD_PRODUCTS } from '@/lib/products';
 
 interface ProductSuggestion {
   id: string;
@@ -80,21 +81,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   ];
   
   // Opções de produtos disponíveis para solicitar
-  const productOptions = [
-    'Balde de Cloro Estabilizado',
-    'Balde de Cloro Hipocloríto',
-    'Pastilha de Cloro',
-    'Peróxido',
-    'Tratamento Semanal',
-    'Elevador de Alcalinidade',
-    'Redutor de pH',
-    'Algicida de Manutenção',
-    'Algicida de Choque',
-    'Clarificante Líquido',
-    'Clarificante Gel',
-    'Sulfato de Alumínio',
-    'Barrilha',
-  ];
+  const productOptions = STANDARD_PRODUCTS.map(p => p.name);
   
   // Função para obter horário atual formatado
   const getCurrentTime = () => {
@@ -172,15 +159,15 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
       if (cloro === 0) {
         if (chlorineType === '3-em-1') {
-          suggestions.push({ id: 'cloro-3em1-inicial', name: 'Cloro 3 em 1', quantity: Math.round(30 * volume), unit: 'g' });
+          suggestions.push({ id: 'cloro-3em1', name: 'Cloro 3 em 1', quantity: Math.round(30 * volume), unit: 'g' });
         } else if (chlorineType === 'estabilizado' || chlorineType === 'hipoclorito') {
-          suggestions.push({ id: 'cloro-estabilizado-inicial', name: chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio', quantity: Math.round(15 * volume), unit: 'g' });
+          suggestions.push({ id: chlorineType === 'estabilizado' ? 'cloro-estabilizado' : 'hipoclorito', name: chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio', quantity: Math.round(15 * volume), unit: 'g' });
         }
       } else if (cloro >= 1 && cloro <= 2) {
         if (chlorineType === '3-em-1') {
-          suggestions.push({ id: 'cloro-3em1-manutencao', name: 'Cloro 3 em 1 (Manutenção)', quantity: Math.round(volume * 2 * daysUntilNext), unit: 'g' });
+          suggestions.push({ id: 'cloro-3em1', name: 'Cloro 3 em 1 (Manutenção)', quantity: Math.round(volume * 2 * daysUntilNext), unit: 'g' });
         } else if (chlorineType === 'estabilizado' || chlorineType === 'hipoclorito') {
-          suggestions.push({ id: 'cloro-estabilizado-manutencao', name: `${chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio'} (Manutenção)`, quantity: Math.round(volume * 1 * daysUntilNext), unit: 'g' });
+          suggestions.push({ id: chlorineType === 'estabilizado' ? 'cloro-estabilizado' : 'hipoclorito', name: `${chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio'} (Manutenção)`, quantity: Math.round(volume * 1 * daysUntilNext), unit: 'g' });
         }
       }
       if (alcalinidade <= 70) {
@@ -190,7 +177,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
       const doseClarificante = (waterCondition === 'turva' || waterCondition === 'leitosa') ? 6 : 1.5;
       suggestions.push({ id: 'clarificante', name: waterCondition === 'cristalina' ? 'Clarificante' : 'Clarificante (Dosagem Reforçada)', quantity: Math.round(doseClarificante * volume), unit: 'ml' });
-      suggestions.push({ id: 'algicida', name: 'Algicida', quantity: Math.round(6 * volume), unit: 'ml' });
+      suggestions.push({ id: 'algicida-manutencao', name: 'Algicida de Manutenção', quantity: Math.round(6 * volume), unit: 'ml' });
       const pastilhas = volume / 25;
       if (pastilhas >= 0.5) {
         suggestions.push({ id: 'pastilha-cloro', name: 'Pastilha de Cloro', quantity: Math.ceil(pastilhas), unit: pastilhas > 1 ? 'unidades' : 'unidade' });
@@ -200,7 +187,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     if (waterCondition === 'verde') {
       suggestions.push({ id: 'sulfato-aluminio', name: 'Sulfato de Alumínio (Decantação)', quantity: Math.round(20 * volume), unit: 'g' });
       suggestions.push({ id: 'barrilha', name: 'Barrilha (Elevador de pH)', quantity: Math.round(20 * volume), unit: 'g' });
-      suggestions.push({ id: 'cloro-choque', name: 'Cloro Granulado (Choque)', quantity: Math.round(30 * volume), unit: 'g' });
+      suggestions.push({ id: 'cloro-estabilizado', name: 'Cloro Granulado (Choque)', quantity: Math.round(30 * volume), unit: 'g' });
     }
 
     return suggestions;

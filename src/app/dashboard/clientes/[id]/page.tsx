@@ -4,8 +4,7 @@ import { useParams } from 'next/navigation';
 
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { ClientDashboard } from '@/components/ClientDashboard';
-import { ClientOperationalPanel } from '@/components/ClientOperationalPanel';
-import { InventoryItem } from '@/components/InventoryCard';
+import { ClientProductManager } from '@/components/ClientProductManager';
 
 export default function ClienteDetailPage() {
   const params = useParams();
@@ -22,13 +21,6 @@ export default function ClienteDetailPage() {
   // Dados para painel operacional
   const poolVolume = client.poolVolume || 0;
   const clientName = client.name;
-  // Suporte para inventory: se não existir, inicia vazio
-  const inventory = client.inventory || [];
-  // Função para atualizar inventory (pode ser adaptada para persistir no backend)
-  function handleInventoryUpdate(newInventory: InventoryItem[]) {
-    // Aqui pode ser feita uma chamada para atualizar no backend
-    // Exemplo: updateDoc(...)
-  }
 
   // Renderiza dashboard + painel operacional
   return (
@@ -69,12 +61,7 @@ export default function ClienteDetailPage() {
       
       {/* Painel Operacional (Estoque) - Apenas para clientes mensais */}
       {client.type !== 'ad-hoc' && (
-        <ClientOperationalPanel
-          poolVolume={poolVolume}
-          clientName={clientName}
-          inventory={inventory}
-          onInventoryUpdate={handleInventoryUpdate}
-        />
+        <ClientProductManager clientId={clientId} />
       )}
     </div>
   );
