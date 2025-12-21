@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useRoutines } from '@/hooks/useRoutines';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,7 +27,6 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ClientFormData } from '@/lib/validators/clientSchema';
-import { VisitModal, InventoryItem, CalculatorData, VisitLog } from '@/components/VisitModal';
 import { RouteList, RouteClient, RouteClientState } from '@/components/RouteList';
 
 // Tipagem para os clientes
@@ -52,12 +51,11 @@ export default function RoteirosPage() {
   const [localGroupedClients, setLocalGroupedClients] = useState<Record<string, Client[]>>(groupedClients as Record<string, Client[]>);
   // Estado para controlar quais dias estão expandidos (pode ter vários abertos ao mesmo tempo)
   const [expandedDays, setExpandedDays] = useState<string[]>([daysOfWeek[0].key]);
-  // Estado para o modal de registrar visita
-  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
-  const [visitModalOpen, setVisitModalOpen] = useState(false);
-  const [visitModalCheckInTime, setVisitModalCheckInTime] = useState<string>('');
-  const [visitModalInventory, setVisitModalInventory] = useState<InventoryItem[]>([]);
-  const [visitModalCalculatorData, setVisitModalCalculatorData] = useState<CalculatorData | undefined>(undefined);
+
+  // Estado para mover roteiro
+  const [moveRouteModalOpen, setMoveRouteModalOpen] = useState(false);
+  const [clientToMove, setClientToMove] = useState<string | null>(null);
+  const [newRouteDay, setNewRouteDay] = useState<string>('');
 
   // Sincroniza o estado local quando os dados do Firebase são carregados
   useEffect(() => {
@@ -73,48 +71,34 @@ export default function RoteirosPage() {
   };
 
   // Funções para fluxo de estados dos cards
-  const handleCheckIn = (clientId: string, checkInTime: string) => {
-    setVisitModalCheckInTime(checkInTime);
-    setSelectedClientId(clientId);
-    setVisitModalOpen(false);
-    // Aqui você pode atualizar localGroupedClients ou persistir check-in
+  const handleMoveRoute = (clientId: string) => {
+    setClientToMove(clientId);
+    setMoveRouteModalOpen(true);
   };
 
-  const handleCheckOut = (clientId: string, checkOutTime: string) => {
-    setSelectedClientId(clientId);
-    setVisitModalOpen(true);
-    // Buscar inventário do cliente (mock ou integração real)
-    setVisitModalInventory([
-      { item_id: 'prod_01', name: 'Cloro Granulado', qty: 300, unit: 'g' },
-      { item_id: 'prod_02', name: 'Barrilha', qty: 100, unit: 'g' },
-      { item_id: 'prod_03', name: 'Limpa Bordas', qty: 50, unit: 'ml' }
-    ]);
-    // Buscar dados recentes da calculadora (mock ou integração real)
-    setVisitModalCalculatorData({ ph: 7.4, chlorine_ppm: 1.0, alkalinity_ppm: 80, timestamp: new Date().toISOString() });
-    const foundClient = (localGroupedClients[Object.keys(localGroupedClients)[0]] as Client[]).find(c => c.id === clientId);
-    setVisitModalCheckInTime(foundClient?.checkInTime ?? new Date().toISOString());
-  };
+  const confirmMoveRoute = async () => {
+    if (!clientToMove || !newRouteDay) return;
 
-  const handleOpenTools = (clientId: string) => {
-    // Abre calculadora ou estoque
-    // Implemente conforme integração
-  };
-
-  const handleVisitSubmit = async (visitLog: VisitLog) => {
-    if (!selectedClientId) return;
     try {
-      // Salvar log da visita no Firestore
-      const visitsCollectionRef = collection(db, 'clients', selectedClientId, 'visits');
-      await addDoc(visitsCollectionRef, {
-        ...visitLog,
-        timestamp: serverTimestamp()
+      const clientRef = doc(db, 'clients', clientToMove);
+      // Atualiza o dia da visita no cadastro do cliente
+      // Assumindo que o campo é 'visitDays' (array) ou 'visitDay' (string)
+      // Vamos atualizar ambos para garantir compatibilidade
+      await updateDoc(clientRef, {
+        visitDays: [newRouteDay],
+        visitDay: newRouteDay, // Campo legado/alternativo
+        // Opcional: limpar a ordem da rota antiga se necessário
       });
-      // Atualizar inventário do cliente (mock: apenas exibe toast)
-      toast.success('Visita registrada e inventário atualizado!');
-      setVisitModalOpen(false);
+
+      toast.success(`Roteiro movido para ${newRouteDay}!`);
+      setMoveRouteModalOpen(false);
+      setClientToMove(null);
+      setNewRouteDay('');
+      
+      // A atualização da lista acontecerá automaticamente via listener do useRoutines
     } catch (error) {
-      console.error('Erro ao salvar visita:', error);
-      toast.error('Não foi possível registrar a visita.');
+      console.error('Erro ao mover roteiro:', error);
+      toast.error('Erro ao mover roteiro.');
     }
   };
 
@@ -201,9 +185,7 @@ export default function RoteirosPage() {
                     >
                       <RouteList
                         clients={dayClients}
-                        onCheckIn={handleCheckIn}
-                        onCheckOut={handleCheckOut}
-                        onOpenTools={handleOpenTools}
+                        onMoveRoute={handleMoveRoute}
                       />
                     </SortableContext>
                   </DndContext>
@@ -212,16 +194,36 @@ export default function RoteirosPage() {
             </div>
           );
         })}
-        {/* Modal de registro de visita inteligente */}
-        <VisitModal
-          open={visitModalOpen}
-          onClose={() => setVisitModalOpen(false)}
-          onSubmit={handleVisitSubmit}
-          clientId={selectedClientId || ''}
-          inventory={visitModalInventory}
-          lastCalculatorData={visitModalCalculatorData}
-          checkInTime={visitModalCheckInTime}
-        />
+        
+        {/* Modal de Mover Roteiro */}
+        <Dialog open={moveRouteModalOpen} onOpenChange={setMoveRouteModalOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Mover Roteiro</DialogTitle>
+              <DialogDescription>
+                Selecione o novo dia da semana para este cliente. Esta alteração é permanente.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-2">
+                {daysOfWeek.map((day) => (
+                  <Button
+                    key={day.key}
+                    variant={newRouteDay === day.key ? "default" : "outline"}
+                    className={newRouteDay === day.key ? "bg-blue-600 text-white" : ""}
+                    onClick={() => setNewRouteDay(day.key)}
+                  >
+                    {day.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setMoveRouteModalOpen(false)}>Cancelar</Button>
+              <Button onClick={confirmMoveRoute} disabled={!newRouteDay}>Confirmar Mudança</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
