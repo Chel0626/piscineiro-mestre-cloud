@@ -53,14 +53,14 @@ service cloud.firestore {
       }
     }
 
-    // Temporary Reschedules
-    match /temporary-reschedules/{rescheduleId} {
+    // Product Requests collection
+    match /product_requests/{requestId} {
       allow create: if isOwner(request.resource.data.userId);
       allow read, update, delete: if isOwner(resource.data.userId);
     }
 
-    // Product Requests
-    match /product-requests/{requestId} {
+    // Temporary Reschedules
+    match /temporary-reschedules/{rescheduleId} {
       allow create: if isOwner(request.resource.data.userId);
       allow read, update, delete: if isOwner(resource.data.userId);
     }

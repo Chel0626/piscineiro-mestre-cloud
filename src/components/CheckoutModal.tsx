@@ -2,7 +2,8 @@
 
 import { useState, useCallback } from 'react';
 import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
+import { useAuthState } from 'react-firebase-hooks/auth';
 import { toast } from 'sonner';
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { useClientStock } from '@/hooks/useClientStock';
@@ -20,6 +21,7 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
+  const [user] = useAuthState(auth);
   const { client, isLoading } = useClientDetails(clientId);
   const { stock, updateStock, deductProductByName, deductProductById } = useClientStock(clientId);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,12 +35,12 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     }));
   };
 
-  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[]) => {
+  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[]) => {
     if (!clientId) return;
     setIsSubmitting(true);
     try {
       const visitsCollectionRef = collection(db, 'clients', clientId, 'visits');
-      await addDoc(visitsCollectionRef, {
+      const visitRef = await addDoc(visitsCollectionRef, {
         ...data,
         date: new Date(), // Adiciona campo date para compatibilidade com queries
         timestamp: serverTimestamp(),
@@ -52,6 +54,26 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           } else {
             await deductProductByName(product.name, product.quantity, product.unit);
           }
+        }
+      }
+
+      // Salvar solicitação de produtos se houver
+      if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
+        if (!user?.uid) {
+          console.error("Usuário não autenticado ao salvar solicitação");
+          toast.error("Erro ao salvar solicitação: Usuário não identificado.");
+        } else {
+          const requestsCollectionRef = collection(db, 'product_requests');
+          await addDoc(requestsCollectionRef, {
+            clientId,
+            userId: user.uid,
+            clientName: client?.name || 'Cliente Desconhecido',
+            clientAddress: client?.address || '',
+            items: structuredRequestedProducts,
+            status: 'pending',
+            createdAt: serverTimestamp(),
+            visitId: visitRef.id
+          });
         }
       }
       

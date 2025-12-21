@@ -49,7 +49,7 @@ type VisitFormData = z.infer<typeof formSchema>;
 export type { VisitFormData };
 
 interface VisitFormProps {
-  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[]) => void;
+  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[]) => void;
   isLoading: boolean;
   clientId: string;
   initialData?: Partial<VisitFormData>;
@@ -80,8 +80,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     'Retrolavagem da Areia'
   ];
   
-  // Opções de produtos disponíveis para solicitar
-  const productOptions = STANDARD_PRODUCTS.map(p => p.name);
+  // Opções de produtos disponíveis para solicitar (usando STANDARD_PRODUCTS)
+  const productOptions = STANDARD_PRODUCTS;
   
   // Função para obter horário atual formatado
   const getCurrentTime = () => {
@@ -128,7 +128,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         const match = line.match(/^[•\-]\s*(.+?)\s*\((\d+)\)/);
         if (match) {
           const [, productName, quantity] = match;
-          if (productOptions.includes(productName)) {
+          if (productOptions.some(p => p.name === productName)) {
             productsMap[productName] = parseInt(quantity, 10);
           }
         }
@@ -228,11 +228,11 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     setSelectedProcesses(prev => prev.includes(process) ? prev.filter(p => p !== process) : [...prev, process]);
   };
 
-  const updateProductQuantity = (productName: string, quantity: number) => {
+  const updateProductQuantity = (productId: string, quantity: number) => {
     setSelectedProductsToRequest(prev => {
       const updated = { ...prev };
-      if (quantity <= 0) delete updated[productName];
-      else updated[productName] = quantity;
+      if (quantity <= 0) delete updated[productId];
+      else updated[productId] = quantity;
       return updated;
     });
   };
@@ -274,7 +274,10 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     if (step === 4) {
       const productsText = Object.entries(selectedProductsToRequest)
         .filter(([, quantity]) => quantity > 0)
-        .map(([name, quantity]) => `• ${name} (${quantity})`)
+        .map(([id, quantity]) => {
+          const product = STANDARD_PRODUCTS.find(p => p.id === id);
+          return `• ${product?.name || id} (${quantity})`;
+        })
         .join('\n');
       form.setValue('productsToRequest', productsText);
     }
@@ -286,7 +289,20 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const handleFinalize = async () => {
     const data = form.getValues();
     const structuredProducts = suggestedProducts.filter(p => selectedProductIds.has(p.id));
-    await onSubmit(data, structuredProducts);
+    
+    const structuredRequestedProducts = Object.entries(selectedProductsToRequest)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([id, quantity]) => {
+        const product = STANDARD_PRODUCTS.find(p => p.id === id);
+        return {
+          id: id,
+          name: product?.name || 'Desconhecido',
+          quantity: quantity,
+          unit: product?.unit || 'un'
+        };
+      });
+
+    await onSubmit(data, structuredProducts, structuredRequestedProducts);
     setStep(6); // Success step
   };
 
@@ -459,14 +475,14 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
             </CardHeader>
             <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
               {productOptions.map((product) => (
-                <div key={product} className="flex items-center justify-between p-2 border rounded-md">
-                  <span className="text-sm font-medium">{product}</span>
+                <div key={product.id} className="flex items-center justify-between p-2 border rounded-md">
+                  <span className="text-sm font-medium">{product.name}</span>
                   <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => updateProductQuantity(product, (selectedProductsToRequest[product] || 0) - 1)} disabled={!selectedProductsToRequest[product]}>
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => updateProductQuantity(product.id, (selectedProductsToRequest[product.id] || 0) - 1)} disabled={!selectedProductsToRequest[product.id]}>
                       <Minus className="h-4 w-4" />
                     </Button>
-                    <span className="w-8 text-center">{selectedProductsToRequest[product] || 0}</span>
-                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => updateProductQuantity(product, (selectedProductsToRequest[product] || 0) + 1)}>
+                    <span className="w-8 text-center">{selectedProductsToRequest[product.id] || 0}</span>
+                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => updateProductQuantity(product.id, (selectedProductsToRequest[product.id] || 0) + 1)}>
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
