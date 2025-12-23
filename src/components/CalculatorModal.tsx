@@ -155,15 +155,13 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ open, onClose,
     }
 
     // 8. SULFATO DE ALUMÍNIO
-    if (cloro < 1.0) {
-      const sulfatoAluminio = 50 * volume;
-      suggestions.push({
-        id: 'sulfato-aluminio',
-        name: 'Sulfato de Alumínio (Decantante)',
-        quantity: Math.round(sulfatoAluminio),
-        unit: 'g'
-      });
-    }
+    const sulfatoAluminio = 40 * volume;
+    suggestions.push({
+      id: 'sulfato-aluminio',
+      name: 'Sulfato de Alumínio (Decantante)',
+      quantity: Math.round(sulfatoAluminio),
+      unit: 'g'
+    });
 
     // 9. LIMPA BORDAS
     suggestions.push({
