@@ -1,0 +1,3 @@
+[00:00:01.944] Server  LOG     ✓ Ready in 1528ms
+[00:00:07.364] Server  LOG     ○ Compiling / ...
+[00:00:11.446] Server  LOG     Initializing Supabase Client with: {url: "Set"key: "Set"}

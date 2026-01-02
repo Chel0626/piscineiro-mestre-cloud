@@ -1,0 +1,133 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
+
+export interface ProductRequest {
+  id: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  products: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  requestDate: string;
+  approvalDate?: string;
+  userId: string;
+  notes?: string;
+}
+
+export interface ProductRequestInput {
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  products: string[];
+  notes?: string;
+}
+
+export function useProductRequests() {
+  const { user, tenant } = useAuth();
+  const [requests, setRequests] = useState<ProductRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchRequests = async () => {
+        if (!user || !tenant) {
+            setRequests([]);
+            return;
+        }
+
+        const { data, error } = await supabase
+            .from('product_requests')
+            .select('*')
+            .eq('tenant_id', tenant.id)
+            .order('request_date', { ascending: false });
+
+        if (error) {
+            console.error('Error fetching requests:', error);
+            return;
+        }
+
+        const formattedRequests: ProductRequest[] = data.map(item => ({
+            id: item.id,
+            clientId: item.client_id,
+            clientName: item.client_name,
+            clientPhone: item.client_phone,
+            products: item.products,
+            status: item.status,
+            requestDate: item.request_date,
+            approvalDate: item.approval_date,
+            userId: item.user_id,
+            notes: item.notes
+        }));
+
+        setRequests(formattedRequests);
+    };
+
+    fetchRequests();
+
+    if (tenant) {
+        const channel = supabase
+            .channel('product_requests_changes')
+            .on('postgres_changes', { 
+                event: '*', 
+                schema: 'public', 
+                table: 'product_requests',
+                filter: `tenant_id=eq.${tenant.id}`
+            }, () => {
+                fetchRequests();
+            })
+            .subscribe();
+
+        return () => {
+            channel.unsubscribe();
+        };
+    }
+  }, [user, tenant]);
+
+  const createRequest = async (input: ProductRequestInput) => {
+    if (!user || !tenant) return;
+    setIsLoading(true);
+    try {
+        const { error } = await supabase.from('product_requests').insert({
+            tenant_id: tenant.id,
+            user_id: user.id,
+            client_id: input.clientId,
+            client_name: input.clientName,
+            client_phone: input.clientPhone,
+            products: input.products,
+            status: 'pending',
+            notes: input.notes
+        });
+
+        if (error) throw error;
+    } catch (error) {
+        console.error('Error creating request:', error);
+        throw error;
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
+  const updateStatus = async (requestId: string, status: 'approved' | 'rejected') => {
+    setIsLoading(true);
+    try {
+        const { error } = await supabase
+            .from('product_requests')
+            .update({ 
+                status,
+                approval_date: status === 'approved' ? new Date().toISOString() : null
+            })
+            .eq('id', requestId);
+
+        if (error) throw error;
+    } catch (error) {
+        console.error('Error updating status:', error);
+        throw error;
+    } finally {
+        setIsLoading(false);
+    }
+  };
+
+  return { requests, isLoading, createRequest, updateStatus };
+}
