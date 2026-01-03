@@ -1,51 +1,176 @@
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
-} from "@/components/ui/avatar"
+} from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Trash2, Loader2, Map } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { AddWorkerModal } from "./AddWorkerModal";
+import { useAuth } from "@/context/AuthContext";
+
+interface Worker {
+  id: string; // user_id
+  role: string;
+  profile: {
+    name: string;
+    email: string;
+  } | null;
+}
 
 export function TeamList() {
+  const router = useRouter();
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+
+  const fetchWorkers = async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      // Get current tenant
+      const { data: membersData } = await supabase
+        .from('tenant_members')
+        .select('tenant_id')
+        .eq('user_id', user.id)
+        .limit(1);
+
+      const memberData = membersData?.[0];
+
+      if (!memberData) return;
+
+      // Get workers
+      const { data: members, error } = await supabase
+        .from('tenant_members')
+        .select(`
+          user_id,
+          role
+        `)
+        .eq('tenant_id', memberData.tenant_id)
+        .eq('role', 'worker');
+
+      if (error) throw error;
+
+      // Fetch profiles for these workers
+      if (members && members.length > 0) {
+        const userIds = members.map(m => m.user_id);
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, name, email')
+          .in('id', userIds);
+
+        const workersData = members.map(m => ({
+          id: m.user_id,
+          role: m.role,
+          profile: profiles?.find(p => p.id === m.user_id) || null
+        }));
+        setWorkers(workersData);
+      } else {
+        setWorkers([]);
+      }
+    } catch (error) {
+      console.error("Error fetching workers:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWorkers();
+  }, [user]);
+
+  const handleDelete = async (userId: string) => {
+    if (!confirm("Tem certeza que deseja remover este funcionário?")) return;
+    
+    try {
+      // Obter o token de sessão atual
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session?.access_token) {
+        throw new Error("Sessão expirada. Faça login novamente.");
+      }
+
+      const response = await fetch("/api/workers", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+        },
+        credentials: 'include',
+        body: JSON.stringify({ userId }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Erro ao remover funcionário");
+      }
+
+      fetchWorkers();
+    } catch (error: any) {
+      console.error("Error deleting worker:", error);
+      alert(error.message || "Erro ao remover funcionário");
+    }
+  };
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center">
-        <Avatar className="h-9 w-9">
-          <AvatarImage src="/avatars/01.png" alt="Avatar" />
-          <AvatarFallback>JS</AvatarFallback>
-        </Avatar>
-        <div className="ml-4 space-y-1">
-          <p className="text-sm font-medium leading-none">João Silva</p>
-          <p className="text-sm text-muted-foreground">
-            joao@exemplo.com
-          </p>
+    <Card className="col-span-4">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle>Equipe</CardTitle>
+        <AddWorkerModal onSuccess={fetchWorkers} />
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-8">
+          {loading ? (
+             <div className="flex justify-center p-4">
+               <Loader2 className="h-6 w-6 animate-spin" />
+             </div>
+          ) : workers.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              Nenhum funcionário cadastrado.
+            </p>
+          ) : (
+            workers.map((worker) => (
+              <div key={worker.id} className="flex items-center">
+                <Avatar className="h-9 w-9">
+                  <AvatarFallback>
+                    {worker.profile?.name?.substring(0, 2).toUpperCase() || "F"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="ml-4 space-y-1">
+                  <p className="text-sm font-medium leading-none">
+                    {worker.profile?.name || "Sem nome"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {worker.profile?.email || "Sem email"}
+                  </p>
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => router.push(`/team/${worker.id}`)}
+                  >
+                    <Map className="h-4 w-4" />
+                    Roteiro
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                    onClick={() => handleDelete(worker.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-        <div className="ml-auto font-medium">Ativo</div>
-      </div>
-      <div className="flex items-center">
-        <Avatar className="flex h-9 w-9 items-center justify-center space-y-0 border">
-          <AvatarImage src="/avatars/02.png" alt="Avatar" />
-          <AvatarFallback>MS</AvatarFallback>
-        </Avatar>
-        <div className="ml-4 space-y-1">
-          <p className="text-sm font-medium leading-none">Maria Santos</p>
-          <p className="text-sm text-muted-foreground">
-            maria@exemplo.com
-          </p>
-        </div>
-        <div className="ml-auto font-medium">Ativo</div>
-      </div>
-      <div className="flex items-center">
-        <Avatar className="h-9 w-9">
-          <AvatarImage src="/avatars/03.png" alt="Avatar" />
-          <AvatarFallback>CP</AvatarFallback>
-        </Avatar>
-        <div className="ml-4 space-y-1">
-          <p className="text-sm font-medium leading-none">Carlos Pereira</p>
-          <p className="text-sm text-muted-foreground">
-            carlos@exemplo.com
-          </p>
-        </div>
-        <div className="ml-auto font-medium">Férias</div>
-      </div>
-    </div>
-  )
+      </CardContent>
+    </Card>
+  );
 }

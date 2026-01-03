@@ -1,15 +1,22 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart3, Users, DollarSign, Calendar } from "lucide-react";
-import { RevenueChart } from "@/components/RevenueChart";
+import { Button } from "@/components/ui/button";
+import { BarChart3, Users, DollarSign, Calendar, Loader2, ClipboardList } from "lucide-react";
 import { TeamList } from "@/components/TeamList";
 import { useBilling } from "@/hooks/useBilling";
 import { PaymentNotifications } from "@/components/PaymentNotifications";
 import { ProductRequestsWidget } from "@/components/ProductRequestsWidget";
+import { DailyRouteWidget } from "@/components/DailyRouteWidget";
 import { Header } from "@/components/Header";
 
 export default function DashboardPage() {
+  const { user, authLoading, role } = useAuth();
+  const router = useRouter();
+  
   const { 
     totalMensal, 
     totalAnual, 
@@ -19,6 +26,18 @@ export default function DashboardPage() {
     recebimentosAvulsos
   } = useBilling();
 
+  useEffect(() => {
+    if (!authLoading) {
+      if (!user) {
+        router.push('/login');
+      } else if (role === 'solo') {
+        // Redireciona usuários Solo para o PWA
+        const pwaUrl = process.env.NEXT_PUBLIC_PWA_URL || 'http://localhost:3001';
+        window.location.href = pwaUrl;
+      }
+    }
+  }, [user, authLoading, role, router]);
+
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -26,13 +45,28 @@ export default function DashboardPage() {
     }).format(value);
   };
 
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user || role === 'solo') {
+    return null;
+  }
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-slate-50/50">
       <Header />
-      <main className="flex-1 p-6 space-y-6">
+      <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-7xl">
         {/* KPI Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <Card 
+            className="cursor-pointer hover:bg-muted/50 transition-colors"
+            onClick={() => router.push('/clients')}
+          >
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
                 Total de Clientes
@@ -90,49 +124,38 @@ export default function DashboardPage() {
           </Card>
         </div>
 
+        {/* Reports Access Card */}
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-lg sm:text-xl font-semibold text-blue-900 flex items-center gap-2">
+                <ClipboardList className="h-5 w-5 sm:h-6 sm:w-6 text-blue-700" />
+                Relatórios do Dia
+              </h3>
+              <p className="text-sm sm:text-base text-blue-700">
+                Acompanhe e aprove os relatórios de visita enviados pelos técnicos.
+              </p>
+            </div>
+            <Button onClick={() => router.push('/reports')} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
+              Acessar Relatórios
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Daily Routes Widget */}
+        <DailyRouteWidget />
+
         {/* Main Content Grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <div className="grid gap-4 grid-cols-1 lg:grid-cols-7">
           {/* Left Column: Charts & Team */}
-          <div className="col-span-4 space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Visão Geral Financeira</CardTitle>
-              </CardHeader>
-              <CardContent className="pl-2">
-                <RevenueChart />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Equipe</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <TeamList />
-              </CardContent>
-            </Card>
+          <div className="col-span-1 lg:col-span-4 space-y-4">
+            <TeamList />
           </div>
 
-          {/* Right Column: Notifications & Actions */}
-          <div className="col-span-3 space-y-4">
+          {/* Right Column: Notifications & Requests */}
+          <div className="col-span-1 lg:col-span-3 space-y-4">
             <PaymentNotifications />
             <ProductRequestsWidget />
-            
-            {/* Fallback if no notifications */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Atalhos Rápidos</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="p-4 bg-slate-100 rounded text-center text-sm font-medium cursor-pointer hover:bg-slate-200">
-                    Novo Cliente
-                  </div>
-                  <div className="p-4 bg-slate-100 rounded text-center text-sm font-medium cursor-pointer hover:bg-slate-200">
-                    Novo Serviço
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </main>

@@ -2,18 +2,28 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Building2, UserCog, Briefcase } from "lucide-react";
+import { Building2, UserCog, Briefcase, LogOut } from "lucide-react";
 import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
 
 export function Header() {
   const { tenant, role } = useAuth();
   const [mode, setMode] = useState<'owner' | 'worker'>('owner');
+  const router = useRouter();
 
   const toggleMode = () => {
-    const newMode = mode === 'owner' ? 'worker' : 'owner';
-    setMode(newMode);
-    // TODO: Implement actual context switch or navigation
-    console.log("Switched to", newMode);
+    // Em produção, isso seria uma URL de ambiente (ex: app.piscineiro.com)
+    // Em desenvolvimento, assumimos que o PWA roda na porta 3001 (padrão do Next.js quando 3000 está ocupada)
+    // ou precisamos definir uma variável de ambiente NEXT_PUBLIC_PWA_URL
+    const pwaUrl = process.env.NEXT_PUBLIC_PWA_URL || 'http://localhost:3001';
+    
+    window.location.href = pwaUrl;
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push('/login');
   };
 
   return (
@@ -31,26 +41,33 @@ export function Header() {
       </div>
 
       {/* Actions Bar */}
-      <div className="px-6 pt-14 pb-4 flex justify-between items-end">
-        <div>
-            <h1 className="text-2xl font-bold">{tenant?.name || 'Minha Empresa'}</h1>
+      <div className="px-4 sm:px-6 pt-14 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+        <div className="mt-2 sm:mt-0">
+            <h1 className="text-xl sm:text-2xl font-bold">{tenant?.name || 'Minha Empresa'}</h1>
             <p className="text-sm text-muted-foreground">
                 {mode === 'owner' ? 'Painel Administrativo' : 'Visão Operacional'}
             </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full sm:w-auto">
             {(role === 'owner' || role === 'superadmin') && (
                 <Button 
-                    variant={mode === 'owner' ? "default" : "secondary"}
+                    variant="outline"
                     onClick={toggleMode}
-                    className="gap-2"
+                    className="gap-2 w-full sm:w-auto"
                 >
-                    {mode === 'owner' ? <UserCog className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
-                    {mode === 'owner' ? 'Modo Proprietário' : 'Modo Operacional'}
+                    <Briefcase className="h-4 w-4" />
+                    <span className="sm:inline">Modo Operacional</span>
                 </Button>
-            )}
-        </div>
+            )}            
+            <Button 
+                variant="ghost"
+                onClick={handleLogout}
+                className="gap-2 w-full sm:w-auto text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+                <LogOut className="h-4 w-4" />
+                Sair
+            </Button>        </div>
       </div>
     </header>
   );

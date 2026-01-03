@@ -1,23 +1,53 @@
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useClients } from "@/hooks/useClients";
 import { usePayments } from "@/hooks/usePayments";
-import { AlertCircle, Clock } from "lucide-react";
+import { AlertCircle, Clock, CheckCircle, MessageCircle, DollarSign, User } from "lucide-react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 export function PaymentNotifications() {
   const { clients } = useClients();
-  const { getPaymentStatus } = usePayments();
+  const { getPaymentStatus, markAsPaid } = usePayments();
+  const router = useRouter();
 
   const overdueClients = clients.filter(client => (client as any).active && getPaymentStatus(client) === 'overdue');
-  const pendingClients = clients.filter(client => (client as any).active && getPaymentStatus(client) === 'pending');
+  const dueTodayClients = clients.filter(client => (client as any).active && getPaymentStatus(client) === 'due_today');
 
-  if (overdueClients.length === 0 && pendingClients.length === 0) {
+  if (overdueClients.length === 0 && dueTodayClients.length === 0) {
     return null;
   }
 
+  const handleMarkAsPaid = async (clientId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await markAsPaid(clientId);
+      toast.success("Pagamento marcado como concluído!");
+    } catch (error) {
+      toast.error("Erro ao marcar pagamento.");
+    }
+  };
+
+  const handleSendWhatsApp = (client: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    if (!client.phone) {
+      toast.error('Cliente não possui telefone cadastrado.');
+      return;
+    }
+
+    const message = `Olá, ${client.name}, tudo bem?\nNosso mês venceu. Obrigado!`;
+    const whatsappUrl = `https://wa.me/55${client.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+    
+    window.open(whatsappUrl, '_blank');
+    toast.success('WhatsApp aberto com a mensagem de cobrança!');
+  };
+
   return (
     <div className="space-y-4">
+      {/* Pagamentos Vencidos */}
       {overdueClients.length > 0 && (
         <Card className="border-red-200 bg-red-50">
           <CardHeader className="pb-2">
@@ -27,44 +57,111 @@ export function PaymentNotifications() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2">
-              {overdueClients.slice(0, 5).map(client => (
-                <li key={client.id} className="text-sm text-red-700 flex justify-between">
-                  <span>{client.name}</span>
-                  <span className="font-semibold">Dia {client.paymentDueDate}</span>
+            <ul className="space-y-3">
+              {overdueClients.map(client => (
+                <li 
+                  key={client.id} 
+                  className="flex flex-col gap-3 p-3 bg-white border border-red-200 rounded-lg cursor-pointer hover:bg-red-50 transition-colors"
+                  onClick={() => router.push(`/clients/${client.id}`)}
+                >
+                  <div className="flex items-center gap-3">
+                    <User className="h-5 w-5 text-red-500 flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-gray-900 truncate">{client.name}</p>
+                      <p className="text-xs text-red-600 font-medium">
+                        Venceu dia {client.paymentDueDate}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 text-red-600 font-semibold">
+                      <DollarSign className="h-4 w-4" />
+                      <span>{client.serviceValue?.toFixed(2)}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2 w-full">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-green-600 border-green-600 hover:bg-green-50 flex-1 h-8"
+                      onClick={(e) => handleMarkAsPaid(client.id, e)}
+                    >
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      <span className="text-xs">Concluir</span>
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-blue-600 border-blue-600 hover:bg-blue-50 flex-1 h-8"
+                      onClick={(e) => handleSendWhatsApp(client, e)}
+                      disabled={!client.phone}
+                    >
+                      <MessageCircle className="h-3 w-3 mr-1" />
+                      <span className="text-xs">Cobrar</span>
+                    </Button>
+                  </div>
                 </li>
               ))}
-              {overdueClients.length > 5 && (
-                <li className="text-xs text-red-600 pt-1">
-                  + {overdueClients.length - 5} outros
-                </li>
-              )}
             </ul>
           </CardContent>
         </Card>
       )}
 
-      {pendingClients.length > 0 && (
-        <Card className="border-yellow-200 bg-yellow-50">
+      {/* Vencimentos de Hoje */}
+      {dueTodayClients.length > 0 && (
+        <Card className="border-orange-200 bg-orange-50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-800 flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-orange-800 flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              Pagamentos Pendentes ({pendingClients.length})
+              Vencimentos de Hoje ({dueTodayClients.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-2">
-              {pendingClients.slice(0, 5).map(client => (
-                <li key={client.id} className="text-sm text-yellow-700 flex justify-between">
-                  <span>{client.name}</span>
-                  <span className="font-semibold">Dia {client.paymentDueDate}</span>
+            <ul className="space-y-3">
+              {dueTodayClients.map(client => (
+                <li 
+                  key={client.id} 
+                  className="flex flex-col gap-3 p-3 bg-white border border-orange-200 rounded-lg cursor-pointer hover:bg-orange-50 transition-colors"
+                  onClick={() => router.push(`/clients/${client.id}`)}
+                >
+                  <div className="flex items-center gap-3">
+                    <User className="h-5 w-5 text-orange-500 flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-gray-900 truncate">{client.name}</p>
+                      <p className="text-xs text-orange-600 font-medium">
+                        Vence hoje
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 text-orange-600 font-semibold">
+                      <DollarSign className="h-4 w-4" />
+                      <span>{client.serviceValue?.toFixed(2)}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2 w-full">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-green-600 border-green-600 hover:bg-green-50 flex-1 h-8"
+                      onClick={(e) => handleMarkAsPaid(client.id, e)}
+                    >
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      <span className="text-xs">Concluir</span>
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-blue-600 border-blue-600 hover:bg-blue-50 flex-1 h-8"
+                      onClick={(e) => handleSendWhatsApp(client, e)}
+                      disabled={!client.phone}
+                    >
+                      <MessageCircle className="h-3 w-3 mr-1" />
+                      <span className="text-xs">Cobrar</span>
+                    </Button>
+                  </div>
                 </li>
               ))}
-              {pendingClients.length > 5 && (
-                <li className="text-xs text-yellow-600 pt-1">
-                  + {pendingClients.length - 5} outros
-                </li>
-              )}
             </ul>
           </CardContent>
         </Card>

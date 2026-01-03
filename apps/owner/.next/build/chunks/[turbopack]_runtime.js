@@ -1,4 +1,4 @@
-const RUNTIME_PUBLIC_PATH = "chunks/[turbopack]_runtime.js";
+const RUNTIME_PUBLIC_PATH = "build/chunks/[turbopack]_runtime.js";
 const RELATIVE_ROOT_PATH = "../../..";
 const ASSET_PREFIX = "/";
 /**
@@ -47,10 +47,9 @@ function getOverwrittenModule(moduleCache, id) {
         namespaceObject: undefined
     };
 }
-const BindingTag_Value = 0;
 /**
  * Adds the getters to the exports object.
- */ function esm(exports, bindings) {
+ */ function esm(exports, getters) {
     defineProp(exports, '__esModule', {
         value: true
     });
@@ -58,41 +57,29 @@ const BindingTag_Value = 0;
         value: 'Module'
     });
     let i = 0;
-    while(i < bindings.length){
-        const propName = bindings[i++];
-        const tagOrFunction = bindings[i++];
-        if (typeof tagOrFunction === 'number') {
-            if (tagOrFunction === BindingTag_Value) {
-                defineProp(exports, propName, {
-                    value: bindings[i++],
-                    enumerable: true,
-                    writable: false
-                });
-            } else {
-                throw new Error(`unexpected tag: ${tagOrFunction}`);
-            }
+    while(i < getters.length){
+        const propName = getters[i++];
+        // TODO(luke.sandberg): we could support raw values here, but would need a discriminator beyond 'not a function'
+        const getter = getters[i++];
+        if (typeof getters[i] === 'function') {
+            // a setter
+            defineProp(exports, propName, {
+                get: getter,
+                set: getters[i++],
+                enumerable: true
+            });
         } else {
-            const getterFn = tagOrFunction;
-            if (typeof bindings[i] === 'function') {
-                const setterFn = bindings[i++];
-                defineProp(exports, propName, {
-                    get: getterFn,
-                    set: setterFn,
-                    enumerable: true
-                });
-            } else {
-                defineProp(exports, propName, {
-                    get: getterFn,
-                    enumerable: true
-                });
-            }
+            defineProp(exports, propName, {
+                get: getter,
+                enumerable: true
+            });
         }
     }
     Object.seal(exports);
 }
 /**
  * Makes the module an ESM with exports
- */ function esmExport(bindings, id) {
+ */ function esmExport(getters, id) {
     let module;
     let exports;
     if (id != null) {
@@ -103,7 +90,7 @@ const BindingTag_Value = 0;
         exports = this.e;
     }
     module.namespaceObject = exports;
-    esm(exports, bindings);
+    esm(exports, getters);
 }
 contextPrototype.s = esmExport;
 function ensureDynamicExports(module, exports) {
@@ -191,13 +178,14 @@ function createGetter(obj, key) {
  *   * `false`: will have the raw module as default export
  *   * `true`: will have the default property as default export
  */ function interopEsm(raw, ns, allowExportDefault) {
-    const bindings = [];
+    const getters = [];
+    // The index of the `default` export if any
     let defaultLocation = -1;
     for(let current = raw; (typeof current === 'object' || typeof current === 'function') && !LEAF_PROTOTYPES.includes(current); current = getProto(current)){
         for (const key of Object.getOwnPropertyNames(current)){
-            bindings.push(key, createGetter(raw, key));
+            getters.push(key, createGetter(raw, key));
             if (defaultLocation === -1 && key === 'default') {
-                defaultLocation = bindings.length - 1;
+                defaultLocation = getters.length - 1;
             }
         }
     }
@@ -206,13 +194,12 @@ function createGetter(obj, key) {
     if (!(allowExportDefault && defaultLocation >= 0)) {
         // Replace the binding with one for the namespace itself in order to preserve iteration order.
         if (defaultLocation >= 0) {
-            // Replace the getter with the value
-            bindings.splice(defaultLocation, 1, BindingTag_Value, raw);
+            getters[defaultLocation] = ()=>raw;
         } else {
-            bindings.push('default', BindingTag_Value, raw);
+            getters.push('default', ()=>raw);
         }
     }
-    esm(ns, bindings);
+    esm(ns, getters);
     return ns;
 }
 function createNS(raw) {
@@ -235,7 +222,7 @@ function esmImport(id) {
 contextPrototype.i = esmImport;
 function asyncLoader(moduleId) {
     const loader = this.r(moduleId);
-    return loader(esmImport.bind(this));
+    return loader(this.i.bind(this));
 }
 contextPrototype.A = asyncLoader;
 // Add a simple runtime require so that environments without one can still pass
@@ -250,29 +237,9 @@ function commonJsRequire(id) {
 }
 contextPrototype.r = commonJsRequire;
 /**
- * Remove fragments and query parameters since they are never part of the context map keys
- *
- * This matches how we parse patterns at resolving time.  Arguably we should only do this for
- * strings passed to `import` but the resolve does it for `import` and `require` and so we do
- * here as well.
- */ function parseRequest(request) {
-    // Per the URI spec fragments can contain `?` characters, so we should trim it off first
-    // https://datatracker.ietf.org/doc/html/rfc3986#section-3.5
-    const hashIndex = request.indexOf('#');
-    if (hashIndex !== -1) {
-        request = request.substring(0, hashIndex);
-    }
-    const queryIndex = request.indexOf('?');
-    if (queryIndex !== -1) {
-        request = request.substring(0, queryIndex);
-    }
-    return request;
-}
-/**
  * `require.context` and require/import expression runtime.
  */ function moduleContext(map) {
     function moduleContext(id) {
-        id = parseRequest(id);
         if (hasOwnProperty.call(map, id)) {
             return map[id].module();
         }
@@ -284,7 +251,6 @@ contextPrototype.r = commonJsRequire;
         return Object.keys(map);
     };
     moduleContext.resolve = (id)=>{
-        id = parseRequest(id);
         if (hasOwnProperty.call(map, id)) {
             return map[id].id();
         }
@@ -499,10 +465,10 @@ contextPrototype.g = globalThis;
 function applyModuleFactoryName(factory) {
     // Give the module factory a nice name to improve stack traces.
     Object.defineProperty(factory, 'name', {
-        value: 'module evaluation'
+        value: '__TURBOPACK__module__evaluation__'
     });
 }
-/// <reference path="../shared/runtime-utils.ts" />
+/* eslint-disable @typescript-eslint/no-unused-vars */ /// <reference path="../shared/runtime-utils.ts" />
 /// A 'base' utilities to support runtime can have externals.
 /// Currently this is for node.js / edge runtime both.
 /// If a fn requires node.js specific behavior, it should be placed in `node-external-utils` instead.
@@ -649,16 +615,14 @@ function loadRuntimeChunkPath(sourcePath, chunkPath) {
         const chunkModules = require(resolved);
         installCompressedModuleFactories(chunkModules, 0, moduleFactories);
         loadedChunks.add(chunkPath);
-    } catch (cause) {
+    } catch (e) {
         let errorMessage = `Failed to load chunk ${chunkPath}`;
         if (sourcePath) {
             errorMessage += ` from runtime for chunk ${sourcePath}`;
         }
-        const error = new Error(errorMessage, {
-            cause
+        throw new Error(errorMessage, {
+            cause: e
         });
-        error.name = 'ChunkLoadError';
-        throw error;
     }
 }
 function loadChunkAsync(chunkData) {
@@ -678,14 +642,12 @@ function loadChunkAsync(chunkData) {
             const chunkModules = require(resolved);
             installCompressedModuleFactories(chunkModules, 0, moduleFactories);
             entry = loadedChunk;
-        } catch (cause) {
+        } catch (e) {
             const errorMessage = `Failed to load chunk ${chunkPath} from module ${this.m.id}`;
-            const error = new Error(errorMessage, {
-                cause
-            });
-            error.name = 'ChunkLoadError';
             // Cache the failure promise, future requests will also get this same rejection
-            entry = Promise.reject(error);
+            entry = Promise.reject(new Error(errorMessage, {
+                cause: e
+            }));
         }
         chunkCache.set(chunkPath, entry);
     }

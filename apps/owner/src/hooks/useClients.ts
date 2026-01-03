@@ -1,24 +1,215 @@
 'use client';
 
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
-import { useClientsData } from '@piscineiro/shared';
+import { supabase } from '@/lib/supabase';
+import { 
+    ClientFormData, 
+    clientFormSchema, 
+    useClientsData 
+} from '@piscineiro/shared';
 
 export function useClients() {
     const { user, tenant, authLoading } = useAuth();
+    
     const { 
         clients, 
-        createClient, 
-        updateClient, 
-        deleteClient,
-        refetch 
+        isLoading: clientsLoading, 
+        refetch: refreshClients 
     } = useClientsData(tenant?.id, user?.id);
+
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+    const [editingClient, setEditingClient] = useState<any | null>(null);
+    const [clientToDelete, setClientToDelete] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const form = useForm<ClientFormData>({
+        resolver: zodResolver(clientFormSchema),
+        defaultValues: {
+            name: '',
+            address: '',
+            neighborhood: '',
+            phone: '',
+            email: '',
+            poolVolume: 0,
+            serviceValue: 0,
+            visitFrequency: 'weekly',
+            visitDays: [],
+            paymentDueDate: 10,
+            filterModel: '',
+            filterSandKg: 0,
+            lastSandChange: '',
+            nextSandChange: '',
+            contractStartDate: '',
+            type: 'monthly',
+        },
+    });
+
+    const openFormToCreate = () => {
+        setEditingClient(null);
+        form.reset({
+            name: '',
+            address: '',
+            neighborhood: '',
+            phone: '',
+            email: '',
+            poolVolume: 0,
+            serviceValue: 0,
+            visitFrequency: 'weekly',
+            visitDays: [],
+            paymentDueDate: 10,
+            filterModel: '',
+            filterSandKg: 0,
+            lastSandChange: '',
+            nextSandChange: '',
+            contractStartDate: new Date().toISOString().split('T')[0],
+            type: 'monthly',
+        });
+        setIsFormOpen(true);
+    };
+
+    const openFormToEdit = (client: any) => {
+        setEditingClient(client);
+        // Map client data to form
+        form.reset({
+            name: client.name,
+            address: client.address,
+            neighborhood: client.neighborhood,
+            phone: client.phone || '',
+            email: client.email || '',
+            poolVolume: client.poolVolume || 0,
+            serviceValue: client.serviceValue || 0,
+            visitFrequency: client.visitFrequency || 'weekly',
+            visitDays: client.visitDays || [],
+            paymentDueDate: client.paymentDueDate || 10,
+            filterModel: client.filterModel || '',
+            filterSandKg: client.filterSandKg || 0,
+            lastSandChange: client.lastSandChange || '',
+            nextSandChange: client.nextSandChange || '',
+            contractStartDate: client.contractStartDate || '',
+            type: client.type || 'monthly',
+        });
+        setIsFormOpen(true);
+    };
+
+    const closeForm = () => {
+        setIsFormOpen(false);
+        setEditingClient(null);
+        form.reset();
+    };
+
+    const openAlert = (id: string) => {
+        setClientToDelete(id);
+        setIsAlertOpen(true);
+    };
+
+    const closeAlert = () => {
+        setClientToDelete(null);
+        setIsAlertOpen(false);
+    };
+
+    const handleFormSubmit = async (data: ClientFormData) => {
+        if (!tenant?.id || !user?.id) {
+            toast.error('Erro de autenticação: Tenant ou usuário não encontrado');
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            // Prepare data for DB - Explicit mapping to avoid sending extra fields
+            const dbData = {
+                tenant_id: tenant.id,
+                user_id: user.id, // Required NOT NULL column
+                name: data.name,
+                address: data.address,
+                neighborhood: data.neighborhood,
+                phone: data.phone,
+                email: data.email,
+                type: data.type,
+                
+                // Mapped fields
+                pool_volume: Number(data.poolVolume),
+                service_value: Number(data.serviceValue),
+                payment_due_date: Number(data.paymentDueDate),
+                filter_sand_kg: data.filterSandKg ? Number(data.filterSandKg) : null,
+                visit_frequency: data.visitFrequency,
+                visit_days: data.visitDays,
+                filter_model: data.filterModel,
+                last_sand_change: data.lastSandChange || null,
+                next_sand_change: data.nextSandChange || null,
+                contract_start_date: data.contractStartDate || null,
+            };
+
+            // Clean up undefined values
+            const cleanData = Object.fromEntries(
+                Object.entries(dbData).filter(([_, v]) => v !== undefined)
+            );
+
+            if (editingClient) {
+                const { error } = await supabase
+                    .from('clients')
+                    .update(cleanData)
+                    .eq('id', editingClient.id);
+
+                if (error) throw error;
+                toast.success('Cliente atualizado com sucesso!');
+            } else {
+                const { error } = await supabase
+                    .from('clients')
+                    .insert([cleanData]);
+
+                if (error) throw error;
+                toast.success('Cliente criado com sucesso!');
+            }
+
+            refreshClients();
+            closeForm();
+        } catch (error: any) {
+            console.error('Error saving client:', error);
+            toast.error(`Erro ao salvar cliente: ${error.message}`);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!clientToDelete) return;
+
+        try {
+            const { error } = await supabase
+                .from('clients')
+                .delete()
+                .eq('id', clientToDelete);
+
+            if (error) throw error;
+
+            toast.success('Cliente excluído com sucesso!');
+            refreshClients();
+            closeAlert();
+        } catch (error: any) {
+            console.error('Error deleting client:', error);
+            toast.error(`Erro ao excluir cliente: ${error.message}`);
+        }
+    };
 
     return {
         clients,
-        createClient,
-        updateClient,
-        deleteClient,
-        refetch,
-        authLoading
+        form,
+        handleFormSubmit,
+        handleDelete,
+        openFormToEdit,
+        openFormToCreate,
+        closeForm,
+        openAlert,
+        closeAlert,
+        isSubmitting,
+        isFormOpen,
+        isAlertOpen,
+        editingClient,
+        authLoading,
     };
 }

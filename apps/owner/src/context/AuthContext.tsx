@@ -30,22 +30,47 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
 
   const fetchTenant = async (userId: string) => {
     try {
-      const { data: memberData, error: memberError } = await supabase
+      // Primeira tentativa: Buscar apenas os dados do membro (sem join complexo)
+      // Usamos limit(1) em vez de single() para evitar erro 406 se houver duplicatas
+      const { data: membersData, error: memberError } = await supabase
         .from('tenant_members')
-        .select('role, tenant_id, tenants(*)')
+        .select('role, tenant_id')
         .eq('user_id', userId)
-        .single();
+        .limit(1);
+
+      if (memberError) {
+        console.error('Erro ao buscar membro do tenant:', memberError);
+        setRole(null);
+        setTenant(null);
+        return;
+      }
+
+      const memberData = membersData?.[0];
 
       if (memberData) {
         setRole(memberData.role as AppRole);
-        setTenant(memberData.tenants as unknown as Tenant);
+        
+        // Segunda etapa: Buscar os dados do tenant separadamente
+        const { data: tenantData, error: tenantError } = await supabase
+          .from('tenants')
+          .select('*')
+          .eq('id', memberData.tenant_id)
+          .single();
+          
+        if (tenantError) {
+           console.error('Erro ao buscar dados do tenant:', tenantError);
+           // Mesmo sem dados do tenant, definimos o role para permitir redirecionamento
+           setTenant(null);
+        } else {
+           setTenant(tenantData as unknown as Tenant);
+        }
       } else {
-        console.log('Usuário sem tenant associado.');
+        console.log('Usuário sem tenant associado (memberData vazio).');
         setRole(null);
         setTenant(null);
       }
     } catch (error) {
-      console.error('Erro ao buscar tenant:', error);
+      console.error('Exceção ao buscar tenant:', error);
     }
   };
 

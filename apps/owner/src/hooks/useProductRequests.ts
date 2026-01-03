@@ -41,7 +41,7 @@ export function useProductRequests() {
             .from('product_requests')
             .select('*')
             .eq('tenant_id', tenant.id)
-            .order('request_date', { ascending: false });
+            .order('created_at', { ascending: false });
 
         if (error) {
             console.error('Error fetching requests:', error);
@@ -55,7 +55,7 @@ export function useProductRequests() {
             clientPhone: item.client_phone,
             products: item.products,
             status: item.status,
-            requestDate: item.request_date,
+            requestDate: item.created_at, // Usando created_at como fallback
             approvalDate: item.approval_date,
             userId: item.user_id,
             notes: item.notes
