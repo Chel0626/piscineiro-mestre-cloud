@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BarChart3, Users, DollarSign, Calendar, Loader2, ClipboardList } from "lucide-react";
+import { BarChart3, Users, DollarSign, Calendar, Loader2, ClipboardList, Package } from "lucide-react";
 import { TeamList } from "@/components/TeamList";
 import { useBilling } from "@/hooks/useBilling";
 import { PaymentNotifications } from "@/components/PaymentNotifications";
@@ -138,6 +138,24 @@ export default function DashboardPage() {
             </div>
             <Button onClick={() => router.push('/reports')} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
               Acessar Relatórios
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Product Requests Access Card */}
+        <Card className="bg-orange-50 border-orange-200">
+          <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-lg sm:text-xl font-semibold text-orange-900 flex items-center gap-2">
+                <Package className="h-5 w-5 sm:h-6 sm:w-6 text-orange-700" />
+                Solicitações de Produtos
+              </h3>
+              <p className="text-sm sm:text-base text-orange-700">
+                Gerencie as solicitações de produtos feitas pelos técnicos durante as visitas.
+              </p>
+            </div>
+            <Button onClick={() => router.push('/product-requests')} className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white">
+              Ver Solicitações
             </Button>
           </CardContent>
         </Card>

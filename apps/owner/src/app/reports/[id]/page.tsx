@@ -1,0 +1,350 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  CheckCircle2, 
+  Clock, 
+  ArrowLeft, 
+  Send, 
+  Droplets, 
+  Thermometer, 
+  FlaskConical, 
+  User,
+  MapPin,
+  Calendar,
+  MessageCircle,
+  Edit,
+  Package
+} from "lucide-react";
+import { Header } from "@/components/Header";
+import { toast } from 'sonner';
+
+interface ReportDetails {
+  id: string;
+  client_id: string;
+  worker_id: string;
+  status: 'pending_review' | 'sent';
+  visit_date: string;
+  details: {
+    ph?: number;
+    chlorine?: number;
+    alkalinity?: number;
+    notes?: string;
+    products_used?: string;
+    image_url?: string;
+    checklist?: string;
+  };
+  clients: {
+    name: string;
+    address: string;
+    neighborhood: string;
+    phone: string;
+    mobile: string;
+  };
+  profiles: {
+    name: string;
+  };
+}
+
+export default function ReportDetailPage() {
+  const router = useRouter();
+  const params = useParams();
+  const reportId = params?.id as string;
+  
+  const [report, setReport] = useState<ReportDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchReport = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('service_visits')
+        .select(`
+          *,
+          clients (name, address, neighborhood, phone, mobile),
+          profiles:worker_id (name)
+        `)
+        .eq('id', reportId)
+        .single();
+
+      if (error) throw error;
+      setReport(data as any);
+    } catch (error) {
+      console.error('Erro ao buscar relatório:', error);
+      toast.error('Erro ao carregar relatório');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    try {
+      const { error } = await supabase
+        .from('service_visits')
+        .update({ status: 'sent', updated_at: new Date().toISOString() })
+        .eq('id', reportId);
+
+      if (error) throw error;
+      
+      toast.success('Relatório aprovado com sucesso!');
+      fetchReport();
+    } catch (error) {
+      console.error('Erro ao aprovar relatório:', error);
+      toast.error('Erro ao aprovar relatório');
+    }
+  };
+
+  const handleSendWhatsApp = () => {
+    if (!report) return;
+    
+    const phone = report.clients?.mobile || report.clients?.phone;
+    if (!phone) {
+      toast.error('Cliente não possui telefone cadastrado');
+      return;
+    }
+
+    // Formatar número de telefone
+    const cleanPhone = phone.replace(/\D/g, '');
+    const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+
+    // Montar mensagem
+    let message = `🏊 *Relatório de Manutenção da Piscina*\n\n`;
+    message += `Olá! Segue o relatório da manutenção realizada hoje:\n\n`;
+    message += `📅 *Data:* ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
+    message += `👤 *Cliente:* ${report.clients?.name}\n\n`;
+    
+    message += `📊 *Análise da Água:*\n`;
+    if (report.details?.ph) message += `• pH: ${report.details.ph}\n`;
+    if (report.details?.chlorine) message += `• Cloro: ${report.details.chlorine} ppm\n`;
+    if (report.details?.alkalinity) message += `• Alcalinidade: ${report.details.alkalinity} ppm\n`;
+    
+    if (report.details?.products_used) {
+      message += `\n🧪 *Produtos Aplicados:*\n${report.details.products_used}\n`;
+    }
+    
+    if (report.details?.checklist) {
+      message += `\n✅ *Serviços Realizados:*\n${report.details.checklist}\n`;
+    }
+    
+    if (report.details?.notes) {
+      message += `\n📝 *Observações:*\n${report.details.notes}\n`;
+    }
+    
+    message += `\n_Piscineiro App - Seu parceiro na manutenção de piscinas_`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+  };
+
+  useEffect(() => {
+    if (reportId) {
+      fetchReport();
+    }
+  }, [reportId]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-50/50">
+        <Header />
+        <main className="flex-1 p-6 container mx-auto max-w-4xl">
+          <p>Carregando relatório...</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!report) {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-50/50">
+        <Header />
+        <main className="flex-1 p-6 container mx-auto max-w-4xl">
+          <p>Relatório não encontrado.</p>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-50/50">
+      <Header />
+      <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-4xl">
+        {/* Header */}
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/reports')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Detalhes do Relatório</h1>
+            <p className="text-sm text-muted-foreground">
+              {new Date(report.visit_date).toLocaleDateString('pt-BR', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+              })}
+            </p>
+          </div>
+          <Badge 
+            variant={report.status === 'pending_review' ? "secondary" : "default"} 
+            className={`${
+              report.status === 'pending_review' 
+                ? "bg-yellow-100 text-yellow-800" 
+                : "bg-green-100 text-green-800"
+            } text-sm px-3 py-1`}
+          >
+            {report.status === 'pending_review' ? (
+              <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> Pendente</span>
+            ) : (
+              <span className="flex items-center gap-1"><CheckCircle2 className="h-4 w-4" /> Enviado</span>
+            )}
+          </Badge>
+        </div>
+
+        {/* Client Info Card */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <User className="h-5 w-5 text-blue-600" />
+              Informações do Cliente
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex items-start gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
+              <div>
+                <p className="font-medium">{report.clients?.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {report.clients?.address}, {report.clients?.neighborhood}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <MessageCircle className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm">{report.clients?.mobile || report.clients?.phone || 'Não informado'}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Water Analysis Card */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Droplets className="h-5 w-5 text-cyan-600" />
+              Análise da Água
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg text-center">
+                <Thermometer className="h-6 w-6 mx-auto text-blue-600 mb-2" />
+                <p className="text-xs text-muted-foreground">pH</p>
+                <p className="text-2xl font-bold text-blue-700">{report.details?.ph || '-'}</p>
+              </div>
+              <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-4 rounded-lg text-center">
+                <FlaskConical className="h-6 w-6 mx-auto text-cyan-600 mb-2" />
+                <p className="text-xs text-muted-foreground">Cloro</p>
+                <p className="text-2xl font-bold text-cyan-700">{report.details?.chlorine || '-'}</p>
+              </div>
+              <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-lg text-center">
+                <Droplets className="h-6 w-6 mx-auto text-purple-600 mb-2" />
+                <p className="text-xs text-muted-foreground">Alcalinidade</p>
+                <p className="text-2xl font-bold text-purple-700">{report.details?.alkalinity || '-'}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Products Used */}
+        {report.details?.products_used && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Package className="h-5 w-5 text-green-600" />
+                Produtos Aplicados
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-green-50 p-4 rounded-lg">
+                <p className="text-sm text-green-800 whitespace-pre-wrap">{report.details.products_used}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Checklist */}
+        {report.details?.checklist && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-teal-600" />
+                Serviços Realizados
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-teal-50 p-4 rounded-lg">
+                <p className="text-sm text-teal-800 whitespace-pre-wrap">{report.details.checklist}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Notes */}
+        {report.details?.notes && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Edit className="h-5 w-5 text-orange-600" />
+                Observações
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-orange-50 p-4 rounded-lg">
+                <p className="text-sm text-orange-800 italic">"{report.details.notes}"</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Technician */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <User className="h-5 w-5 text-slate-600" />
+              Técnico Responsável
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="font-medium">{report.profiles?.name || 'Técnico'}</p>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+          {report.status === 'pending_review' && (
+            <Button 
+              className="flex-1 bg-blue-600 hover:bg-blue-700" 
+              onClick={handleApprove}
+            >
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              Aprovar Relatório
+            </Button>
+          )}
+          <Button 
+            variant="outline" 
+            className="flex-1 border-green-600 text-green-600 hover:bg-green-50"
+            onClick={handleSendWhatsApp}
+          >
+            <MessageCircle className="mr-2 h-4 w-4" />
+            Enviar por WhatsApp
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
+}

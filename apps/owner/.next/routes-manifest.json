@@ -28,6 +28,14 @@
       "namedRegex": "^/clients/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/reports/[id]",
+      "regex": "^/reports/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/reports/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/team/[id]",
       "regex": "^/team/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -60,6 +68,12 @@
       "regex": "^/login(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/product-requests",
+      "regex": "^/product\\-requests(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/product\\-requests(?:/)?$"
     },
     {
       "page": "/reports",

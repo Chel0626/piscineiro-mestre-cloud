@@ -222,3 +222,27 @@ CREATE TRIGGER trigger_sync_visit
 AFTER INSERT ON public.visits
 FOR EACH ROW
 EXECUTE FUNCTION public.sync_visit_to_service_visits();
+
+-- Add missing columns to product_requests for status tracking
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'product_requests' AND column_name = 'approval_date') THEN
+        ALTER TABLE public.product_requests ADD COLUMN approval_date TIMESTAMP WITH TIME ZONE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'product_requests' AND column_name = 'completed_at') THEN
+        ALTER TABLE public.product_requests ADD COLUMN completed_at TIMESTAMP WITH TIME ZONE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'product_requests' AND column_name = 'notes') THEN
+        ALTER TABLE public.product_requests ADD COLUMN notes TEXT;
+    END IF;
+END $$;
+
+-- Update product_requests status enum to include 'completed'
+-- Note: We use TEXT for status, so no changes needed for the enum
+
+-- Ensure profiles table exists for joining worker names
+-- (Usually handled by Supabase Auth, this is just a safety check)
+
+-- Add index for faster queries
+CREATE INDEX IF NOT EXISTS idx_product_requests_tenant_status ON public.product_requests(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_service_visits_tenant_status ON public.service_visits(tenant_id, status);

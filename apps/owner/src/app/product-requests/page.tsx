@@ -1,0 +1,356 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Package, 
+  ArrowLeft, 
+  CheckCircle2, 
+  X, 
+  Clock, 
+  MessageCircle, 
+  User, 
+  Calendar,
+  ShoppingCart
+} from "lucide-react";
+import { Header } from "@/components/Header";
+import { toast } from 'sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+interface ProductRequest {
+  id: string;
+  client_id: string;
+  client_name: string;
+  client_phone: string;
+  products: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  request_date: string;
+  user_id: string;
+  visit_id: string;
+  profiles?: {
+    name: string;
+  };
+  clients?: {
+    name: string;
+    address: string;
+    phone: string;
+    mobile: string;
+  };
+}
+
+export default function ProductRequestsPage() {
+  const router = useRouter();
+  const { tenant } = useAuth();
+  const [requests, setRequests] = useState<ProductRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchRequests = async () => {
+    if (!tenant) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('product_requests')
+        .select(`
+          *,
+          profiles:user_id (name),
+          clients (name, address, phone, mobile)
+        `)
+        .eq('tenant_id', tenant.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setRequests(data as any || []);
+    } catch (error) {
+      console.error('Erro ao buscar solicitações:', error);
+      toast.error('Erro ao carregar solicitações');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateStatus = async (id: string, status: 'approved' | 'rejected') => {
+    try {
+      const { error } = await supabase
+        .from('product_requests')
+        .update({ 
+          status, 
+          approval_date: status === 'approved' ? new Date().toISOString() : null 
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast.success(status === 'approved' ? 'Solicitação aprovada!' : 'Solicitação rejeitada');
+      fetchRequests();
+    } catch (error) {
+      console.error('Erro ao atualizar status:', error);
+      toast.error('Erro ao atualizar solicitação');
+    }
+  };
+
+  const handleSendWhatsApp = (request: ProductRequest) => {
+    const phone = request.clients?.mobile || request.clients?.phone || request.client_phone;
+    if (!phone) {
+      toast.error('Cliente não possui telefone cadastrado');
+      return;
+    }
+
+    const cleanPhone = phone.replace(/\D/g, '');
+    const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+
+    let message = `🧪 *Produtos Solicitados para sua Piscina*\n\n`;
+    message += `👤 *Cliente:* ${request.client_name}\n`;
+    message += `📅 *Data da Solicitação:* ${new Date(request.created_at).toLocaleDateString('pt-BR')}\n\n`;
+    message += `📦 *Lista de Produtos:*\n`;
+    
+    request.products.forEach((product, index) => {
+      message += `${index + 1}. ${product}\n`;
+    });
+    
+    message += `\n✅ Sua solicitação foi aprovada e os produtos serão providenciados.\n`;
+    message += `\n_Piscineiro App_`;
+
+    const encodedMessage = encodeURIComponent(message);
+    window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
+  };
+
+  const handleCompleteRequest = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('product_requests')
+        .update({ 
+          status: 'completed',
+          completed_at: new Date().toISOString()
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast.success('Solicitação concluída!');
+      fetchRequests();
+    } catch (error) {
+      console.error('Erro ao concluir solicitação:', error);
+      toast.error('Erro ao concluir solicitação');
+    }
+  };
+
+  useEffect(() => {
+    fetchRequests();
+  }, [tenant]);
+
+  const pendingRequests = requests.filter(r => r.status === 'pending');
+  const approvedRequests = requests.filter(r => r.status === 'approved');
+  const completedRequests = requests.filter(r => r.status === 'rejected' || (r as any).status === 'completed');
+
+  const RequestCard = ({ request }: { request: ProductRequest }) => {
+    const statusConfig = {
+      pending: { color: 'bg-yellow-100 text-yellow-800', icon: Clock, label: 'Pendente' },
+      approved: { color: 'bg-blue-100 text-blue-800', icon: CheckCircle2, label: 'Aprovado' },
+      rejected: { color: 'bg-red-100 text-red-800', icon: X, label: 'Rejeitado' },
+      completed: { color: 'bg-green-100 text-green-800', icon: CheckCircle2, label: 'Concluído' }
+    };
+    
+    const config = statusConfig[request.status] || statusConfig.pending;
+    const StatusIcon = config.icon;
+
+    return (
+      <Card className={`border-l-4 ${
+        request.status === 'pending' ? 'border-l-yellow-500' : 
+        request.status === 'approved' ? 'border-l-blue-500' :
+        request.status === 'rejected' ? 'border-l-red-500' : 'border-l-green-500'
+      }`}>
+        <CardHeader className="pb-2">
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <User className="h-4 w-4 text-blue-600" />
+                {request.client_name || request.clients?.name}
+              </CardTitle>
+              <CardDescription className="text-xs flex items-center gap-1 mt-1">
+                <Calendar className="h-3 w-3" />
+                {new Date(request.created_at).toLocaleDateString('pt-BR')}
+              </CardDescription>
+            </div>
+            <Badge className={config.color}>
+              <StatusIcon className="h-3 w-3 mr-1" />
+              {config.label}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {/* Products List - Visual like PWA */}
+          <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <ShoppingCart className="h-4 w-4 text-slate-600" />
+              <span className="text-sm font-medium text-slate-700">Produtos Solicitados</span>
+            </div>
+            <div className="space-y-1.5">
+              {request.products.map((product, index) => (
+                <div 
+                  key={index} 
+                  className="flex items-center gap-2 bg-white rounded-md px-3 py-2 text-sm shadow-sm"
+                >
+                  <Package className="h-4 w-4 text-blue-500" />
+                  <span>{product}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Technician Info */}
+          {request.profiles?.name && (
+            <div className="text-xs text-muted-foreground">
+              Solicitado por: <span className="font-medium">{request.profiles.name}</span>
+            </div>
+          )}
+        </CardContent>
+        <CardFooter className="flex gap-2 pt-0">
+          {request.status === 'pending' && (
+            <>
+              <Button 
+                size="sm" 
+                className="flex-1 bg-green-600 hover:bg-green-700"
+                onClick={() => handleUpdateStatus(request.id, 'approved')}
+              >
+                <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar
+              </Button>
+              <Button 
+                variant="outline"
+                size="sm" 
+                className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
+                onClick={() => handleUpdateStatus(request.id, 'rejected')}
+              >
+                <X className="mr-1 h-3 w-3" /> Rejeitar
+              </Button>
+            </>
+          )}
+          {request.status === 'approved' && (
+            <>
+              <Button 
+                size="sm" 
+                className="flex-1 bg-green-600 hover:bg-green-700"
+                onClick={() => handleCompleteRequest(request.id)}
+              >
+                <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
+              </Button>
+              <Button 
+                variant="outline"
+                size="sm" 
+                className="flex-1 border-green-600 text-green-600 hover:bg-green-50"
+                onClick={() => handleSendWhatsApp(request)}
+              >
+                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
+              </Button>
+            </>
+          )}
+          {(request.status === 'rejected' || (request as any).status === 'completed') && (
+            <Button 
+              variant="outline"
+              size="sm" 
+              className="w-full"
+              onClick={() => handleSendWhatsApp(request)}
+            >
+              <MessageCircle className="mr-1 h-3 w-3" /> Enviar WhatsApp
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-50/50">
+      <Header />
+      <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-7xl">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
+              <Package className="h-7 w-7 text-blue-600" />
+              Solicitações de Produtos
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {pendingRequests.length} pendente(s) • {approvedRequests.length} aprovado(s)
+            </p>
+          </div>
+        </div>
+
+        <Tabs defaultValue="pending" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-4">
+            <TabsTrigger value="pending" className="flex items-center gap-1 text-xs sm:text-sm">
+              <Clock className="h-4 w-4" />
+              <span className="hidden sm:inline">Pendentes</span> ({pendingRequests.length})
+            </TabsTrigger>
+            <TabsTrigger value="approved" className="flex items-center gap-1 text-xs sm:text-sm">
+              <CheckCircle2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Aprovados</span> ({approvedRequests.length})
+            </TabsTrigger>
+            <TabsTrigger value="completed" className="flex items-center gap-1 text-xs sm:text-sm">
+              <Package className="h-4 w-4" />
+              <span className="hidden sm:inline">Finalizados</span> ({completedRequests.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="pending">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {loading ? (
+                <p className="col-span-full text-center py-8">Carregando solicitações...</p>
+              ) : pendingRequests.length === 0 ? (
+                <Card className="col-span-full p-8 text-center text-muted-foreground">
+                  <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                  <p>Nenhuma solicitação pendente!</p>
+                </Card>
+              ) : (
+                pendingRequests.map((request) => (
+                  <RequestCard key={request.id} request={request} />
+                ))
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="approved">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {loading ? (
+                <p className="col-span-full text-center py-8">Carregando solicitações...</p>
+              ) : approvedRequests.length === 0 ? (
+                <Card className="col-span-full p-8 text-center text-muted-foreground">
+                  <Clock className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
+                  <p>Nenhuma solicitação aprovada aguardando.</p>
+                </Card>
+              ) : (
+                approvedRequests.map((request) => (
+                  <RequestCard key={request.id} request={request} />
+                ))
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="completed">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {loading ? (
+                <p className="col-span-full text-center py-8">Carregando solicitações...</p>
+              ) : completedRequests.length === 0 ? (
+                <Card className="col-span-full p-8 text-center text-muted-foreground">
+                  <Package className="h-12 w-12 mx-auto mb-4 text-slate-400" />
+                  <p>Nenhuma solicitação finalizada.</p>
+                </Card>
+              ) : (
+                completedRequests.map((request) => (
+                  <RequestCard key={request.id} request={request} />
+                ))
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}
