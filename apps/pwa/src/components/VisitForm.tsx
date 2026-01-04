@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useClientDetails } from '@/hooks/useClientDetails';
+import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -58,6 +59,7 @@ interface VisitFormProps {
 
 export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish }: VisitFormProps) {
   const { client } = useClientDetails(clientId);
+  const { role } = useAuth();
   const [step, setStep] = useState(1);
   
   // Estado para produtos sugeridos e selecionados
@@ -548,12 +550,14 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 <h2 className="text-2xl font-bold text-green-800 dark:text-green-100">Visita Registrada!</h2>
                 <p className="text-green-600 dark:text-green-300">Os dados foram salvos com sucesso.</p>
               </div>
-              <Button onClick={handleSendReportWhatsApp} size="lg" className="w-full max-w-xs bg-green-600 hover:bg-green-700">
-                <Send className="mr-2 h-5 w-5" /> Enviar Relatório WhatsApp
-              </Button>
+              {(role === 'owner' || role === 'solo') && (
+                <Button onClick={handleSendReportWhatsApp} size="lg" className="w-full max-w-xs bg-green-600 hover:bg-green-700">
+                  <Send className="mr-2 h-5 w-5" /> Enviar Relatório WhatsApp
+                </Button>
+              )}
               {onFinish && (
                 <Button variant="ghost" onClick={onFinish} className="text-sm text-gray-500">
-                  Fechar sem enviar
+                  {(role === 'owner' || role === 'solo') ? 'Fechar sem enviar' : 'Fechar'}
                 </Button>
               )}
             </CardContent>

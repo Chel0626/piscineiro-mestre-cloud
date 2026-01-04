@@ -56,7 +56,9 @@ function SortableClientCard({
   onToggleExpand,
   onCheckout,
   onFinalize,
-  isLoading
+  isLoading,
+  isDragEnabled,
+  canReschedule
 }: { 
   client: DailyClient;
   isCompleted: boolean;
@@ -65,6 +67,8 @@ function SortableClientCard({
   onCheckout: () => void;
   onFinalize: () => void;
   isLoading: boolean;
+  isDragEnabled: boolean;
+  canReschedule: boolean;
 }) {
   const {
     attributes,
@@ -72,7 +76,7 @@ function SortableClientCard({
     setNodeRef,
     transform,
     transition,
-  } = useSortable({ id: client.id });
+  } = useSortable({ id: client.id, disabled: !isDragEnabled });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -203,7 +207,7 @@ function SortableClientCard({
               Registro de Visita
             </Button>
 
-            {!client.isRescheduled && (
+            {!client.isRescheduled && canReschedule && (
               <DayReschedule
                 clientId={client.id}
                 clientName={client.name}
@@ -235,8 +239,10 @@ function SortableClientCard({
 
 export function DailyRouteWidget() {
   const { clients, authLoading } = useClients();
-  const { user, tenant } = useAuth();
+  const { user, tenant, role } = useAuth();
   const { getClientsForDay, isClientMovedAway } = useAppTemporaryReschedule();
+  
+  const isOwnerOrSolo = role === 'owner' || role === 'solo';
   
   // Estados
   const [visitedToday, setVisitedToday] = useState<Set<string>>(new Set());
@@ -737,6 +743,8 @@ export function DailyRouteWidget() {
                           onCheckout={() => handleCheckout(client.id)}
                           onFinalize={() => handleFinalize(client.id)}
                           isLoading={loadingClientId === client.id}
+                          isDragEnabled={isOwnerOrSolo}
+                          canReschedule={isOwnerOrSolo}
                         />
                       ))}
                     </ul>
@@ -770,6 +778,8 @@ export function DailyRouteWidget() {
                       onCheckout={() => handleCheckout(client.id)}
                       onFinalize={() => handleFinalize(client.id)}
                       isLoading={loadingClientId === client.id}
+                      isDragEnabled={false}
+                      canReschedule={false}
                     />
                   ))}
                 </ul>

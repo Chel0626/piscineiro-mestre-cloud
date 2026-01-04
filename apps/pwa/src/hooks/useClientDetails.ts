@@ -10,6 +10,7 @@ import { mapClientFromDB, mapVisitFromDB } from '@/lib/supabase-mappers';
 // Tipos de dados
 interface ClientDetails extends ClientFormData {
   id: string;
+  tenant_id?: string;
   inventory?: import('@/components/InventoryCard').InventoryItem[];
 }
 

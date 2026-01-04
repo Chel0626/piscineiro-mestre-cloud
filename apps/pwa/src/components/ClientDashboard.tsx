@@ -11,6 +11,7 @@ import { ParametersChart } from './ParametersChart';
 import { ChemicalAnalysisChart } from './ChemicalAnalysisChart';
 import { VisitHistoryCard } from './VisitHistoryCard';
 import { HydraulicRepairHistoryCard } from './HydraulicRepairHistoryCard';
+import { RoleGuard } from './RoleGuard';
 
 // Tipos baseados no JSON sugerido
 export type ClientProfile = {
@@ -352,12 +353,14 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
           <HydraulicRepairHistoryCard clientId={client.id} />
         ) : (
           <>
-            <FinancialCard 
-              financial={clientData.financial} 
-              onAdjustContract={() => setShowAdjustModal(true)} 
-              onDeleteHistoryItem={handleDeleteHistoryItem}
-              onSave={handleSaveFinancial}
-            />
+            <RoleGuard allowedRoles={['owner', 'solo']}>
+              <FinancialCard 
+                financial={clientData.financial} 
+                onAdjustContract={() => setShowAdjustModal(true)} 
+                onDeleteHistoryItem={handleDeleteHistoryItem}
+                onSave={handleSaveFinancial}
+              />
+            </RoleGuard>
 
             {/* Card: Histórico de Análises Químicas (dinâmico) */}
             {isLoading ? (
