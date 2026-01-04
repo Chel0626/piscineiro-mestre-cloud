@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { useClientDetails } from '@/hooks/useClientDetails';
-import { useClientStock } from '@/hooks/useClientStock';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { VisitForm, VisitFormData } from '@/components/VisitForm';
@@ -19,7 +18,6 @@ interface CheckoutModalProps {
 
 export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
   const { client, isLoading } = useClientDetails(clientId);
-  const { deductProductByName, deductProductById } = useClientStock(clientId);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({ visit: true });
   const [visitData, setVisitData] = useState<VisitFormData | null>(null);
@@ -90,19 +88,8 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         .single();
 
       if (visitError) throw visitError;
-      
-      // 2. Update Stock
-      if (structuredProducts && structuredProducts.length > 0) {
-        for (const product of structuredProducts) {
-          if (product.id && deductProductById) {
-            await deductProductById(product.id, product.quantity);
-          } else {
-            await deductProductByName(product.name, product.quantity, product.unit);
-          }
-        }
-      }
 
-      // 3. Create Product Request
+      // 2. Create Product Request
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
           const productsList = structuredRequestedProducts.map((p: any) => `${p.name} (${p.quantity})`);
           
@@ -126,7 +113,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           }
       }
       
-      // 4. Update Client
+      // 3. Update Client
       const today = new Date().toISOString().split('T')[0];
       await supabase
         .from('clients')

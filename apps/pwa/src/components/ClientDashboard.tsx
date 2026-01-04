@@ -8,7 +8,6 @@ import { FinancialCard } from './FinancialCard';
 import { RegisterMaintenanceModal } from './RegisterMaintenanceModal';
 import { AdjustContractModal } from './AdjustContractModal';
 import { ParametersChart } from './ParametersChart';
-import { ChemicalAnalysisChart } from './ChemicalAnalysisChart';
 import { VisitHistoryCard } from './VisitHistoryCard';
 import { HydraulicRepairHistoryCard } from './HydraulicRepairHistoryCard';
 import { RoleGuard } from './RoleGuard';
@@ -362,14 +361,11 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
               />
             </RoleGuard>
 
-            {/* Card: Histórico de Análises Químicas (dinâmico) */}
+            {/* Card: Histórico de Visitas */}
             {isLoading ? (
-              <div className="text-center p-4 text-gray-500 dark:text-gray-400">Carregando análises...</div>
+              <div className="text-center p-4 text-gray-500 dark:text-gray-400">Carregando visitas...</div>
             ) : (
-              <>
-                <ChemicalAnalysisChart visits={visits} />
-                <VisitHistoryCard visits={visits} />
-              </>
+              <VisitHistoryCard visits={visits} />
             )}
           </>
         )}

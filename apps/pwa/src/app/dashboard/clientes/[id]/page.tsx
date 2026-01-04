@@ -4,7 +4,6 @@ import { useParams } from 'next/navigation';
 
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { ClientDashboard } from '@/components/ClientDashboard';
-import { ClientProductManager } from '@/components/ClientProductManager';
 
 export default function ClienteDetailPage() {
   const params = useParams();
@@ -22,7 +21,7 @@ export default function ClienteDetailPage() {
   const poolVolume = client.poolVolume || 0;
   const clientName = client.name;
 
-  // Renderiza dashboard + painel operacional
+  // Renderiza dashboard
   return (
     <div className="p-2 sm:p-4 space-y-6">
       <ClientDashboard client={{
@@ -58,11 +57,6 @@ export default function ClienteDetailPage() {
           reajusteHistory: client.reajusteHistory || [],
         },
       }} />
-      
-      {/* Painel Operacional (Estoque) - Apenas para clientes mensais */}
-      {client.type !== 'ad-hoc' && (
-        <ClientProductManager clientId={clientId} />
-      )}
     </div>
   );
 }
