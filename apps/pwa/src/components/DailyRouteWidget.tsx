@@ -491,6 +491,7 @@ export function DailyRouteWidget() {
         .from('daily_route_orders')
         .upsert({
           user_id: user.id,
+          tenant_id: tenant?.id,
           date: today,
           client_order: items,
           temporary_clients: Array.from(temporaryClients),

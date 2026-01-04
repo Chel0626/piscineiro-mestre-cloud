@@ -1,7 +1,8 @@
 import { ClientFormData } from '../validators/clientSchema';
 
-export const mapClientFromDB = (data: any): ClientFormData & { id: string; active: boolean } => ({
+export const mapClientFromDB = (data: any): ClientFormData & { id: string; active: boolean; tenant_id?: string } => ({
   id: data.id,
+  tenant_id: data.tenant_id,
   name: data.name,
   address: data.address || '',
   neighborhood: data.neighborhood || '',
