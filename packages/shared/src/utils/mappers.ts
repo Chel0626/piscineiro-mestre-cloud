@@ -1,0 +1,72 @@
+import { ClientFormData } from '../validators/clientSchema';
+
+export const mapClientFromDB = (data: any): ClientFormData & { id: string; active: boolean } => ({
+  id: data.id,
+  name: data.name,
+  address: data.address || '',
+  neighborhood: data.neighborhood || '',
+  phone: data.phone || '',
+  email: data.email || '',
+  poolVolume: Number(data.pool_volume) || 0,
+  serviceValue: Number(data.service_value) || 0,
+  visitFrequency: data.visit_frequency || 'weekly',
+  visitDay: data.visit_day || '',
+  visitDays: Array.isArray(data.visit_days) && data.visit_days.length > 0 
+    ? data.visit_days 
+    : (data.visit_day ? [data.visit_day] : []),
+  filterModel: data.filter_model || '',
+  filterSandKg: data.filter_sand_kg ? Number(data.filter_sand_kg) : undefined,
+  lastSandChange: data.last_sand_change || undefined,
+  nextSandChange: data.next_sand_change || undefined,
+  contractStartDate: data.contract_start_date || undefined,
+  paymentDueDate: data.payment_due_date || 10,
+  type: data.type || 'residential',
+  coordinates: data.coordinates || undefined,
+  active: data.active !== false, // Default to true if not specified
+});
+
+export const mapClientToDB = (data: ClientFormData, userId: string) => ({
+  user_id: userId,
+  name: data.name,
+  address: data.address,
+  neighborhood: data.neighborhood,
+  phone: data.phone,
+  email: data.email,
+  pool_volume: data.poolVolume,
+  service_value: data.serviceValue,
+  visit_frequency: data.visitFrequency,
+  visit_day: data.visitDay,
+  visit_days: data.visitDays,
+  filter_model: data.filterModel,
+  filter_sand_kg: data.filterSandKg,
+  last_sand_change: data.lastSandChange,
+  next_sand_change: data.nextSandChange,
+  contract_start_date: data.contractStartDate,
+  payment_due_date: data.paymentDueDate,
+  type: data.type,
+  coordinates: data.coordinates,
+});
+
+export const mapVisitFromDB = (data: any) => ({
+  id: data.id,
+  date: data.date,
+  ph: Number(data.ph),
+  cloro: Number(data.chlorine),
+  alcalinidade: Number(data.alkalinity),
+  notes: data.notes,
+  productsUsed: data.products_used,
+  imageUrl: data.image_url,
+  timestamp: data.created_at,
+});
+
+export const mapVisitToDB = (data: any, clientId: string, userId: string) => ({
+  client_id: clientId,
+  user_id: userId,
+  date: data.date,
+  ph: data.ph,
+  chlorine: data.chlorine,
+  alkalinity: data.alkalinity,
+  notes: data.notes,
+  products_used: data.productsUsed,
+  image_url: data.imageUrl,
+});

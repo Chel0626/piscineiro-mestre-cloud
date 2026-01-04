@@ -1,0 +1,147 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
+
+export interface ProductRequest {
+  id: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  products: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  requestDate: string;
+  approvalDate?: string;
+  userId: string;
+  notes?: string;
+}
+
+export interface ProductRequestInput {
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  products: string[];
+  notes?: string;
+}
+
+export function useProductRequests() {
+  const { user, tenant } = useAuth();
+  const [requests, setRequests] = useState<ProductRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchRequests = async () => {
+        if (!user || !tenant) {
+            setRequests([]);
+            return;
+        }
+
+        const { data, error } = await supabase
+            .from('product_requests')
+            .select('*')
+            .eq('tenant_id', tenant.id)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            console.error('Error fetching requests:', error);
+            return;
+        }
+
+        const formatted: ProductRequest[] = data.map(item => ({
+            id: item.id,
+            clientId: item.client_id,
+            clientName: item.client_name,
+            clientPhone: item.client_phone,
+            products: item.products,
+            status: item.status,
+            requestDate: item.created_at || item.request_date,
+            approvalDate: item.approval_date,
+            userId: item.user_id,
+            notes: item.notes
+        }));
+
+        setRequests(formatted);
+    };
+
+    fetchRequests();
+    
+    // Realtime subscription
+    const setupSubscription = async () => {
+        if (!user || !tenant) return;
+
+        const channel = supabase
+            .channel(`product_requests:${tenant.id}`)
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'product_requests',
+                filter: `tenant_id=eq.${tenant.id}`
+            }, () => {
+                fetchRequests();
+            })
+            .subscribe();
+            
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    };
+    
+    const cleanup = setupSubscription();
+    return () => {
+        cleanup.then(unsub => unsub && unsub());
+    };
+  }, [user, tenant]);
+
+  const createRequest = async (input: ProductRequestInput) => {
+      setIsLoading(true);
+      try {
+          if (!user || !tenant) throw new Error('Usuário não autenticado');
+
+          const { error } = await supabase
+            .from('product_requests')
+            .insert({
+                client_id: input.clientId,
+                client_name: input.clientName,
+                client_phone: input.clientPhone,
+                products: input.products,
+                notes: input.notes,
+                user_id: user.id,
+                tenant_id: tenant.id,
+                status: 'pending',
+                request_date: new Date().toISOString()
+            });
+
+          if (error) throw error;
+          
+          toast.success('Solicitação criada com sucesso!');
+      } catch (error) {
+          console.error('Erro ao criar solicitação:', error);
+          toast.error('Erro ao criar solicitação');
+      } finally {
+          setIsLoading(false);
+      }
+  };
+
+  const updateStatus = async (requestId: string, status: 'approved' | 'rejected') => {
+      try {
+          const { error } = await supabase
+            .from('product_requests')
+            .update({
+                status,
+                approval_date: new Date().toISOString()
+            })
+            .eq('id', requestId);
+
+          if (error) throw error;
+          
+          toast.success(`Solicitação ${status === 'approved' ? 'aprovada' : 'rejeitada'}`);
+      } catch (error) {
+          console.error('Erro ao atualizar status:', error);
+          toast.error('Erro ao atualizar status');
+      }
+  };
+
+  return { requests, isLoading, createRequest, updateStatus };
+}
