@@ -10,7 +10,8 @@
     "react-dom": "^19.0.0"
   },
   "scripts": {
-    "install:all": "npm install"
+    "install:all": "npm install",
+    "vercel-build": "cd apps/owner && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "latest"
