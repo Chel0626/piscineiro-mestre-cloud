@@ -64,7 +64,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           
           <div className="space-y-2">
             <h3 className="text-sm font-medium text-muted-foreground px-2">Ferramentas</h3>
-            <ProductCalculatorDialog />
+            {/* Calculadora só aparece na sidebar para solo/owner - para worker está no footer */}
+            <RoleGuard allowedRoles={['solo', 'owner']}>
+              <ProductCalculatorDialog />
+            </RoleGuard>
             <RoleGuard allowedRoles={['solo', 'owner']}>
               <Button 
                 variant="outline" 

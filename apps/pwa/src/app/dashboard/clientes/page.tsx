@@ -1,9 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useState, useMemo } from 'react';
 import { useClients } from '@/hooks/useClients';
 import { useClientesAvulsos } from '@/hooks/useClientesAvulsos';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -21,10 +23,18 @@ import { RoleGuard } from '@/components/RoleGuard';
 
 export default function ClientesPage() {
     const router = useRouter();
+    const { role, authLoading: authContextLoading } = useAuth();
     const [searchTerm, setSearchTerm] = useState('');
     const [isClientesFixosExpanded, setIsClientesFixosExpanded] = useState(true);
     const [isClientesAvulsosExpanded, setIsClientesAvulsosExpanded] = useState(false);
     
+    // Redireciona Worker para dashboard - Workers não têm acesso à página de clientes
+    useEffect(() => {
+        if (!authContextLoading && role === 'worker') {
+            router.replace('/dashboard');
+        }
+    }, [role, authContextLoading, router]);
+
     // Toda a lógica agora vem do nosso hook customizado.
     const {
         clients,
@@ -53,6 +63,11 @@ export default function ClientesPage() {
     // Estados para histórico de avulsos
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
     const [selectedHistoryGroupKey, setSelectedHistoryGroupKey] = useState<string | null>(null);
+
+    // Se for worker, não renderiza nada (será redirecionado)
+    if (role === 'worker') {
+        return null;
+    }
 
     // Filtrar clientes baseado na busca
     const filteredClients = useMemo(() => {

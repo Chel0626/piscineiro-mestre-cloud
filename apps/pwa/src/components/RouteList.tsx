@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Calendar } from 'lucide-react';
+import { RoleGuard } from '@/components/RoleGuard';
 
 export type RouteClientState = 'pending' | 'inProgress' | 'done';
 
@@ -66,13 +67,15 @@ const SortableClientItem: React.FC<SortableClientItemProps> = ({ client, state, 
         <div className="text-sm text-gray-600 dark:text-gray-400">{client.address} - {client.neighborhood}</div>
       </div>
       <div className="flex gap-2 items-center">
-        <button
-          className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-2 py-1 rounded"
-          onClick={onMoveRoute}
-          title="Mover Roteiro"
-        >
-          <Calendar className="h-5 w-5" />
-        </button>
+        <RoleGuard allowedRoles={['solo', 'owner']}>
+          <button
+            className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-2 py-1 rounded"
+            onClick={onMoveRoute}
+            title="Mover Roteiro"
+          >
+            <Calendar className="h-5 w-5" />
+          </button>
+        </RoleGuard>
         {currentState === 'done' && (
           <span className="text-green-600 dark:text-green-400 font-bold flex items-center gap-1">
             <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M5 13l4 4L19 7"/></svg>
