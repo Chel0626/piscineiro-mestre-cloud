@@ -11,6 +11,7 @@ interface AuthContextType {
   authLoading: boolean;
   tenant: Tenant | null;
   role: AppRole | null;
+  refreshTenant: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -19,6 +20,7 @@ const AuthContext = createContext<AuthContextType>({
   authLoading: true,
   tenant: null,
   role: null,
+  refreshTenant: async () => {},
 });
 
 export function AuthContextProvider({ children }: { children: ReactNode }) {
@@ -101,8 +103,14 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
+  const refreshTenant = async () => {
+    if (user) {
+      await fetchTenant(user.id);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, session, authLoading, tenant, role }}>
+    <AuthContext.Provider value={{ user, session, authLoading, tenant, role, refreshTenant }}>
       {children}
     </AuthContext.Provider>
   );

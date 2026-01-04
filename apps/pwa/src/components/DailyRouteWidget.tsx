@@ -707,18 +707,20 @@ export function DailyRouteWidget() {
 
         {isExpanded && (
           <CardContent>
-            {/* Botão Roteiro Temporário */}
-            <div className="mb-6">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowSearchDialog(true)}
-                className="w-full flex items-center justify-center gap-2 border-purple-300 dark:border-purple-700 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30"
-              >
-                <Plus className="h-4 w-4" />
-                Adicionar Cliente Temporário
-              </Button>
-            </div>
+            {/* Botão Roteiro Temporário - apenas para Owner e Solo */}
+            {isOwnerOrSolo && (
+              <div className="mb-6">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSearchDialog(true)}
+                  className="w-full flex items-center justify-center gap-2 border-purple-300 dark:border-purple-700 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30"
+                >
+                  <Plus className="h-4 w-4" />
+                  Adicionar Cliente Temporário
+                </Button>
+              </div>
+            )}
 
             {/* Clientes pendentes */}
             {pendingClients.length > 0 && (

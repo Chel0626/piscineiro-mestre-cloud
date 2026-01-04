@@ -31,7 +31,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     }));
   };
 
-  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[]) => {
+  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null) => {
     if (!clientId || !client) return;
     setIsSubmitting(true);
     try {
@@ -42,12 +42,35 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         return;
       }
 
+      // Upload da foto se existir
+      let photoUrl: string | null = null;
+      if (photoBlob) {
+        const fileName = `pool-photos/${(client as any).tenant_id}/${clientId}/${Date.now()}.jpg`;
+        const { error: uploadError } = await supabase.storage
+          .from('diagnostics')
+          .upload(fileName, photoBlob, {
+            cacheControl: '3600',
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+
+        if (uploadError) {
+          console.error('Erro no upload da foto:', uploadError);
+          toast.error('Erro ao salvar foto, mas a visita será registrada.');
+        } else {
+          const { data: { publicUrl } } = supabase.storage
+            .from('diagnostics')
+            .getPublicUrl(fileName);
+          photoUrl = publicUrl;
+        }
+      }
+
       // 1. Create Visit
       const { data: visit, error: visitError } = await supabase
         .from('visits')
         .insert({
           client_id: clientId,
-          tenant_id: (client as any).tenant_id, // Assuming client has tenant_id
+          tenant_id: (client as any).tenant_id,
           user_id: user.id,
           date: new Date().toISOString(),
           water_condition: data.waterCondition,
@@ -60,7 +83,8 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           checklist: data.checklist,
           products_to_request: data.productsToRequest,
           description: data.description,
-          departure_time: data.departureTime
+          departure_time: data.departureTime,
+          photo_url: photoUrl
         })
         .select()
         .single();

@@ -19,7 +19,10 @@ import {
   Calendar,
   MessageCircle,
   Edit,
-  Package
+  Package,
+  Camera,
+  Image as ImageIcon,
+  Download
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { toast } from 'sonner';
@@ -30,6 +33,7 @@ interface ReportDetails {
   worker_id: string;
   status: 'pending_review' | 'sent';
   visit_date: string;
+  photo_url?: string;
   details: {
     ph?: number;
     chlorine?: number;
@@ -38,6 +42,7 @@ interface ReportDetails {
     products_used?: string;
     image_url?: string;
     checklist?: string;
+    photo_url?: string;
   };
   clients: {
     name: string;
@@ -140,6 +145,77 @@ export default function ReportDetailPage() {
     const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
     
     window.open(whatsappUrl, '_blank');
+  };
+
+  // Enviar apenas a foto da piscina via WhatsApp
+  const handleSendPhotoOnly = () => {
+    if (!report) return;
+    
+    const photoUrl = report.photo_url || report.details?.photo_url;
+    if (!photoUrl) {
+      toast.error('Este relatório não possui foto');
+      return;
+    }
+
+    const phone = report.clients?.mobile || report.clients?.phone;
+    if (!phone) {
+      toast.error('Cliente não possui telefone cadastrado');
+      return;
+    }
+
+    // Formatar número de telefone
+    const cleanPhone = phone.replace(/\D/g, '');
+    const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+
+    // Mensagem com link da foto
+    let message = `🏊 *Foto da sua piscina!*\n\n`;
+    message += `Olá! Segue a foto da piscina após a manutenção de hoje (${new Date(report.visit_date).toLocaleDateString('pt-BR')}):\n\n`;
+    message += `📸 ${photoUrl}\n\n`;
+    message += `_Piscineiro App_`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+  };
+
+  // Baixar foto para compartilhar manualmente
+  const handleDownloadPhoto = async () => {
+    if (!report) return;
+    
+    const photoUrl = report.photo_url || report.details?.photo_url;
+    if (!photoUrl) {
+      toast.error('Este relatório não possui foto');
+      return;
+    }
+
+    try {
+      toast.info('Baixando foto...');
+      
+      // Fetch da imagem
+      const response = await fetch(photoUrl);
+      const blob = await response.blob();
+      
+      // Criar link de download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Nome do arquivo: piscina_cliente_data.jpg
+      const clientName = report.clients?.name?.replace(/\s+/g, '_') || 'cliente';
+      const date = new Date(report.visit_date).toLocaleDateString('pt-BR').replace(/\//g, '-');
+      link.download = `piscina_${clientName}_${date}.jpg`;
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success('Foto baixada! Agora você pode compartilhar pelo WhatsApp.');
+    } catch (error) {
+      console.error('Erro ao baixar foto:', error);
+      toast.error('Erro ao baixar foto');
+    }
   };
 
   useEffect(() => {
@@ -307,6 +383,48 @@ export default function ReportDetailPage() {
               <div className="bg-orange-50 p-4 rounded-lg">
                 <p className="text-sm text-orange-800 italic">"{report.details.notes}"</p>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Pool Photo */}
+        {(report.photo_url || report.details?.photo_url) && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Camera className="h-5 w-5 text-blue-600" />
+                Foto da Piscina
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="relative rounded-lg overflow-hidden">
+                <img 
+                  src={report.photo_url || report.details?.photo_url} 
+                  alt="Foto da piscina" 
+                  className="w-full h-64 object-cover rounded-lg"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                <Button 
+                  variant="outline" 
+                  className="border-green-600 text-green-600 hover:bg-green-50"
+                  onClick={handleDownloadPhoto}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Baixar Foto
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                  onClick={handleSendPhotoOnly}
+                >
+                  <ImageIcon className="mr-2 h-4 w-4" />
+                  Enviar Link
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground text-center mt-2">
+                💡 Baixe a foto e compartilhe pelo WhatsApp para enviar a imagem real
+              </p>
             </CardContent>
           </Card>
         )}

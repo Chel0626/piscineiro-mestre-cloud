@@ -17,11 +17,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
-import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2, Camera } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { STANDARD_PRODUCTS } from '@/lib/products';
+import { PhotoCapture } from './PhotoCapture';
 
 interface ProductSuggestion {
   id: string;
@@ -50,7 +51,7 @@ type VisitFormData = z.infer<typeof formSchema>;
 export type { VisitFormData };
 
 interface VisitFormProps {
-  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[]) => void;
+  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null) => void;
   isLoading: boolean;
   clientId: string;
   initialData?: Partial<VisitFormData>;
@@ -61,6 +62,10 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const { client } = useClientDetails(clientId);
   const { role } = useAuth();
   const [step, setStep] = useState(1);
+  
+  // Estado para foto da piscina
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   
   // Estado para produtos sugeridos e selecionados
   const [suggestedProducts, setSuggestedProducts] = useState<ProductSuggestion[]>([]);
@@ -304,7 +309,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         };
       });
 
-    await onSubmit(data, structuredProducts, structuredRequestedProducts);
+    await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob);
     setStep(6); // Success step
   };
 
@@ -506,6 +511,27 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardDescription>Revise e encerre o atendimento</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Captura de Foto da Piscina - Apenas para Workers */}
+              {role === 'worker' && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <h4 className="font-bold text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
+                    <Camera className="h-4 w-4" />
+                    Foto da Piscina
+                  </h4>
+                  <PhotoCapture
+                    onCapture={(blob, preview) => {
+                      setPhotoBlob(blob);
+                      setPhotoPreview(preview);
+                    }}
+                    onClear={() => {
+                      setPhotoBlob(null);
+                      setPhotoPreview(null);
+                    }}
+                    previewUrl={photoPreview}
+                  />
+                </div>
+              )}
+
               <FormField
                 control={form.control}
                 name="departureTime"
