@@ -1,5 +1,0 @@
-{
-  "buildCommand": "cd apps/owner && npm run build",
-  "outputDirectory": "apps/owner/.next",
-  "framework": "nextjs"
-}
