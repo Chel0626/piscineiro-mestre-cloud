@@ -309,6 +309,7 @@ export function DailyRouteWidget() {
           .from('client_visits')
           .select('client_id')
           .eq('tenant_id', tenant.id)
+          .eq('user_id', user.id)
           .gte('date', `${todayStr}T00:00:00`)
           .lte('date', `${todayStr}T23:59:59`);
 
@@ -395,6 +396,7 @@ export function DailyRouteWidget() {
           .from('client_visits')
           .select('client_id')
           .eq('tenant_id', tenant.id)
+          .eq('user_id', user.id)
           .gte('date', `${todayStr}T00:00:00`)
           .lte('date', `${todayStr}T23:59:59`);
 
