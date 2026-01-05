@@ -37,16 +37,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  // Check Role: Owner
+  // Check Role: Owner, Solo or Superadmin can access Owner Dashboard
   const { data: member } = await supabase
     .from('tenant_members')
     .select('role')
     .eq('user_id', user.id)
-    .eq('role', 'owner')
-    .single()
+    .in('role', ['owner', 'solo', 'superadmin'])
+    .limit(1)
+    .maybeSingle()
 
   if (!member) {
-    return NextResponse.redirect(new URL('/unauthorized', request.url))
+    // Worker trying to access Owner Dashboard - redirect to unauthorized
+    return NextResponse.redirect(new URL('/access-denied', request.url))
   }
 
   return response
@@ -54,6 +56,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|login|unauthorized|api).*)',
+    '/((?!_next/static|_next/image|favicon.ico|login|access-denied|unauthorized|api).*)',
   ],
 }

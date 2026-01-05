@@ -390,7 +390,54 @@ AND v.created_at >= NOW() - INTERVAL '30 days';
 -- =====================================================
 
 -- =====================================================
--- PARTE 10: QUERIES DE DEBUG (execute separadamente para verificar)
+-- PARTE 10: CORRIGIR FOREIGN KEYS PARA PERMITIR DELETE
+-- O erro 409 ao deletar cliente acontece porque há registros
+-- em outras tabelas (visits, product_requests, etc) referenciando
+-- =====================================================
+
+-- Modificar foreign keys para ON DELETE CASCADE ou SET NULL
+-- Isso permite deletar clientes mesmo que tenham registros relacionados
+
+-- Visitas: deletar visitas quando cliente for deletado
+ALTER TABLE public.visits 
+DROP CONSTRAINT IF EXISTS visits_client_id_fkey;
+
+ALTER TABLE public.visits 
+ADD CONSTRAINT visits_client_id_fkey 
+FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE CASCADE;
+
+-- Service Visits: deletar quando cliente for deletado
+ALTER TABLE public.service_visits 
+DROP CONSTRAINT IF EXISTS service_visits_client_id_fkey;
+
+ALTER TABLE public.service_visits 
+ADD CONSTRAINT service_visits_client_id_fkey 
+FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE CASCADE;
+
+-- Product Requests: deletar quando cliente for deletado
+ALTER TABLE public.product_requests 
+DROP CONSTRAINT IF EXISTS product_requests_client_id_fkey;
+
+ALTER TABLE public.product_requests 
+ADD CONSTRAINT product_requests_client_id_fkey 
+FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE CASCADE;
+
+-- Daily Route Orders: permitir deletar (não tem client_id direto, mas verificar)
+-- Temporary Reschedules: deletar quando cliente for deletado
+ALTER TABLE public.temporary_reschedules 
+DROP CONSTRAINT IF EXISTS temporary_reschedules_client_id_fkey;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'temporary_reschedules') THEN
+        ALTER TABLE public.temporary_reschedules 
+        ADD CONSTRAINT temporary_reschedules_client_id_fkey 
+        FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE CASCADE;
+    END IF;
+END $$;
+
+-- =====================================================
+-- PARTE 11: QUERIES DE DEBUG (execute separadamente para verificar)
 -- =====================================================
 
 -- Verificar membros do seu tenant e suas roles:
