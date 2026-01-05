@@ -280,3 +280,100 @@ CREATE POLICY "Owners can delete clients" ON public.clients
 --    - Imagens do Owner não salvando
 --    - Erros 400 nas consultas
 -- =====================================================
+
+-- =====================================================
+-- PARTE 8: TRIGGER para sincronizar visits -> service_visits
+-- Este trigger copia automaticamente cada nova visita para
+-- a tabela service_visits que o Owner usa para ver relatórios
+-- =====================================================
+
+-- Primeiro, garantir que service_visits tem a coluna photo_url
+ALTER TABLE public.service_visits ADD COLUMN IF NOT EXISTS photo_url TEXT;
+
+-- Criar/Atualizar função de sincronização
+CREATE OR REPLACE FUNCTION public.sync_visit_to_service_visits()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.service_visits (
+        tenant_id,
+        client_id,
+        worker_id,
+        visit_date,
+        status,
+        details,
+        visit_id,
+        photo_url
+    ) VALUES (
+        NEW.tenant_id,
+        NEW.client_id,
+        NEW.user_id,
+        NEW.date,
+        'pending_review',
+        jsonb_build_object(
+            'ph', NEW.ph,
+            'chlorine', NEW.chlorine,
+            'alkalinity', NEW.alkalinity,
+            'notes', NEW.description,
+            'products_used', NEW.products_used,
+            'image_url', NEW.image_url,
+            'checklist', NEW.checklist,
+            'water_condition', NEW.water_condition,
+            'departure_time', NEW.departure_time
+        ),
+        NEW.id,
+        NEW.photo_url
+    );
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Remover trigger antigo e criar novo
+DROP TRIGGER IF EXISTS trigger_sync_visit ON public.visits;
+CREATE TRIGGER trigger_sync_visit
+AFTER INSERT ON public.visits
+FOR EACH ROW
+EXECUTE FUNCTION public.sync_visit_to_service_visits();
+
+-- =====================================================
+-- PARTE 9: Sincronizar visitas existentes que não foram copiadas
+-- =====================================================
+
+-- Inserir visitas que ainda não existem em service_visits
+INSERT INTO public.service_visits (
+    tenant_id,
+    client_id,
+    worker_id,
+    visit_date,
+    status,
+    details,
+    visit_id,
+    photo_url
+)
+SELECT 
+    v.tenant_id,
+    v.client_id,
+    v.user_id,
+    v.date,
+    'pending_review',
+    jsonb_build_object(
+        'ph', v.ph,
+        'chlorine', v.chlorine,
+        'alkalinity', v.alkalinity,
+        'notes', v.description,
+        'products_used', v.products_used,
+        'image_url', v.image_url,
+        'checklist', v.checklist,
+        'water_condition', v.water_condition,
+        'departure_time', v.departure_time
+    ),
+    v.id,
+    v.photo_url
+FROM public.visits v
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.service_visits sv WHERE sv.visit_id = v.id
+)
+AND v.created_at >= NOW() - INTERVAL '30 days';
+
+-- =====================================================
+-- FIM DO SCRIPT
+-- =====================================================
