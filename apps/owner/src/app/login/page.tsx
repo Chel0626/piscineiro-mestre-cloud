@@ -26,6 +26,16 @@ export default function LoginPage() {
         password,
       });
 
+      // Verificação de permissão: Workers NÃO podem acessar o painel Owner
+      if (role === 'worker') {
+        // Worker deve usar o PWA, não o painel administrativo
+        setError('Acesso negado. Funcionários devem acessar o aplicativo operacional.');
+        // Fazer logout para limpar sessão
+        await authService.logout();
+        setIsLoading(false);
+        return;
+      }
+
       // Verificação inteligente de redirecionamento
       if (user && role === 'solo') {
         // Usuário Solo vai direto para o App Operacional (PWA)
@@ -34,7 +44,15 @@ export default function LoginPage() {
         return;
       }
 
-      // Owner continua no Dashboard
+      // Apenas Owner e Superadmin continuam no Dashboard
+      if (role !== 'owner' && role !== 'superadmin') {
+        setError('Você não tem permissão para acessar este painel.');
+        await authService.logout();
+        setIsLoading(false);
+        return;
+      }
+
+      // Owner/Superadmin continua no Dashboard
       router.push('/');
       router.refresh();
     } catch (err: any) {
