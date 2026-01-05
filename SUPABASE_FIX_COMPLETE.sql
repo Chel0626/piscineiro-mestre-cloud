@@ -1,0 +1,282 @@
+-- =====================================================
+-- CORREÇÃO COMPLETA DE PROBLEMAS DE RLS E COLUNAS
+-- Data: 2026-01-05
+-- Problemas corrigidos:
+-- 1. View client_visits não tem user_id (usar tabela visits)
+-- 2. Profiles não permite SELECT por membros do tenant
+-- 3. Product_requests não permite INSERT/SELECT corretamente
+-- 4. Service_visits não permite SELECT corretamente
+-- 5. Tenants não permite UPDATE para logo_url/cover_url
+-- =====================================================
+
+-- =====================================================
+-- PARTE 1: Corrigir políticas da tabela PROFILES
+-- =====================================================
+
+-- Permitir que membros do tenant vejam perfis uns dos outros
+DROP POLICY IF EXISTS "Users can view profiles of same tenant" ON public.profiles;
+CREATE POLICY "Users can view profiles of same tenant" ON public.profiles
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members tm1
+            JOIN public.tenant_members tm2 ON tm1.tenant_id = tm2.tenant_id
+            WHERE tm1.user_id = auth.uid()
+            AND tm2.user_id = profiles.id
+        )
+    );
+
+-- Permitir que usuário veja próprio perfil
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+CREATE POLICY "Users can view own profile" ON public.profiles
+    FOR SELECT USING (id = auth.uid());
+
+-- Permitir que usuário atualize próprio perfil
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile" ON public.profiles
+    FOR UPDATE USING (id = auth.uid());
+
+-- =====================================================
+-- PARTE 2: Corrigir políticas de PRODUCT_REQUESTS
+-- =====================================================
+
+-- Remover políticas antigas
+DROP POLICY IF EXISTS "Users can view product_requests for their tenant" ON public.product_requests;
+DROP POLICY IF EXISTS "Workers can insert product_requests" ON public.product_requests;
+DROP POLICY IF EXISTS "Owners can update product_requests" ON public.product_requests;
+
+-- Política SELECT: membros do tenant podem ver
+CREATE POLICY "Members can view product_requests" ON public.product_requests
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = product_requests.tenant_id
+            AND tenant_members.user_id = auth.uid()
+        )
+    );
+
+-- Política INSERT: membros podem criar
+CREATE POLICY "Members can insert product_requests" ON public.product_requests
+    FOR INSERT WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = product_requests.tenant_id
+            AND tenant_members.user_id = auth.uid()
+        )
+    );
+
+-- Política UPDATE: owners podem atualizar
+CREATE POLICY "Owners can update product_requests" ON public.product_requests
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = product_requests.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo')
+        )
+    );
+
+-- =====================================================
+-- PARTE 3: Corrigir políticas de SERVICE_VISITS
+-- =====================================================
+
+-- Remover políticas antigas
+DROP POLICY IF EXISTS "Owners can view all visits in their tenant" ON public.service_visits;
+DROP POLICY IF EXISTS "Owners can update visits in their tenant" ON public.service_visits;
+
+-- Política SELECT: membros do tenant podem ver
+CREATE POLICY "Members can view service_visits" ON public.service_visits
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = service_visits.tenant_id
+            AND tenant_members.user_id = auth.uid()
+        )
+    );
+
+-- Política INSERT: workers podem inserir
+CREATE POLICY "Workers can insert service_visits" ON public.service_visits
+    FOR INSERT WITH CHECK (
+        auth.uid() = worker_id
+        OR EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = service_visits.tenant_id
+            AND tenant_members.user_id = auth.uid()
+        )
+    );
+
+-- Política UPDATE: owners podem atualizar
+CREATE POLICY "Owners can update service_visits" ON public.service_visits
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = service_visits.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo')
+        )
+    );
+
+-- =====================================================
+-- PARTE 4: Corrigir políticas de TENANTS para UPDATE
+-- =====================================================
+
+-- Permitir que owners atualizem seu tenant (logo, cover, etc)
+DROP POLICY IF EXISTS "Owners can update own tenant" ON public.tenants;
+CREATE POLICY "Owners can update own tenant" ON public.tenants
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = tenants.id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo', 'superadmin')
+        )
+    );
+
+-- =====================================================
+-- PARTE 5: Corrigir políticas de VISITS
+-- =====================================================
+
+-- Remover políticas antigas
+DROP POLICY IF EXISTS "Users can view visits for their tenant" ON public.visits;
+DROP POLICY IF EXISTS "Workers can insert visits" ON public.visits;
+DROP POLICY IF EXISTS "Owners can update visits" ON public.visits;
+
+-- Política SELECT: membros do tenant podem ver
+CREATE POLICY "Members can view visits" ON public.visits
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = visits.tenant_id
+            AND tenant_members.user_id = auth.uid()
+        )
+    );
+
+-- Política INSERT: membros podem inserir
+CREATE POLICY "Members can insert visits" ON public.visits
+    FOR INSERT WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = visits.tenant_id
+            AND tenant_members.user_id = auth.uid()
+        )
+    );
+
+-- Política UPDATE: owners podem atualizar
+CREATE POLICY "Owners can update visits" ON public.visits
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = visits.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo')
+        )
+    );
+
+-- =====================================================
+-- PARTE 6: Recria VIEW client_visits com user_id
+-- =====================================================
+
+-- Dropar view existente
+DROP VIEW IF EXISTS public.client_visits;
+
+-- Recriar view com user_id
+CREATE OR REPLACE VIEW public.client_visits AS
+SELECT 
+    id,
+    client_id,
+    user_id,
+    tenant_id,
+    date,
+    description as notes,
+    ph,
+    chlorine,
+    alkalinity,
+    products_used,
+    image_url,
+    photo_url,
+    created_at
+FROM public.visits;
+
+-- =====================================================
+-- PARTE 7: Corrigir políticas de CLIENTS para workers
+-- =====================================================
+
+-- Primeiro, garantir que a coluna worker_id existe
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS worker_id UUID REFERENCES auth.users(id);
+
+-- Remover políticas antigas
+DROP POLICY IF EXISTS "Owners can manage all clients in their tenant" ON public.clients;
+DROP POLICY IF EXISTS "Workers can view assigned clients" ON public.clients;
+DROP POLICY IF EXISTS "Workers can update assigned clients" ON public.clients;
+DROP POLICY IF EXISTS "Users can view clients in their tenant" ON public.clients;
+DROP POLICY IF EXISTS "Users can insert clients" ON public.clients;
+DROP POLICY IF EXISTS "Users can update clients" ON public.clients;
+DROP POLICY IF EXISTS "Users can delete clients" ON public.clients;
+
+-- Política SELECT para owners/solos: ver todos os clientes do tenant
+CREATE POLICY "Owners can view all clients" ON public.clients
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = clients.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo', 'superadmin')
+        )
+    );
+
+-- Política SELECT para workers: ver apenas clientes atribuídos OU sem atribuição
+CREATE POLICY "Workers can view assigned clients" ON public.clients
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = clients.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role = 'worker'
+        )
+        AND (
+            worker_id = auth.uid()
+            OR worker_id IS NULL
+        )
+    );
+
+-- Política INSERT: owners podem inserir
+CREATE POLICY "Owners can insert clients" ON public.clients
+    FOR INSERT WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = clients.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo', 'superadmin')
+        )
+    );
+
+-- Política UPDATE: owners podem atualizar qualquer cliente
+CREATE POLICY "Owners can update all clients" ON public.clients
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = clients.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo', 'superadmin')
+        )
+    );
+
+-- Política DELETE: owners podem deletar
+CREATE POLICY "Owners can delete clients" ON public.clients
+    FOR DELETE USING (
+        EXISTS (
+            SELECT 1 FROM public.tenant_members 
+            WHERE tenant_members.tenant_id = clients.tenant_id
+            AND tenant_members.user_id = auth.uid()
+            AND tenant_members.role IN ('owner', 'solo', 'superadmin')
+        )
+    );
+
+-- =====================================================
+-- INSTRUÇÕES:
+-- 1. Execute este SQL no Supabase SQL Editor
+-- 2. Isso corrige:
+--    - Workers vendo clientes de outros workers
+--    - Fotos/relatórios não sendo salvos
+--    - Imagens do Owner não salvando
+--    - Erros 400 nas consultas
+-- =====================================================

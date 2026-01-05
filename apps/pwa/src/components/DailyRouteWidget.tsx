@@ -305,8 +305,9 @@ export function DailyRouteWidget() {
       const todayStr = format(new Date(), 'yyyy-MM-dd');
 
       try {
+        // Usar tabela 'visits' em vez da view 'client_visits' (que não tem user_id)
         const { data: visits, error } = await supabase
-          .from('client_visits')
+          .from('visits')
           .select('client_id')
           .eq('tenant_id', tenant.id)
           .eq('user_id', user.id)
@@ -392,8 +393,9 @@ export function DailyRouteWidget() {
       const todayStr = format(new Date(), 'yyyy-MM-dd');
 
       try {
+        // Usar tabela 'visits' em vez da view 'client_visits' (que não tem user_id)
         const { data: visits, error } = await supabase
-          .from('client_visits')
+          .from('visits')
           .select('client_id')
           .eq('tenant_id', tenant.id)
           .eq('user_id', user.id)
