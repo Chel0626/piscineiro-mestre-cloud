@@ -43,6 +43,8 @@ CREATE POLICY "Users can update own profile" ON public.profiles
 DROP POLICY IF EXISTS "Users can view product_requests for their tenant" ON public.product_requests;
 DROP POLICY IF EXISTS "Workers can insert product_requests" ON public.product_requests;
 DROP POLICY IF EXISTS "Owners can update product_requests" ON public.product_requests;
+DROP POLICY IF EXISTS "Members can view product_requests" ON public.product_requests;
+DROP POLICY IF EXISTS "Members can insert product_requests" ON public.product_requests;
 
 -- Política SELECT: membros do tenant podem ver
 CREATE POLICY "Members can view product_requests" ON public.product_requests
@@ -82,6 +84,9 @@ CREATE POLICY "Owners can update product_requests" ON public.product_requests
 -- Remover políticas antigas
 DROP POLICY IF EXISTS "Owners can view all visits in their tenant" ON public.service_visits;
 DROP POLICY IF EXISTS "Owners can update visits in their tenant" ON public.service_visits;
+DROP POLICY IF EXISTS "Members can view service_visits" ON public.service_visits;
+DROP POLICY IF EXISTS "Workers can insert service_visits" ON public.service_visits;
+DROP POLICY IF EXISTS "Owners can update service_visits" ON public.service_visits;
 
 -- Política SELECT: membros do tenant podem ver
 CREATE POLICY "Members can view service_visits" ON public.service_visits
@@ -139,6 +144,8 @@ CREATE POLICY "Owners can update own tenant" ON public.tenants
 DROP POLICY IF EXISTS "Users can view visits for their tenant" ON public.visits;
 DROP POLICY IF EXISTS "Workers can insert visits" ON public.visits;
 DROP POLICY IF EXISTS "Owners can update visits" ON public.visits;
+DROP POLICY IF EXISTS "Members can view visits" ON public.visits;
+DROP POLICY IF EXISTS "Members can insert visits" ON public.visits;
 
 -- Política SELECT: membros do tenant podem ver
 CREATE POLICY "Members can view visits" ON public.visits
@@ -212,6 +219,12 @@ DROP POLICY IF EXISTS "Users can insert clients" ON public.clients;
 DROP POLICY IF EXISTS "Users can update clients" ON public.clients;
 DROP POLICY IF EXISTS "Users can delete clients" ON public.clients;
 
+-- Remover mais policies que podem existir
+DROP POLICY IF EXISTS "Owners can view all clients" ON public.clients;
+DROP POLICY IF EXISTS "Owners can insert clients" ON public.clients;
+DROP POLICY IF EXISTS "Owners can update all clients" ON public.clients;
+DROP POLICY IF EXISTS "Owners can delete clients" ON public.clients;
+
 -- Política SELECT para owners/solos: ver todos os clientes do tenant
 CREATE POLICY "Owners can view all clients" ON public.clients
     FOR SELECT USING (
@@ -223,7 +236,8 @@ CREATE POLICY "Owners can view all clients" ON public.clients
         )
     );
 
--- Política SELECT para workers: ver apenas clientes atribuídos OU sem atribuição
+-- Política SELECT para workers: ver APENAS clientes atribuídos a eles
+-- Workers NÃO veem clientes sem worker_id (apenas owners veem)
 CREATE POLICY "Workers can view assigned clients" ON public.clients
     FOR SELECT USING (
         EXISTS (
@@ -232,10 +246,7 @@ CREATE POLICY "Workers can view assigned clients" ON public.clients
             AND tenant_members.user_id = auth.uid()
             AND tenant_members.role = 'worker'
         )
-        AND (
-            worker_id = auth.uid()
-            OR worker_id IS NULL
-        )
+        AND worker_id = auth.uid()
     );
 
 -- Política INSERT: owners podem inserir
