@@ -388,3 +388,30 @@ AND v.created_at >= NOW() - INTERVAL '30 days';
 -- =====================================================
 -- FIM DO SCRIPT
 -- =====================================================
+
+-- =====================================================
+-- PARTE 10: QUERIES DE DEBUG (execute separadamente para verificar)
+-- =====================================================
+
+-- Verificar membros do seu tenant e suas roles:
+-- SELECT tm.*, p.email, p.name 
+-- FROM tenant_members tm
+-- JOIN profiles p ON p.id = tm.user_id
+-- WHERE tm.tenant_id = 'SEU_TENANT_ID';
+
+-- Verificar clientes e seus worker_ids:
+-- SELECT id, name, worker_id 
+-- FROM clients 
+-- WHERE tenant_id = 'SEU_TENANT_ID';
+
+-- Verificar políticas ativas na tabela clients:
+-- SELECT policyname, cmd, qual 
+-- FROM pg_policies 
+-- WHERE tablename = 'clients';
+
+-- Testar se você consegue atribuir um cliente (substitua os valores):
+-- UPDATE clients SET worker_id = 'UUID_DO_WORKER' WHERE id = 'UUID_DO_CLIENTE';
+
+-- =====================================================
+-- FIM DO DEBUG
+-- =====================================================

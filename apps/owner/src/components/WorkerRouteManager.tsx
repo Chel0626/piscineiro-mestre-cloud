@@ -101,12 +101,17 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
 
     const handleAssignClient = async (clientId: string) => {
         try {
+            console.log('[WorkerRouteManager] Atribuindo cliente:', clientId, 'ao worker:', workerId);
             const { error } = await supabase
                 .from('clients')
                 .update({ worker_id: workerId })
                 .eq('id', clientId);
 
-            if (error) throw error;
+            if (error) {
+                console.error('[WorkerRouteManager] Erro na atribuição:', error);
+                throw error;
+            }
+            console.log('[WorkerRouteManager] Cliente atribuído com sucesso!');
             toast.success('Cliente adicionado ao roteiro');
             setOpenCombobox(false);
             fetchClients();
