@@ -74,7 +74,7 @@ export default function ReportsPage() {
         id: item.id,
         client_id: item.client_id,
         worker_id: item.user_id,
-        status: 'sent', // Assumimos enviado pois já está no banco de visitas
+        status: 'sent' as 'sent', // Assumimos enviado pois já está no banco de visitas
         visit_date: item.date || item.created_at,
         details: {
           ph: item.ph,
