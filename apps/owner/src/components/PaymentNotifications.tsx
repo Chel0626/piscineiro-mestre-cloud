@@ -61,10 +61,12 @@ export function PaymentNotifications() {
               {overdueClients.map(client => (
                 <li 
                   key={client.id} 
-                  className="flex flex-col gap-3 p-3 bg-white border border-red-200 rounded-lg cursor-pointer hover:bg-red-50 transition-colors"
-                  onClick={() => router.push(`/clients/${client.id}`)}
+                  className="flex flex-col gap-3 p-3 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
                 >
-                  <div className="flex items-center gap-3">
+                  <div 
+                    className="flex items-center gap-3 cursor-pointer"
+                    onClick={() => router.push(`/clients/${client.id}`)}
+                  >
                     <User className="h-5 w-5 text-red-500 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-gray-900 truncate">{client.name}</p>
@@ -82,7 +84,7 @@ export function PaymentNotifications() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-green-600 border-green-600 hover:bg-green-50 flex-1 h-8"
+                      className="text-green-600 border-green-600 hover:bg-green-50 flex-1 h-8 z-10"
                       onClick={(e) => handleMarkAsPaid(client.id, e)}
                     >
                       <CheckCircle className="h-3 w-3 mr-1" />
@@ -92,7 +94,7 @@ export function PaymentNotifications() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-blue-600 border-blue-600 hover:bg-blue-50 flex-1 h-8"
+                      className="text-blue-600 border-blue-600 hover:bg-blue-50 flex-1 h-8 z-10"
                       onClick={(e) => handleSendWhatsApp(client, e)}
                       disabled={!client.phone}
                     >
@@ -121,10 +123,12 @@ export function PaymentNotifications() {
               {dueTodayClients.map(client => (
                 <li 
                   key={client.id} 
-                  className="flex flex-col gap-3 p-3 bg-white border border-orange-200 rounded-lg cursor-pointer hover:bg-orange-50 transition-colors"
-                  onClick={() => router.push(`/clients/${client.id}`)}
+                  className="flex flex-col gap-3 p-3 bg-white border border-orange-200 rounded-lg hover:bg-orange-50 transition-colors"
                 >
-                  <div className="flex items-center gap-3">
+                  <div 
+                    className="flex items-center gap-3 cursor-pointer"
+                    onClick={() => router.push(`/clients/${client.id}`)}
+                  >
                     <User className="h-5 w-5 text-orange-500 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-gray-900 truncate">{client.name}</p>
@@ -142,7 +146,7 @@ export function PaymentNotifications() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-green-600 border-green-600 hover:bg-green-50 flex-1 h-8"
+                      className="text-green-600 border-green-600 hover:bg-green-50 flex-1 h-8 z-10"
                       onClick={(e) => handleMarkAsPaid(client.id, e)}
                     >
                       <CheckCircle className="h-3 w-3 mr-1" />

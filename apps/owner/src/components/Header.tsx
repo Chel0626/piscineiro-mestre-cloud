@@ -50,7 +50,7 @@ export function Header() {
   return (
     <header className="bg-background border-b mb-6">
       {/* Cover/Logo Area */}
-      <div className="h-32 relative group overflow-hidden">
+      <div className="h-32 relative group">
         {/* Cover Image or Gradient */}
         {coverUrl ? (
           <img 
