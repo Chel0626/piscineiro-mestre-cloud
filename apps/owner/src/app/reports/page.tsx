@@ -47,18 +47,47 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
+      // Usar client_visits view que já tem os dados unificados
       const { data, error } = await supabase
-        .from('service_visits')
+        .from('client_visits')
         .select(`
-          *,
+          id,
+          date,
+          notes,
+          ph,
+          chlorine,
+          alkalinity,
+          products_used,
+          created_at,
+          user_id,
+          client_id,
           clients (name, address, phone, mobile),
-          profiles:worker_id (name)
+          profiles:user_id (name)
         `)
         .eq('tenant_id', tenant.id)
-        .order('visit_date', { ascending: false });
+        .order('date', { ascending: false });
 
       if (error) throw error;
-      setReports(data as any || []);
+      
+      // Mapear para o formato da interface
+      const formattedReports = data?.map((item: any) => ({
+        id: item.id,
+        client_id: item.client_id,
+        worker_id: item.user_id,
+        status: 'sent', // Assumimos enviado pois já está no banco de visitas
+        visit_date: item.date || item.created_at,
+        details: {
+          ph: item.ph,
+          chlorine: item.chlorine,
+          alkalinity: item.alkalinity,
+          notes: item.notes,
+          products_used: item.products_used,
+        },
+        clients: item.clients,
+        profiles: item.profiles
+      })) || [];
+
+      setReports(formattedReports);
     } catch (error) {
       console.error('Erro ao buscar relatórios:', error);
       toast.error('Erro ao carregar relatórios');

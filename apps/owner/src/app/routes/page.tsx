@@ -169,6 +169,14 @@ export default function RoutesPage() {
         .lte('date', endOfDay.toISOString());
 
       const completedClientIds = new Set(visits?.map(v => v.client_id));
+      
+      // Criar mapa de quem completou a visita: clientId -> userId
+      const completedByMap = new Map<string, string>();
+      visits?.forEach(v => {
+        if (v.user_id) {
+          completedByMap.set(v.client_id, v.user_id);
+        }
+      });
 
       // Agrupar por worker
       const routesMap = new Map<string, WorkerRoute>();
@@ -180,7 +188,18 @@ export default function RoutesPage() {
       const unassignedWorker: Worker = { id: 'unassigned', name: 'Sem Técnico Atribuído' };
       
       todaysClients.forEach(client => {
-        const workerId = client.worker_id || 'unassigned';
+        // Lógica de Atribuição Inteligente:
+        // 1. Se a visita foi completada, atribuir ao worker que FEZ a visita (visão real)
+        // 2. Se não, atribuir ao worker agendado (visão planejada)
+        let workerId = client.worker_id || 'unassigned';
+        
+        if (completedClientIds.has(client.id) && completedByMap.has(client.id)) {
+          const completerId = completedByMap.get(client.id);
+          // Só substitui se tivermos o ID de quem completou
+          if (completerId) {
+            workerId = completerId;
+          }
+        }
         
         if (workerId === 'unassigned' && !routesMap.has('unassigned')) {
           routesMap.set('unassigned', { worker: unassignedWorker, clients: [] });
@@ -202,11 +221,23 @@ export default function RoutesPage() {
               status: completedClientIds.has(client.id) ? 'completed' : 'pending'
             });
           } else {
-            // Realmente não encontrou - vai para sem técnico
-            if (!routesMap.has('unassigned')) {
-              routesMap.set('unassigned', { worker: unassignedWorker, clients: [] });
-            }
-            routesMap.get('unassigned')!.clients.push({
+            // Realmente não encontrou (pode ser um worker deletado ou erro) - tenta buscar no mapa global ou cria temp
+            // Se o workerId veio da visita completada, mas não temos o perfil carregado ainda,
+            // (Isso aconteceria se o user não estivesse na lista inicial de profiles)
+            // O código abaixo de 'missing profiles' não pega visitas, só clients.worker_id.
+            // Mas vamos fallback para 'unassigned' ou tentar exibir o ID se necessário.
+            
+            // Tentar adicionar dinamicamente se não existir
+             if (!routesMap.has(workerId)) {
+                // Se for um workerId válido que não estava no mapa inicial
+                // Criar entrada temporária (o nome pode ficar genérico até recarregar)
+                routesMap.set(workerId, { 
+                  worker: { id: workerId, name: 'Técnico (Carregando...)' }, 
+                  clients: [] 
+                });
+             }
+             
+             routesMap.get(workerId)!.clients.push({
               client,
               status: completedClientIds.has(client.id) ? 'completed' : 'pending'
             });
