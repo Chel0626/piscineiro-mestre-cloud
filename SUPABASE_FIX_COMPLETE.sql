@@ -212,6 +212,12 @@ FROM public.visits;
 -- Primeiro, garantir que a coluna worker_id existe
 ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS worker_id UUID REFERENCES auth.users(id);
 
+-- Garantir colunas financeiras
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS last_payment_date DATE;
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'pending';
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS payment_due_date INTEGER DEFAULT 10;
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS service_value NUMERIC DEFAULT 0;
+
 -- Remover políticas antigas
 DROP POLICY IF EXISTS "Owners can manage all clients in their tenant" ON public.clients;
 DROP POLICY IF EXISTS "Workers can view assigned clients" ON public.clients;
