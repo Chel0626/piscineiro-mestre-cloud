@@ -117,7 +117,9 @@ CREATE POLICY "Owners can update product_requests" ON public.product_requests
 
 -- Create view client_visits for compatibility if Owner app uses it
 -- Now that we renamed the table (if it existed), we can create the view
-CREATE OR REPLACE VIEW public.client_visits AS
+CREATE OR REPLACE VIEW public.client_visits 
+WITH (security_invoker = true)
+AS
 SELECT 
     id,
     client_id,

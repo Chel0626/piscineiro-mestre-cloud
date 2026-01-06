@@ -186,7 +186,9 @@ CREATE POLICY "Owners can update visits" ON public.visits
 DROP VIEW IF EXISTS public.client_visits;
 
 -- Recriar view com user_id
-CREATE OR REPLACE VIEW public.client_visits AS
+CREATE OR REPLACE VIEW public.client_visits 
+WITH (security_invoker = true)
+AS
 SELECT 
     id,
     client_id,

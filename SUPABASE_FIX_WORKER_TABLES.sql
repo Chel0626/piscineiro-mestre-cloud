@@ -89,7 +89,9 @@ CREATE POLICY "Owners can update product_requests" ON public.product_requests
     );
 
 -- Fix client_visits view to include tenant_id
-CREATE OR REPLACE VIEW public.client_visits AS
+CREATE OR REPLACE VIEW public.client_visits 
+WITH (security_invoker = true)
+AS
 SELECT 
     id,
     client_id,
