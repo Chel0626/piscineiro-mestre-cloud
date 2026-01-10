@@ -198,6 +198,7 @@ export function useClients() {
 
     return {
         clients,
+        refreshClients,
         form,
         handleFormSubmit,
         handleDelete,
