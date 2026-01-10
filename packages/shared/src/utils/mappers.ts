@@ -1,6 +1,6 @@
 import { ClientFormData } from '../validators/clientSchema';
 
-export const mapClientFromDB = (data: any): ClientFormData & { id: string; active: boolean; tenant_id?: string } => ({
+export const mapClientFromDB = (data: any): ClientFormData & { id: string; active: boolean; tenant_id?: string; lastPaymentDate?: string; paymentStatus?: string } => ({
   id: data.id,
   tenant_id: data.tenant_id,
   name: data.name,
@@ -24,6 +24,8 @@ export const mapClientFromDB = (data: any): ClientFormData & { id: string; activ
   type: data.type || 'residential',
   coordinates: data.coordinates || undefined,
   active: data.active !== false, // Default to true if not specified
+  lastPaymentDate: data.last_payment_date || undefined,
+  paymentStatus: data.payment_status || undefined,
 });
 
 export const mapClientToDB = (data: ClientFormData, userId: string) => ({
