@@ -8,8 +8,9 @@ import { AlertCircle, Clock, CheckCircle, MessageCircle, DollarSign, User } from
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
+
 export function PaymentNotifications() {
-  const { clients } = useClients();
+  const { clients, refreshClients } = useClients();
   const { getPaymentStatus, markAsPaid } = usePayments();
   const router = useRouter();
 
@@ -24,6 +25,7 @@ export function PaymentNotifications() {
     e.stopPropagation();
     try {
       await markAsPaid(clientId);
+      await refreshClients?.();
       toast.success("Pagamento marcado como concluído!");
     } catch (error) {
       toast.error("Erro ao marcar pagamento.");
