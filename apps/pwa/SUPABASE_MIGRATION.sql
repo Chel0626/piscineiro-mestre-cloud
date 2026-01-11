@@ -2,7 +2,7 @@
 create extension if not exists "uuid-ossp";
 
 -- Profiles table (extends auth.users)
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid references auth.users(id) on delete cascade primary key,
   name text,
   email text,
@@ -12,7 +12,7 @@ create table public.profiles (
 );
 
 -- Clients table
-create table public.clients (
+create table if not exists public.clients (
   id uuid default uuid_generate_v4() primary key,
   user_id uuid references auth.users(id) not null,
   name text not null,
@@ -40,7 +40,7 @@ create table public.clients (
 );
 
 -- Client Visits table
-create table public.client_visits (
+create table if not exists public.client_visits (
   id uuid default uuid_generate_v4() primary key,
   client_id uuid references public.clients(id) on delete cascade not null,
   user_id uuid references auth.users(id) not null, -- Denormalized for easier RLS

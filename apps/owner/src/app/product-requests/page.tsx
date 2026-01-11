@@ -27,7 +27,7 @@ interface ProductRequest {
   client_id: string;
   client_name: string;
   client_phone: string;
-  products: string[];
+  items: string[];
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
   request_date: string;
@@ -40,7 +40,6 @@ interface ProductRequest {
     name: string;
     address: string;
     phone: string;
-    mobile: string;
   };
 }
 
@@ -59,16 +58,16 @@ export default function ProductRequestsPage() {
         .select(`
           *,
           profiles:user_id (name),
-          clients (name, address, phone, mobile)
+          clients (name, address, phone)
         `)
         .eq('tenant_id', tenant.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       setRequests(data as any || []);
-    } catch (error) {
-      console.error('Erro ao buscar solicitações:', error);
-      toast.error('Erro ao carregar solicitações');
+    } catch (error: any) {
+      console.error('Erro ao buscar solicitações:', JSON.stringify(error, null, 2));
+      toast.error(`Erro ao carregar solicitações: ${error.message || ''}`);
     } finally {
       setLoading(false);
     }
@@ -95,7 +94,7 @@ export default function ProductRequestsPage() {
   };
 
   const handleSendWhatsApp = (request: ProductRequest) => {
-    const phone = request.clients?.mobile || request.clients?.phone || request.client_phone;
+    const phone = request.clients?.phone || request.client_phone;
     if (!phone) {
       toast.error('Cliente não possui telefone cadastrado');
       return;
@@ -109,7 +108,7 @@ export default function ProductRequestsPage() {
     message += `📅 *Data da Solicitação:* ${new Date(request.created_at).toLocaleDateString('pt-BR')}\n\n`;
     message += `📦 *Lista de Produtos:*\n`;
     
-    request.products.forEach((product, index) => {
+    request.items.forEach((product, index) => {
       message += `${index + 1}. ${product}\n`;
     });
     
@@ -191,7 +190,7 @@ export default function ProductRequestsPage() {
               <span className="text-sm font-medium text-slate-700">Produtos Solicitados</span>
             </div>
             <div className="space-y-1.5">
-              {request.products.map((product, index) => (
+              {request.items.map((product, index) => (
                 <div 
                   key={index} 
                   className="flex items-center gap-2 bg-white rounded-md px-3 py-2 text-sm shadow-sm"

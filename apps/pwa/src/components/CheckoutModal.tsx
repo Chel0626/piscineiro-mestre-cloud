@@ -34,7 +34,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     setIsSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      
       if (!user) {
         toast.error("Usuário não autenticado.");
         return;
@@ -51,7 +50,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
             contentType: 'image/jpeg',
             upsert: false
           });
-
         if (uploadError) {
           console.error('Erro no upload da foto:', uploadError);
           toast.error('Erro ao salvar foto, mas a visita será registrada.');
@@ -90,29 +88,56 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       if (visitError) throw visitError;
 
       // 2. Create Product Request
+      console.log('structuredRequestedProducts:', structuredRequestedProducts);
+      let createdProductRequest = false;
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
-          const productsList = structuredRequestedProducts.map((p: any) => `${p.name} (${p.quantity})`);
-          
-          const { error: requestError } = await supabase
-            .from('product_requests')
-            .insert({
-              tenant_id: (client as any).tenant_id,
-              client_id: clientId,
-              user_id: user.id,
-              client_name: client.name,
-              client_phone: (client as any).phone || (client as any).mobile || '',
-              products: productsList,
-              status: 'pending',
-              request_date: new Date().toISOString(),
-              visit_id: visit.id
-            });
-
-          if (requestError) {
-            console.error("Error creating product request:", requestError);
-            toast.error("Erro ao criar solicitação de produtos.");
-          }
+        const productsList = structuredRequestedProducts.map((p: any) => `${p.name} (${p.quantity})`);
+        const { error: requestError } = await supabase
+          .from('product_requests')
+          .insert({
+            tenant_id: (client as any).tenant_id,
+            client_id: clientId,
+            user_id: user.id,
+            client_name: client.name,
+            products: productsList,
+            status: 'pending',
+            request_date: new Date().toISOString(),
+            visit_id: visit.id
+          });
+        if (requestError) {
+          console.error("Error creating product request:", requestError);
+          toast.error("Erro ao criar solicitação de produtos: " + requestError.message);
+        } else {
+          toast.success('Solicitação de produtos estruturados salva com sucesso!');
+          createdProductRequest = true;
+        }
       }
-      
+      // Se não houver produtos estruturados, mas houver texto livre, criar product_requests também
+      if ((!structuredRequestedProducts || structuredRequestedProducts.length === 0) && data.productsToRequest && data.productsToRequest.trim().length > 0) {
+        const { error: requestError } = await supabase
+          .from('product_requests')
+          .insert({
+            tenant_id: (client as any).tenant_id,
+            client_id: clientId,
+            user_id: user.id,
+            client_name: client.name,
+            products: [data.productsToRequest],
+            status: 'pending',
+            request_date: new Date().toISOString(),
+            visit_id: visit.id
+          });
+        if (requestError) {
+          console.error("Error creating product request (texto livre):", requestError);
+          toast.error("Erro ao criar solicitação de produtos (texto livre): " + requestError.message);
+        } else {
+          toast.success('Solicitação de produtos (texto livre) salva com sucesso!');
+          createdProductRequest = true;
+        }
+      }
+      if (!createdProductRequest) {
+        toast.info('Nenhum produto estruturado ou texto livre para solicitar.');
+      }
+
       // 3. Update Client
       const today = new Date().toISOString().split('T')[0];
       await supabase
@@ -122,14 +147,12 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           visit_status: 'completed'
         })
         .eq('id', clientId);
-      
+
       setVisitData(data);
       toast.success('Check-out realizado com sucesso!');
-      
       if (onSuccess) {
         onSuccess();
       }
-      
     } catch (error: any) {
       console.error('Erro ao salvar visita:', error);
       toast.error(error.message || 'Não foi possível realizar o check-out.');

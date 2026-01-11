@@ -47,6 +47,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 }
 
 
+// Validate ../../src/app/access-denied/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/access-denied">> = Specific
+  const handler = {} as typeof import("../../src/app/access-denied/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../src/app/clients/[id]/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/clients/[id]">> = Specific
