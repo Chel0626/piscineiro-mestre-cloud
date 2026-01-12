@@ -43,6 +43,10 @@ interface ReportDetails {
     image_url?: string;
     checklist?: string;
     photo_url?: string;
+    water_condition?: string;
+    products_to_request?: string;
+    description?: string;
+    departure_time?: string;
   };
   clients: {
     name: string;
@@ -67,17 +71,60 @@ export default function ReportDetailPage() {
   const fetchReport = async () => {
     try {
       const { data, error } = await supabase
-        .from('service_visits')
+        .from('visits')
         .select(`
-          *,
-          clients (name, address, neighborhood, phone, mobile),
-          profiles:worker_id (name)
+          id,
+          date,
+          water_condition,
+          ph,
+          chlorine,
+          alkalinity,
+          products_used,
+          checklist,
+          products_to_request,
+          description,
+          departure_time,
+          photo_url,
+          client_id,
+          client_name,
+          client_phone,
+          notes
         `)
         .eq('id', reportId)
         .single();
 
       if (error) throw error;
-      setReport(data as any);
+      setReport({
+        id: data.id,
+        client_id: data.client_id,
+        worker_id: '',
+        status: 'sent',
+        visit_date: data.date,
+        photo_url: data.photo_url,
+        details: {
+          water_condition: data.water_condition,
+          ph: data.ph,
+          chlorine: data.chlorine,
+          alkalinity: data.alkalinity,
+          products_used: data.products_used,
+          checklist: data.checklist,
+          products_to_request: data.products_to_request,
+          description: data.description,
+          departure_time: data.departure_time,
+          photo_url: data.photo_url,
+          notes: data.notes,
+        },
+        clients: {
+          name: data.client_name,
+          address: '',
+          neighborhood: '',
+          phone: data.client_phone,
+          mobile: data.client_phone,
+        },
+        profiles: {
+          name: '',
+        },
+      });
     } catch (error) {
       console.error('Erro ao buscar relatório:', error);
       toast.error('Erro ao carregar relatório');
@@ -89,12 +136,11 @@ export default function ReportDetailPage() {
   const handleApprove = async () => {
     try {
       const { error } = await supabase
-        .from('service_visits')
+        .from('visits')
         .update({ status: 'sent', updated_at: new Date().toISOString() })
         .eq('id', reportId);
 
       if (error) throw error;
-      
       toast.success('Relatório aprovado com sucesso!');
       fetchReport();
     } catch (error) {

@@ -24,6 +24,12 @@ interface Report {
     alkalinity?: number;
     notes?: string;
     products_used?: string;
+    water_condition?: string;
+    checklist?: string;
+    products_to_request?: string;
+    description?: string;
+    departure_time?: string;
+    photo_url?: string;
   };
   clients: {
     name: string;
@@ -47,44 +53,60 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
-      // Usar client_visits view que já tem os dados unificados
+      // Buscar dados diretamente da tabela 'visits' com todos os campos necessários
       const { data, error } = await supabase
-        .from('client_visits')
+        .from('visits')
         .select(`
           id,
           date,
-          notes,
+          water_condition,
           ph,
           chlorine,
           alkalinity,
           products_used,
-          created_at,
-          user_id,
+          checklist,
+          products_to_request,
+          description,
+          departure_time,
+          photo_url,
           client_id,
-          clients (name, address, phone, mobile),
-          profiles:user_id (name)
+          client_phone,
+          notes,
+          clients:client_id (name)
         `)
-        .eq('tenant_id', tenant.id)
         .order('date', { ascending: false });
 
       if (error) throw error;
-      
+
       // Mapear para o formato da interface
       const formattedReports = data?.map((item: any) => ({
         id: item.id,
-        client_id: item.client_id,
-        worker_id: item.user_id,
-        status: 'sent' as 'sent', // Assumimos enviado pois já está no banco de visitas
-        visit_date: item.date || item.created_at,
+        visit_date: item.date,
+        status: 'sent' as 'sent',
         details: {
+          water_condition: item.water_condition,
           ph: item.ph,
           chlorine: item.chlorine,
           alkalinity: item.alkalinity,
-          notes: item.notes,
           products_used: item.products_used,
+          checklist: item.checklist,
+          products_to_request: item.products_to_request,
+          description: item.description,
+          departure_time: item.departure_time,
+          photo_url: item.photo_url,
+          notes: item.notes,
         },
-        clients: item.clients,
-        profiles: item.profiles
+        client_id: item.client_id,
+        worker_id: '',
+        clients: {
+          name: item.clients?.name || 'Cliente',
+          address: '',
+          phone: item.client_phone,
+          mobile: item.client_phone,
+        },
+        profiles: {
+          name: '',
+        },
       })) || [];
 
       setReports(formattedReports);
@@ -100,17 +122,34 @@ export default function ReportsPage() {
     e.stopPropagation();
     try {
       const { error } = await supabase
-        .from('service_visits')
+        .from('visits')
         .update({ status: 'sent', updated_at: new Date().toISOString() })
         .eq('id', id);
 
       if (error) throw error;
-      
       toast.success('Relatório aprovado!');
       fetchReports();
     } catch (error) {
       console.error('Erro ao aprovar relatório:', error);
       toast.error('Erro ao aprovar relatório');
+    }
+  };
+
+  // Função para concluir sem WhatsApp
+  const handleComplete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const { error } = await supabase
+        .from('visits')
+        .update({ status: 'completed', updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) throw error;
+      toast.success('Relatório concluído!');
+      fetchReports();
+    } catch (error) {
+      console.error('Erro ao concluir relatório:', error);
+      toast.error('Erro ao concluir relatório');
     }
   };
 
@@ -201,7 +240,41 @@ export default function ReportsPage() {
             <span className="font-bold text-purple-700">{report.details?.alkalinity || '-'}</span>
           </div>
         </div>
-        <div className="pt-2 border-t flex justify-between items-center">
+        <div className="grid grid-cols-2 gap-2 mt-2">
+          <div>
+            <span className="text-xs text-muted-foreground block">Condição da água</span>
+            <span className="font-medium">{report.details?.water_condition || '-'}</span>
+          </div>
+          <div>
+            <span className="text-xs text-muted-foreground block">Saída</span>
+            <span className="font-medium">{report.details?.departure_time || '-'}</span>
+          </div>
+        </div>
+        {report.details?.checklist && (
+          <div className="mt-2">
+            <span className="text-xs text-muted-foreground block">🔄 Processos Realizados</span>
+            <span className="whitespace-pre-line">{report.details.checklist}</span>
+          </div>
+        )}
+        {report.details?.products_used && (
+          <div className="mt-2">
+            <span className="text-xs text-muted-foreground block">🧪 Produtos Utilizados</span>
+            <span className="whitespace-pre-line">{report.details.products_used}</span>
+          </div>
+        )}
+        {report.details?.products_to_request && (
+          <div className="mt-2">
+            <span className="text-xs text-muted-foreground block">📦 Solicitação de Produtos</span>
+            <span className="whitespace-pre-line">{report.details.products_to_request}</span>
+          </div>
+        )}
+        {report.details?.description && (
+          <div className="mt-2">
+            <span className="text-xs text-muted-foreground block">📝 Observações</span>
+            <span className="whitespace-pre-line">{report.details.description}</span>
+          </div>
+        )}
+        <div className="pt-2 border-t flex justify-between items-center mt-2">
           <div>
             <span className="text-xs text-muted-foreground">Técnico: </span>
             <span className="text-xs font-medium">{report.profiles?.name || 'Técnico'}</span>
@@ -224,13 +297,22 @@ export default function ReportsPage() {
           <Eye className="mr-1 h-3 w-3" /> Ver Detalhes
         </Button>
         {report.status === 'pending_review' ? (
-          <Button 
-            size="sm" 
-            className="flex-1 bg-blue-600 hover:bg-blue-700"
-            onClick={(e) => handleApprove(report.id, e)}
-          >
-            <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar
-          </Button>
+          <>
+            <Button 
+              size="sm" 
+              className="flex-1 bg-blue-600 hover:bg-blue-700"
+              onClick={(e) => handleApprove(report.id, e)}
+            >
+              <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar & Enviar WhatsApp
+            </Button>
+            <Button 
+              size="sm" 
+              className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
+              onClick={(e) => handleComplete(report.id, e)}
+            >
+              <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
+            </Button>
+          </>
         ) : (
           <Button 
             variant="outline" 
