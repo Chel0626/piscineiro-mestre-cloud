@@ -2,7 +2,7 @@
 
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Building2, UserCog, Briefcase, LogOut, Camera } from "lucide-react";
+import { Building2, UserCog, Briefcase, LogOut, Camera, Bell } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -107,11 +107,9 @@ export function Header() {
 
       {/* Actions Bar */}
       <div className="px-4 sm:px-6 pt-14 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-        <div className="mt-2 sm:mt-0">
+
+        <div className="mt-2 sm:mt-0 flex items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold">{tenant?.name || 'Minha Empresa'}</h1>
-            <p className="text-sm text-muted-foreground">
-                {mode === 'owner' ? 'Painel Administrativo' : 'Visão Operacional'}
-            </p>
         </div>
 
         <div className="flex gap-2 w-full sm:w-auto">

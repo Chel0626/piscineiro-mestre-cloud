@@ -89,7 +89,7 @@ export default function RoutesPage() {
       // Para pegar o nome mesmo de workers que não estejam na lista
       const { data: profiles } = await supabase
         .from('profiles')
-        .select('id, name, avatar_url')
+        .select('id, name')
         .in('id', allMemberIds.length > 0 ? allMemberIds : ['00000000-0000-0000-0000-000000000000']);
 
       console.log('[Routes] Profiles:', profiles);
@@ -101,8 +101,7 @@ export default function RoutesPage() {
         if (workerIds.includes(p.id)) {
           workersMap.set(p.id, {
             id: p.id,
-            name: p.name || 'Sem Nome',
-            avatarUrl: p.avatar_url
+            name: p.name || 'Sem Nome'
           });
         }
       });
@@ -146,7 +145,7 @@ export default function RoutesPage() {
       if (missingWorkerIds.length > 0) {
         const { data: missingProfiles } = await supabase
           .from('profiles')
-          .select('id, name, avatar_url')
+          .select('id, name')
           .in('id', missingWorkerIds);
 
         console.log('[Routes] Missing profiles found:', missingProfiles);
@@ -154,8 +153,7 @@ export default function RoutesPage() {
         missingProfiles?.forEach(p => {
           workersMap.set(p.id, {
             id: p.id,
-            name: p.name || 'Técnico',
-            avatarUrl: p.avatar_url
+            name: p.name || 'Técnico'
           });
         });
       }

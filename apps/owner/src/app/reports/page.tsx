@@ -16,7 +16,7 @@ interface Report {
   id: string;
   client_id: string;
   worker_id: string;
-  status: 'pending_review' | 'sent';
+  status: 'pendente' | 'enviado';
   visit_date: string;
   details: {
     ph?: number;
@@ -43,6 +43,44 @@ interface Report {
 }
 
 export default function ReportsPage() {
+        // Aprovar todos os relatórios pendentes de uma vez
+        const handleApproveAll = async () => {
+          const pendingIds = reports.filter(r => r.status === 'pendente').map(r => r.id);
+          if (pendingIds.length === 0) return;
+          try {
+            const { error } = await supabase
+              .from('visits')
+              .update({ status: 'enviado' })
+              .in('id', pendingIds);
+            if (error) throw error;
+            toast.success('Todos os relatórios pendentes foram aprovados!');
+            fetchReports();
+          } catch (error) {
+            toast.error('Erro ao aprovar todos os relatórios pendentes');
+          }
+        };
+      // Finalizar todos os relatórios enviados de uma vez
+      const handleCompleteAll = async () => {
+        const sentIds = reports.filter(r => r.status === 'enviado').map(r => r.id);
+        if (sentIds.length === 0) return;
+        try {
+          const { error } = await supabase
+            .from('visits')
+            .update({ status: 'finalizado' })
+            .in('id', sentIds);
+          if (error) throw error;
+          toast.success('Todos os relatórios enviados foram finalizados!');
+          fetchReports();
+        } catch (error) {
+          toast.error('Erro ao finalizar todos os relatórios enviados');
+        }
+      };
+    // Logar o usuário autenticado para depuração de permissões
+    useEffect(() => {
+      supabase.auth.getUser().then((res) => {
+        console.log('Usuário autenticado Supabase:', res?.data?.user?.id || res);
+      });
+    }, []);
   const router = useRouter();
   const { tenant } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
@@ -53,12 +91,13 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
-      // Buscar dados diretamente da tabela 'visits' com todos os campos necessários
+      // Buscar dados da tabela 'visits' e fazer join com 'clients' para pegar o nome do cliente
       const { data, error } = await supabase
         .from('visits')
         .select(`
           id,
           date,
+          status,
           water_condition,
           ph,
           chlorine,
@@ -70,19 +109,22 @@ export default function ReportsPage() {
           departure_time,
           photo_url,
           client_id,
-          client_phone,
           notes,
-          clients:client_id (name)
+          clients(name, address, phone)
         `)
         .order('date', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        // Log detalhado do erro Supabase
+        console.error('Erro ao buscar relatórios (Supabase):', error, { data });
+        throw error;
+      }
 
       // Mapear para o formato da interface
       const formattedReports = data?.map((item: any) => ({
         id: item.id,
         visit_date: item.date,
-        status: 'sent' as 'sent',
+        status: item.status === 'pendente' ? 'pendente' : item.status === 'enviado' ? 'enviado' : item.status,
         details: {
           water_condition: item.water_condition,
           ph: item.ph,
@@ -100,9 +142,9 @@ export default function ReportsPage() {
         worker_id: '',
         clients: {
           name: item.clients?.name || 'Cliente',
-          address: '',
-          phone: item.client_phone,
-          mobile: item.client_phone,
+          address: item.clients?.address || '',
+          phone: item.clients?.phone || '',
+          mobile: item.clients?.phone || '',
         },
         profiles: {
           name: '',
@@ -111,7 +153,12 @@ export default function ReportsPage() {
 
       setReports(formattedReports);
     } catch (error) {
-      console.error('Erro ao buscar relatórios:', error);
+      // Mostra o erro real no console
+      if (error instanceof Error) {
+        console.error('Erro ao buscar relatórios:', error.message, error);
+      } else {
+        console.error('Erro ao buscar relatórios:', error);
+      }
       toast.error('Erro ao carregar relatórios');
     } finally {
       setLoading(false);
@@ -121,16 +168,57 @@ export default function ReportsPage() {
   const handleApprove = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const { error } = await supabase
+      const { data, error, status, statusText } = await supabase
         .from('visits')
-        .update({ status: 'sent', updated_at: new Date().toISOString() })
-        .eq('id', id);
+        .update({ status: 'enviado' })
+        .eq('id', id)
+        .select();
 
-      if (error) throw error;
-      toast.success('Relatório aprovado!');
+      if (error) {
+        console.error('Erro ao aprovar relatório (Supabase):', error, { data, status, statusText });
+        throw error;
+      }
+      if (!data || data.length === 0) {
+        console.error('Nenhum relatório atualizado. Verifique se o id existe.', { id });
+        toast.error('Nenhum relatório atualizado. Verifique se o id existe.');
+        return;
+      }
+
+      // Buscar o relatório completo com join em clients
+      const { data: fullData, error: fetchError } = await supabase
+        .from('visits')
+        .select(`id, date, ph, chlorine, alkalinity, notes, clients(name, phone)`) // adicione outros campos se quiser
+        .eq('id', id)
+        .single();
+
+      if (fetchError || !fullData) {
+        toast.error('Relatório aprovado, mas não foi possível buscar dados do cliente para WhatsApp.');
+        fetchReports();
+        return;
+      }
+
+      const phone = fullData.clients?.phone;
+      if (phone) {
+        const cleanPhone = phone.replace(/\D/g, '');
+        const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+        let message = `🏊 *Relatório de Manutenção*\n\n`;
+        message += `👤 *Cliente:* ${fullData.clients?.name || 'Cliente'}\n`;
+        message += `📅 *Data:* ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n\n`;
+        message += `📊 *Análise:*\n`;
+        if (fullData.ph) message += `• pH: ${fullData.ph}\n`;
+        if (fullData.chlorine) message += `• Cloro: ${fullData.chlorine}\n`;
+        if (fullData.alkalinity) message += `• Alcalinidade: ${fullData.alkalinity}\n`;
+        if (fullData.notes) message += `\n📝 *Obs:* ${fullData.notes}\n`;
+        message += `\n_Piscineiro App_`;
+        const encodedMessage = encodeURIComponent(message);
+        window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
+      } else {
+        toast.error('Relatório aprovado, mas cliente não possui telefone cadastrado.');
+      }
+      toast.success('Relatório aprovado e WhatsApp aberto!');
       fetchReports();
     } catch (error) {
-      console.error('Erro ao aprovar relatório:', error);
+      console.error('Erro ao aprovar relatório (catch):', error);
       toast.error('Erro ao aprovar relatório');
     }
   };
@@ -141,24 +229,38 @@ export default function ReportsPage() {
     try {
       const { error } = await supabase
         .from('visits')
-        .update({ status: 'completed', updated_at: new Date().toISOString() })
-        .eq('id', id);
+        .update({ status: 'finalizado' })
+        .eq('id', id)
+        .select();
 
       if (error) throw error;
-      toast.success('Relatório concluído!');
+      toast.success('Relatório finalizado!');
       fetchReports();
     } catch (error) {
-      console.error('Erro ao concluir relatório:', error);
-      toast.error('Erro ao concluir relatório');
+      console.error('Erro ao finalizar relatório:', error);
+      toast.error('Erro ao finalizar relatório');
     }
   };
 
-  const handleSendWhatsApp = (report: Report, e: React.MouseEvent) => {
+  const handleSendWhatsApp = async (report: Report, e: React.MouseEvent) => {
     e.stopPropagation();
-    
     const phone = report.clients?.mobile || report.clients?.phone;
     if (!phone) {
       toast.error('Cliente não possui telefone cadastrado');
+      return;
+    }
+
+    // Atualiza status para 'enviado' antes de abrir o WhatsApp
+    try {
+      const { error } = await supabase
+        .from('visits')
+        .update({ status: 'enviado' })
+        .eq('id', report.id)
+        .select();
+      if (error) throw error;
+      fetchReports();
+    } catch (err) {
+      toast.error('Erro ao atualizar status para enviado');
       return;
     }
 
@@ -172,11 +274,9 @@ export default function ReportsPage() {
     if (report.details?.ph) message += `• pH: ${report.details.ph}\n`;
     if (report.details?.chlorine) message += `• Cloro: ${report.details.chlorine}\n`;
     if (report.details?.alkalinity) message += `• Alcalinidade: ${report.details.alkalinity}\n`;
-    
     if (report.details?.notes) {
       message += `\n📝 *Obs:* ${report.details.notes}\n`;
     }
-    
     message += `\n_Piscineiro App_`;
 
     const encodedMessage = encodeURIComponent(message);
@@ -191,13 +291,13 @@ export default function ReportsPage() {
     fetchReports();
   }, [tenant]);
 
-  const pendingReports = reports.filter(r => r.status === 'pending_review');
-  const sentReports = reports.filter(r => r.status === 'sent');
+  const pendingReports = reports.filter(r => r.status === 'pendente');
+  const sentReports = reports.filter(r => r.status === 'enviado');
 
   const ReportCard = ({ report }: { report: Report }) => (
     <Card 
       className={`border-l-4 cursor-pointer hover:shadow-md transition-shadow ${
-        report.status === 'pending_review' ? 'border-l-yellow-500' : 'border-l-green-500'
+        report.status === 'pendente' ? 'border-l-yellow-500' : 'border-l-green-500'
       }`}
       onClick={() => openReportDetail(report.id)}
     >
@@ -210,14 +310,14 @@ export default function ReportsPage() {
             </CardDescription>
           </div>
           <Badge 
-            variant={report.status === 'pending_review' ? "secondary" : "default"} 
+            variant={report.status === 'pendente' ? "secondary" : "default"} 
             className={
-              report.status === 'pending_review' 
+              report.status === 'pendente' 
                 ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" 
                 : "bg-green-100 text-green-800 hover:bg-green-100"
             }
           >
-            {report.status === 'pending_review' ? (
+            {report.status === 'pendente' ? (
               <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> Pendente</span>
             ) : (
               <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Enviado</span>
@@ -296,33 +396,23 @@ export default function ReportsPage() {
         >
           <Eye className="mr-1 h-3 w-3" /> Ver Detalhes
         </Button>
-        {report.status === 'pending_review' ? (
-          <>
-            <Button 
-              size="sm" 
-              className="flex-1 bg-blue-600 hover:bg-blue-700"
-              onClick={(e) => handleApprove(report.id, e)}
-            >
-              <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar & Enviar WhatsApp
-            </Button>
-            <Button 
-              size="sm" 
-              className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
-              onClick={(e) => handleComplete(report.id, e)}
-            >
-              <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
-            </Button>
-          </>
-        ) : (
+        {report.status === 'pendente' ? (
           <Button 
-            variant="outline" 
             size="sm" 
-            className="flex-1 border-green-600 text-green-600 hover:bg-green-50"
-            onClick={(e) => handleSendWhatsApp(report, e)}
+            className="flex-1 bg-blue-600 hover:bg-blue-700"
+            onClick={(e) => handleApprove(report.id, e)}
           >
-            <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
+            <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar & Enviar WhatsApp
           </Button>
-        )}
+        ) : report.status === 'enviado' ? (
+          <Button 
+            size="sm" 
+            className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
+            onClick={(e) => handleComplete(report.id, e)}
+          >
+            <CheckCircle2 className="mr-1 h-3 w-3" /> Finalizar
+          </Button>
+        ) : null}
       </CardFooter>
     </Card>
   );
@@ -356,36 +446,54 @@ export default function ReportsPage() {
           </TabsList>
 
           <TabsContent value="pending">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {loading ? (
-                <p className="col-span-full text-center py-8">Carregando relatórios...</p>
-              ) : pendingReports.length === 0 ? (
-                <Card className="col-span-full p-8 text-center text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-green-500" />
-                  <p>Nenhum relatório pendente de aprovação!</p>
-                </Card>
-              ) : (
-                pendingReports.map((report) => (
-                  <ReportCard key={report.id} report={report} />
-                ))
+            <div className="flex flex-col gap-4">
+              {pendingReports.length > 0 && (
+                <div className="flex justify-end mb-2">
+                  <Button size="sm" className="bg-blue-700 hover:bg-blue-800 text-white" onClick={handleApproveAll}>
+                    <CheckCircle2 className="mr-1 h-4 w-4" /> Aprovar Todos
+                  </Button>
+                </div>
               )}
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {loading ? (
+                  <p className="col-span-full text-center py-8">Carregando relatórios...</p>
+                ) : pendingReports.length === 0 ? (
+                  <Card className="col-span-full p-8 text-center text-muted-foreground">
+                    <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-green-500" />
+                    <p>Nenhum relatório pendente de aprovação!</p>
+                  </Card>
+                ) : (
+                  pendingReports.map((report) => (
+                    <ReportCard key={report.id} report={report} />
+                  ))
+                )}
+              </div>
             </div>
           </TabsContent>
 
           <TabsContent value="sent">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {loading ? (
-                <p className="col-span-full text-center py-8">Carregando relatórios...</p>
-              ) : sentReports.length === 0 ? (
-                <Card className="col-span-full p-8 text-center text-muted-foreground">
-                  <Clock className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
-                  <p>Nenhum relatório enviado ainda.</p>
-                </Card>
-              ) : (
-                sentReports.map((report) => (
-                  <ReportCard key={report.id} report={report} />
-                ))
+            <div className="flex flex-col gap-4">
+              {sentReports.length > 0 && (
+                <div className="flex justify-end mb-2">
+                  <Button size="sm" className="bg-gray-700 hover:bg-gray-800 text-white" onClick={handleCompleteAll}>
+                    <CheckCircle2 className="mr-1 h-4 w-4" /> Finalizar Todos
+                  </Button>
+                </div>
               )}
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {loading ? (
+                  <p className="col-span-full text-center py-8">Carregando relatórios...</p>
+                ) : sentReports.length === 0 ? (
+                  <Card className="col-span-full p-8 text-center text-muted-foreground">
+                    <Clock className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
+                    <p>Nenhum relatório enviado ainda.</p>
+                  </Card>
+                ) : (
+                  sentReports.map((report) => (
+                    <ReportCard key={report.id} report={report} />
+                  ))
+                )}
+              </div>
             </div>
           </TabsContent>
         </Tabs>

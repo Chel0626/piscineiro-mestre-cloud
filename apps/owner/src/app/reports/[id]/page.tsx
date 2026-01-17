@@ -31,7 +31,7 @@ interface ReportDetails {
   id: string;
   client_id: string;
   worker_id: string;
-  status: 'pending_review' | 'sent';
+  status: 'pendente' | 'enviado';
   visit_date: string;
   photo_url?: string;
   details: {
@@ -98,7 +98,7 @@ export default function ReportDetailPage() {
         id: data.id,
         client_id: data.client_id,
         worker_id: '',
-        status: 'sent',
+        status: data.status === 'pendente' ? 'pendente' : 'enviado',
         visit_date: data.date,
         photo_url: data.photo_url,
         details: {
@@ -137,7 +137,7 @@ export default function ReportDetailPage() {
     try {
       const { error } = await supabase
         .from('visits')
-        .update({ status: 'sent', updated_at: new Date().toISOString() })
+        .update({ status: 'enviado', updated_at: new Date().toISOString() })
         .eq('id', reportId);
 
       if (error) throw error;
@@ -313,14 +313,14 @@ export default function ReportDetailPage() {
             </p>
           </div>
           <Badge 
-            variant={report.status === 'pending_review' ? "secondary" : "default"} 
-            className={`${
-              report.status === 'pending_review' 
+            variant={report.status === 'pendente' ? "secondary" : "default"} 
+            className={`$
+              report.status === 'pendente' 
                 ? "bg-yellow-100 text-yellow-800" 
                 : "bg-green-100 text-green-800"
             } text-sm px-3 py-1`}
           >
-            {report.status === 'pending_review' ? (
+            {report.status === 'pendente' ? (
               <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> Pendente</span>
             ) : (
               <span className="flex items-center gap-1"><CheckCircle2 className="h-4 w-4" /> Enviado</span>
@@ -490,7 +490,7 @@ export default function ReportDetailPage() {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
-          {report.status === 'pending_review' && (
+          {report.status === 'pendente' && (
             <Button 
               className="flex-1 bg-blue-600 hover:bg-blue-700" 
               onClick={handleApprove}

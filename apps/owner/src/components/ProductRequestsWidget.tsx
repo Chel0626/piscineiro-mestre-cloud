@@ -1,5 +1,3 @@
-'use client';
-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useProductRequests } from "@/hooks/useProductRequests";
 import { useVisitProductRequests } from "@/hooks/useVisitProductRequests";
@@ -12,9 +10,7 @@ export function ProductRequestsWidget() {
   const { requests: visitRequests, isLoading: isLoadingVisits } = useVisitProductRequests();
   const [error, setError] = useState<string | null>(null);
 
-  // Verificação de erro ao buscar solicitações estruturadas
   useEffect(() => {
-    // Se não está carregando e não há requests, pode ser erro de permissão ou consulta
     if (!isLoading && requests.length === 0) {
       setError('Nenhuma solicitação estruturada encontrada. Isso pode indicar um problema de permissão (RLS) ou que não há dados na tabela product_requests para este tenant.');
     } else {
@@ -23,7 +19,6 @@ export function ProductRequestsWidget() {
   }, [isLoading, requests]);
 
   const pendingRequests = requests.filter(r => r.status === 'pending');
-  // Filtra apenas solicitações de visitas que tenham texto no campo productsToRequest
   const visitProductRequests = visitRequests.filter(r => r.productsToRequest && r.productsToRequest.trim().length > 0);
 
   if (pendingRequests.length === 0 && visitProductRequests.length === 0 && !error) {
@@ -33,7 +28,7 @@ export function ProductRequestsWidget() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium flex items-center gap-2">
+        <CardTitle className="text-sm font-medium flex items-center gap-2 m-0 p-0">
           <Package className="h-4 w-4" />
           Solicitações de Produtos ({pendingRequests.length + visitProductRequests.length})
         </CardTitle>
@@ -45,7 +40,6 @@ export function ProductRequestsWidget() {
           </div>
         )}
         <div className="space-y-4">
-          {/* Solicitações estruturadas (product_requests) */}
           {pendingRequests.map(request => (
             <div key={request.id} className="flex flex-col gap-2 border-b pb-3 last:border-0 last:pb-0">
               <div className="flex justify-between items-start">
@@ -81,7 +75,6 @@ export function ProductRequestsWidget() {
               </div>
             </div>
           ))}
-          {/* Solicitações livres (visits.products_to_request) */}
           {visitProductRequests.map(request => (
             <div key={request.id} className="flex flex-col gap-2 border-b pb-3 last:border-0 last:pb-0">
               <div className="flex justify-between items-start">

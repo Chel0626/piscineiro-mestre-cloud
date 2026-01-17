@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { BarChart3, Users, DollarSign, Calendar, Loader2, ClipboardList, Package } from "lucide-react";
 import { TeamList } from "@/components/TeamList";
 import { useBilling } from "@/hooks/useBilling";
+import { useProductRequests } from "@/hooks/useProductRequests";
+import { useVisitProductRequests } from "@/hooks/useVisitProductRequests";
 import { PaymentNotifications } from "@/components/PaymentNotifications";
-import { ProductRequestsWidget } from "@/components/ProductRequestsWidget";
 import { DailyRouteWidget } from "@/components/DailyRouteWidget";
 import { Header } from "@/components/Header";
 
@@ -25,6 +26,7 @@ export default function DashboardPage() {
     recebimentosPendentes,
     recebimentosAvulsos
   } = useBilling();
+
 
   useEffect(() => {
     if (!authLoading) {
@@ -173,7 +175,6 @@ export default function DashboardPage() {
           {/* Right Column: Notifications & Requests */}
           <div className="col-span-1 lg:col-span-3 space-y-4">
             <PaymentNotifications />
-            <ProductRequestsWidget />
           </div>
         </div>
       </main>

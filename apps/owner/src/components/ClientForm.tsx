@@ -162,9 +162,9 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="weekly">Semanal (1x/semana)</SelectItem>
-                    <SelectItem value="biweekly">Quinzenal (2x/semana)</SelectItem>
-                    <SelectItem value="monthly">Mensal (4x/semana)</SelectItem>
+                    <SelectItem value="weekly">1x/semana</SelectItem>
+                    <SelectItem value="biweekly">2x/semana</SelectItem>
+                    <SelectItem value="monthly">4x/semana</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
