@@ -9,8 +9,7 @@ export const metadata: Metadata = {
   description: 'Gestão de equipe e gráficos para donos de empresas de piscina',
 };
 
-import { AuthContextProvider } from '@/context/AuthContext';
-
+import ClientProviders from '@/components/ClientProviders';
 import { ReactNode } from 'react';
 
 export default function RootLayout({
@@ -21,9 +20,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body className={inter.className}>
-        <AuthContextProvider>
+        <ClientProviders>
           {children}
-        </AuthContextProvider>
+        </ClientProviders>
       </body>
     </html>
   );
