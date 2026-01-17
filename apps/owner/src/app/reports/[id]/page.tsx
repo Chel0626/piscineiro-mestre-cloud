@@ -165,27 +165,23 @@ export default function ReportDetailPage() {
 
     // Montar mensagem
     let message = `🏊 *Relatório de Manutenção da Piscina*\n\n`;
-    message += `Olá! Segue o relatório da manutenção realizada hoje:\n\n`;
+    message += `Olá! Segue o relatório da manutenção realizada:\n\n`;
     message += `📅 *Data:* ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
+    message += `⏰ *Saída:* ${report.details?.departure_time ?? '-'}\n`;
     message += `👤 *Cliente:* ${report.clients?.name}\n\n`;
-    
+
+    message += `🌊 *Condição da Água:* ${report.details?.water_condition ?? '-'}\n`;
     message += `📊 *Análise da Água:*\n`;
-    if (report.details?.ph) message += `• pH: ${report.details.ph}\n`;
-    if (report.details?.chlorine) message += `• Cloro: ${report.details.chlorine} ppm\n`;
-    if (report.details?.alkalinity) message += `• Alcalinidade: ${report.details.alkalinity} ppm\n`;
-    
-    if (report.details?.products_used) {
-      message += `\n🧪 *Produtos Aplicados:*\n${report.details.products_used}\n`;
-    }
-    
-    if (report.details?.checklist) {
-      message += `\n✅ *Serviços Realizados:*\n${report.details.checklist}\n`;
-    }
-    
-    if (report.details?.notes) {
-      message += `\n📝 *Observações:*\n${report.details.notes}\n`;
-    }
-    
+    message += `• pH: ${report.details?.ph ?? '-'}\n`;
+    message += `• Cloro: ${report.details?.chlorine ?? '-'} ppm\n`;
+    message += `• Alcalinidade: ${report.details?.alkalinity ?? '-'} ppm\n`;
+
+    message += `\n🧪 *Produtos Aplicados:*\n${report.details?.products_used ?? '-'}\n`;
+    message += `\n✅ *Serviços Realizados:*\n${report.details?.checklist ?? '-'}\n`;
+    message += `\n📦 *Produtos a Solicitar:*\n${report.details?.products_to_request ?? '-'}\n`;
+    message += `\n📝 *Descrição/Observações:*\n${report.details?.description ?? '-'}\n`;
+    message += `\n📸 *Foto:* ${report.photo_url || report.details?.photo_url || '-'}\n`;
+
     message += `\n_Piscineiro App - Seu parceiro na manutenção de piscinas_`;
 
     const encodedMessage = encodeURIComponent(message);
