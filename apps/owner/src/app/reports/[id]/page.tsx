@@ -74,6 +74,7 @@ export default function ReportDetailPage() {
         .from('visits')
         .select(`
           id,
+          status,
           date,
           water_condition,
           ph,
