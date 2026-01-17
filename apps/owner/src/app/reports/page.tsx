@@ -197,7 +197,7 @@ export default function ReportsPage() {
         return;
       }
 
-      const phone = fullData.clients?.phone;
+      const phone = Array.isArray(fullData.clients) ? fullData.clients[0]?.phone : fullData.clients?.phone;
       if (phone) {
         const cleanPhone = phone.replace(/\D/g, '');
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
