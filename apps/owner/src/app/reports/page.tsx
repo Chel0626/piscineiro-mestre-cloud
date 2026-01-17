@@ -197,12 +197,13 @@ export default function ReportsPage() {
         return;
       }
 
-      const phone = Array.isArray(fullData.clients) ? fullData.clients[0]?.phone : fullData.clients?.phone;
+      const clients = (fullData as any).clients;
+      const phone = Array.isArray(clients) ? clients[0]?.phone : clients?.phone;
       if (phone) {
         const cleanPhone = phone.replace(/\D/g, '');
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
         let message = `🏊 *Relatório de Manutenção*\n\n`;
-        message += `👤 *Cliente:* ${fullData.clients?.name || 'Cliente'}\n`;
+        message += `👤 *Cliente:* ${clients?.name || 'Cliente'}\n`;
         message += `📅 *Data:* ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n\n`;
         message += `📊 *Análise:*\n`;
         if (fullData.ph) message += `• pH: ${fullData.ph}\n`;
