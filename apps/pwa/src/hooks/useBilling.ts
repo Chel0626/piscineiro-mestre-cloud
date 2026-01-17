@@ -73,13 +73,13 @@ export function useBilling(): BillingData {
   }
 
   const activeClients = clients.filter(c => c.active);
-  const totalMensal = activeClients.reduce((acc, c) => acc + (c.price || 0), 0);
-  const totalAnual = totalMensal * 12;
+    const totalMensal = activeClients.reduce((acc, c) => acc + (c.serviceValue || 0), 0);
+    const totalAnual = totalMensal * 12;
   
   const pendentes = activeClients.filter(c => {
       const status = getPaymentStatus(c);
       return status === 'pending' || status === 'overdue';
-  }).reduce((acc, c) => acc + (c.price || 0), 0);
+    }).reduce((acc, c) => acc + (c.serviceValue || 0), 0);
     
   const today = new Date();
   const currentDay = today.getDate();

@@ -2,6 +2,18 @@
   "name": "@piscineiro/shared",
   "version": "0.0.0",
   "main": "./index.ts",
+  "react-native": "./supabase.native.ts",
+  "exports": {
+    ".": {
+      "import": "./index.ts",
+      "require": "./index.ts"
+    },
+    "./supabase": {
+      "import": "./supabase.web.ts",
+      "require": "./supabase.web.ts",
+      "react-native": "./supabase.native.ts"
+    }
+  },
   "types": "./index.ts",
   "scripts": {},
   "dependencies": {

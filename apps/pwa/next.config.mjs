@@ -32,6 +32,14 @@ const nextConfig = {
   }
 };
 
+// Evita que o browser tente buscar sourcemaps das fontes originais em dev
+nextConfig.webpack = (config, { dev, isServer }) => {
+  if (dev && !isServer) {
+    config.devtool = false;
+  }
+  return config;
+};
+
 export default withSentryConfig(nextConfig, {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options

@@ -241,8 +241,9 @@ export function DailyRouteWidget() {
   const { clients, authLoading } = useClients();
   const { user, tenant, role } = useAuth();
   const { getClientsForDay, isClientMovedAway } = useAppTemporaryReschedule();
-  
-  const isOwnerOrSolo = role === 'owner' || role === 'solo';
+
+  // Permitir acesso para owner, solo e worker
+  const canReschedule = role === 'owner' || role === 'solo' || role === 'worker';
   
   // Estados
   const [visitedToday, setVisitedToday] = useState<Set<string>>(new Set());
@@ -712,7 +713,7 @@ export function DailyRouteWidget() {
         {isExpanded && (
           <CardContent>
             {/* Botão Roteiro Temporário - apenas para Owner e Solo */}
-            {isOwnerOrSolo && (
+            {canReschedule && (
               <div className="mb-6">
                 <Button
                   variant="outline"
@@ -750,8 +751,8 @@ export function DailyRouteWidget() {
                           onCheckout={() => handleCheckout(client.id)}
                           onFinalize={() => handleFinalize(client.id)}
                           isLoading={loadingClientId === client.id}
-                          isDragEnabled={isOwnerOrSolo}
-                          canReschedule={isOwnerOrSolo}
+                          isDragEnabled={canReschedule}
+                          canReschedule={canReschedule}
                         />
                       ))}
                     </ul>

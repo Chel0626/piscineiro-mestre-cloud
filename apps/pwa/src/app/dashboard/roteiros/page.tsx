@@ -158,6 +158,8 @@ export default function RoteirosPage() {
         {daysOfWeek.map(day => {
           const dayClients = localGroupedClients[day.key] || [];
           const isExpanded = expandedDays.includes(day.key);
+          // Debug: logar agrupamento e clientes
+          // no debug logs here
           return (
             <div key={day.key} className="mb-6 border rounded-lg bg-white dark:bg-gray-900 shadow-sm">
               <button

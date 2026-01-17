@@ -44,4 +44,4 @@ async function handler(req: NextRequest) {
   }
 }
 
-export const GET = withSafety(handler, { route: 'weather', timeoutMs: 5000 });
+export const GET = withSafety(handler, { route: 'weather', timeoutMs: 9000 });
