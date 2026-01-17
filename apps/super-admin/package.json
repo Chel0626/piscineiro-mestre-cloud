@@ -4,8 +4,8 @@
   "private": true,
   "dependencies": {
     "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
     "@supabase/ssr": "latest",
     "@piscineiro/shared": "*"
   }
