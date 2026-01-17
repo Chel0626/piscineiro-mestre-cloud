@@ -138,7 +138,7 @@ export function useRoutines(tenantId?: string, workerId?: string, day?: string) 
             'Sábado': [],
             'Domingo': [],
           };
-          clientsData.forEach(client => {
+          clientsData.forEach((client: Client) => {
             if (!Array.isArray(client.visitDays)) {
               console.warn('Cliente sem visitDays array:', client);
               return;
