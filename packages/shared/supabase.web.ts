@@ -20,7 +20,7 @@ try {
   // onAuthStateChange retorna um objeto com subscription em v2
   // Eventos importantes: 'SIGNED_OUT', 'TOKEN_REFRESHED', 'TOKEN_REFRESH_FAILED'
   supabase.auth.onAuthStateChange((event, _session) => {
-    if (event === 'TOKEN_REFRESH_FAILED') {
+    if (String(event) === 'TOKEN_REFRESH_FAILED') {
       // Força sign out para limpar tokens inválidos
       console.warn('Supabase: token refresh falhou — realizando signOut automatizado.');
       supabase.auth.signOut().catch(() => {});
