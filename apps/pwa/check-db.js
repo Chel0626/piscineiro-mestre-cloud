@@ -12,9 +12,9 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function check() {
-  console.log('Checking piscineiro_profiles table...');
+  console.log('Checking profiles table...');
   const { data, error } = await supabase
-    .from('piscineiro_profiles')
+    .from('profiles')
     .select('count', { count: 'exact', head: true });
 
   if (error) {
@@ -25,10 +25,10 @@ async function check() {
 
   console.log('Trying to insert with invalid user id...');
   const { error: insertError } = await supabase
-    .from('piscineiro_profiles')
+    .from('profiles')
     .upsert({
       id: '00000000-0000-0000-0000-000000000000',
-      nome: 'Test'
+      name: 'Test'
     });
   
   if (insertError) {

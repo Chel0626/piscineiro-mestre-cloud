@@ -21,7 +21,7 @@ export default function PiscineiroSetupPage() {
       
       try {
         const { data, error } = await supabase
-            .from('piscineiro_profiles')
+            .from('profiles')
             .select('id')
             .eq('id', user.id)
             .maybeSingle();
@@ -53,26 +53,10 @@ export default function PiscineiroSetupPage() {
     try {
       const dbProfile = {
           id: user.id,
-          nome: profile.nome,
-          sobrenome: profile.sobrenome,
+          name: `${profile.nome} ${profile.sobrenome}`.trim(),
           email: user.email,
-          telefone: profile.telefone,
-          cidade: profile.cidade,
-          estado: profile.estado,
-          cep: profile.cep,
-          endereco: profile.endereco,
-          empresa: profile.empresa,
-          experiencia: profile.experiencia,
-          especialidades: profile.especialidades,
-          certificacoes: profile.certificacoes,
-          biografia: profile.biografia,
-          site: profile.site,
-          instagram: profile.instagram,
-          whatsapp: profile.whatsapp,
-          disponivel: profile.disponivel,
-          aceita_emergencia: profile.aceitaEmergencia,
-          raio_atendimento: profile.raioAtendimento,
-          avatar_url: profile.avatarUrl,
+          account_type: 'owner',
+          company_name: profile.empresa || null,
           updated_at: new Date().toISOString()
       };
 
@@ -80,7 +64,7 @@ export default function PiscineiroSetupPage() {
       console.log('User ID:', user.id);
 
       const { error } = await supabase
-        .from('piscineiro_profiles')
+        .from('profiles')
         .upsert(dbProfile);
 
       if (error) throw error;

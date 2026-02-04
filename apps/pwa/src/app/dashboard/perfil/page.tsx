@@ -21,7 +21,7 @@ export default function PerfilPage() {
       
       try {
         const { data, error } = await supabase
-            .from('piscineiro_profiles')
+            .from('profiles')
             .select('*')
             .eq('id', user.id)
             .maybeSingle();
@@ -29,29 +29,14 @@ export default function PerfilPage() {
         if (data) {
           // Map DB columns to PiscineiroProfile
           const profile: PiscineiroProfile = {
-              nome: data.nome,
-              sobrenome: data.sobrenome,
+              nome: data.name?.split(' ')[0] || '',
+              sobrenome: data.name?.split(' ').slice(1).join(' ') || '',
               email: data.email,
-              telefone: data.telefone,
-              cidade: data.cidade,
-              estado: data.estado,
-              cep: data.cep,
-              endereco: data.endereco,
-              empresa: data.empresa,
-              experiencia: data.experiencia,
-              especialidades: data.especialidades,
-              certificacoes: data.certificacoes,
-              biografia: data.biografia,
-              site: data.site,
-              instagram: data.instagram,
-              whatsapp: data.whatsapp,
-              disponivel: data.disponivel,
-              aceitaEmergencia: data.aceita_emergencia,
-              raioAtendimento: data.raio_atendimento,
+              empresa: data.company_name,
               avatarUrl: data.avatar_url,
-              criadoEm: new Date(data.created_at),
-              atualizadoEm: new Date(data.updated_at)
-          };
+              criadoEm: new Date(data.created_at || Date.now()),
+              atualizadoEm: new Date(data.updated_at || Date.now())
+          } as PiscineiroProfile;
           setCurrentProfile(profile);
         }
       } catch (error) {
@@ -74,31 +59,15 @@ export default function PerfilPage() {
     try {
       const dbProfile = {
           id: user.id,
-          nome: profile.nome,
-          sobrenome: profile.sobrenome,
+          name: `${profile.nome} ${profile.sobrenome}`.trim(),
           email: user.email,
-          telefone: profile.telefone,
-          cidade: profile.cidade,
-          estado: profile.estado,
-          cep: profile.cep,
-          endereco: profile.endereco,
-          empresa: profile.empresa,
-          experiencia: profile.experiencia,
-          especialidades: profile.especialidades,
-          certificacoes: profile.certificacoes,
-          biografia: profile.biografia,
-          site: profile.site,
-          instagram: profile.instagram,
-          whatsapp: profile.whatsapp,
-          disponivel: profile.disponivel,
-          aceita_emergencia: profile.aceitaEmergencia,
-          raio_atendimento: profile.raioAtendimento,
-          avatar_url: profile.avatarUrl,
+          company_name: profile.empresa || null,
+          avatar_url: profile.avatarUrl || null,
           updated_at: new Date().toISOString()
       };
 
       const { error } = await supabase
-        .from('piscineiro_profiles')
+        .from('profiles')
         .upsert(dbProfile);
 
       if (error) throw error;

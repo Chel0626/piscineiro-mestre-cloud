@@ -18,7 +18,7 @@ import { PlanSelection } from '@/components/PlanSelection';
 function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, authLoading } = useAuth();
+  const { user, authLoading, role } = useAuth();
   const { hasActiveSubscription, isLoading: subscriptionLoading } = useSubscription();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
@@ -33,6 +33,13 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
       if (!user || authLoading || !isProtectedRoute || isSetupRoute) return;
       
       try {
+        // Se for worker, não precisa de setup (já criado pelo owner)
+        if (role === 'worker') {
+          setProfileChecked(true);
+          sessionStorage.setItem(`profile_checked_${user.id}`, 'true');
+          return;
+        }
+
         const cachedProfile = sessionStorage.getItem(`profile_checked_${user.id}`);
         if (cachedProfile) {
           setProfileChecked(true);
@@ -40,7 +47,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
         }
 
         const { data, error } = await supabase
-          .from('piscineiro_profiles')
+          .from('profiles')
           .select('*')
           .eq('id', user.id)
           .single();

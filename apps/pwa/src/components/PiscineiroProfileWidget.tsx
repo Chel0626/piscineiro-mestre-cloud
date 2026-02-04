@@ -32,7 +32,7 @@ export function PiscineiroProfileWidget() {
       
       try {
         const { data, error } = await supabase
-          .from('piscineiro_profiles')
+          .from('profiles')
           .select('*')
           .eq('id', user.id)
           .single();
@@ -43,25 +43,10 @@ export function PiscineiroProfileWidget() {
 
         if (data) {
           setProfile({
-            nome: data.nome,
-            sobrenome: data.sobrenome,
+            nome: data.name?.split(' ')[0] || '',
+            sobrenome: data.name?.split(' ').slice(1).join(' ') || '',
             email: data.email,
-            telefone: data.telefone,
-            cidade: data.cidade,
-            estado: data.estado,
-            cep: data.cep,
-            endereco: data.endereco,
-            empresa: data.empresa,
-            experiencia: data.experiencia,
-            especialidades: data.especialidades,
-            certificacoes: data.certificacoes,
-            biografia: data.biografia,
-            site: data.site,
-            instagram: data.instagram,
-            whatsapp: data.whatsapp,
-            disponivel: data.disponivel,
-            aceitaEmergencia: data.aceita_emergencia,
-            raioAtendimento: data.raio_atendimento,
+            empresa: data.company_name,
             avatarUrl: data.avatar_url,
             criadoEm: new Date(data.created_at),
             atualizadoEm: new Date(data.updated_at)
