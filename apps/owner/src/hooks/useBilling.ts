@@ -24,22 +24,25 @@ export function useBilling(): BillingData {
   useEffect(() => {
     if (!user || !tenant) return;
 
-    const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
-    
     const fetchAvulsos = async () => {
+        const now = new Date();
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+
         const { data, error } = await supabase
             .from('ad_hoc_clients')
-            .select('value')
+            .select('service_value')
             .eq('tenant_id', tenant.id)
-            .contains('details', { status: 'completed' })
-            .eq('month', currentMonth);
+            .eq('status', 'paid')
+            .gte('service_date', firstDay)
+            .lte('service_date', lastDay);
             
         if (error) {
             console.error('Error fetching avulsos:', error);
             return;
         }
         
-        const total = (data || []).reduce((acc, curr) => acc + (curr.value || 0), 0);
+        const total = (data || []).reduce((acc, curr) => acc + (Number(curr.service_value) || 0), 0);
         setRecebimentosAvulsos(total);
     };
 
