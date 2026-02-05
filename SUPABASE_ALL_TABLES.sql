@@ -34,7 +34,9 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     name TEXT,
     account_type TEXT,
     company_name TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    avatar_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS public.tenant_members (
@@ -78,16 +80,24 @@ ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS last_payment_date DATE;
 ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'pending';
 ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS payment_due_date INTEGER DEFAULT 10;
 
--- 2. Clientes Avulsos (Uma única vez)
+-- 2. Clientes Avulsos (Serviços Esporádicos)
 CREATE TABLE IF NOT EXISTS public.ad_hoc_clients (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     name TEXT NOT NULL,
     tenant_id UUID REFERENCES public.tenants(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES auth.users(id),
+    client_id UUID REFERENCES public.clients(id) ON DELETE SET NULL,
     phone TEXT,
     address TEXT,
+    service_type TEXT,
     service_value NUMERIC DEFAULT 0,
-    service_date DATE DEFAULT CURRENT_DATE,
-    description TEXT,
+    service_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    month TEXT, -- YYYY-MM
+    ph NUMERIC,
+    chlorine NUMERIC,
+    alkalinity NUMERIC,
+    service_description TEXT,
+    details JSONB,
     status TEXT DEFAULT 'pending', 
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -96,6 +106,7 @@ CREATE TABLE IF NOT EXISTS public.ad_hoc_clients (
 CREATE TABLE IF NOT EXISTS public.visits (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     tenant_id UUID REFERENCES public.tenants(id) ON DELETE CASCADE,
     client_id UUID REFERENCES public.clients(id) ON DELETE CASCADE,
     user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -144,6 +155,8 @@ CREATE TABLE IF NOT EXISTS public.product_requests (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     tenant_id UUID REFERENCES public.tenants(id) ON DELETE CASCADE,
     client_id UUID REFERENCES public.clients(id) ON DELETE CASCADE,
+    client_name TEXT,
+    client_phone TEXT,
     user_id UUID REFERENCES auth.users(id),
     products TEXT[],
     status TEXT DEFAULT 'pending',
@@ -178,17 +191,26 @@ SELECT
     v.id,
     v.client_id,
     c.name as client_name,
+    c.phone as client_phone,
     v.user_id as worker_id,
     v.tenant_id,
     v.date,
     v.description as notes,
+    v.water_condition,
     v.ph,
     v.chlorine,
     v.alkalinity,
+    v.chlorine_type,
+    v.days_until_next,
     v.products_used,
+    v.checklist,
+    v.products_to_request,
     v.image_url,
     v.photo_url,
     v.status,
+    v.review_notes,
+    v.reviewed_at,
+    v.reviewed_by,
     v.created_at
 FROM public.visits v
 LEFT JOIN public.clients c ON v.client_id = c.id;

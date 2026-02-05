@@ -346,8 +346,8 @@ export function DailyRouteWidget() {
         .select('*')
         .eq('tenant_id', tenant.id)
         .contains('details', { status: 'scheduled' })
-        .gte('date', `${todayStr}T00:00:00`)
-        .lte('date', `${todayStr}T23:59:59`);
+        .gte('service_date', `${todayStr}T00:00:00`)
+        .lte('service_date', `${todayStr}T23:59:59`);
 
       if (error) {
         console.error("Erro ao buscar serviços avulsos:", error);
@@ -617,12 +617,12 @@ export function DailyRouteWidget() {
         }).eq('id', clientId);
       } else {
         // Adiciona visita simples sem dados detalhados para clientes normais
-        await supabase.from('client_visits').insert({
+        await supabase.from('visits').insert({
             client_id: clientId,
             user_id: user?.id,
             tenant_id: tenant?.id,
             date: new Date().toISOString(),
-            notes: 'Finalização rápida'
+            description: 'Finalização rápida'
         });
       }
 

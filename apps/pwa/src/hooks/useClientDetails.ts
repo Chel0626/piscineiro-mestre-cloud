@@ -75,7 +75,7 @@ export function useClientDetails(clientId: string | null) {
 
     const visitsSub = supabase
         .channel(`visits_${clientId}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'client_visits', filter: `client_id=eq.${clientId}` }, (payload) => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'visits', filter: `client_id=eq.${clientId}` }, (payload) => {
             fetchVisits();
         })
         .subscribe();

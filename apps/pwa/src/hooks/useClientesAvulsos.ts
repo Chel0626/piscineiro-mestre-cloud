@@ -35,7 +35,7 @@ export function useClientesAvulsos() {
         .from('ad_hoc_clients')
         .select('*')
         .eq('tenant_id', tenant.id)
-        .order('date', { ascending: false });
+        .order('service_date', { ascending: false });
 
       if (error) {
         console.error('Erro ao buscar clientes avulsos:', error);
@@ -50,12 +50,12 @@ export function useClientesAvulsos() {
           endereco: item.address,
           telefone: item.phone,
           tipoServico: item.service_type,
-          valor: item.value,
+          valor: item.service_value,
           ph: item.ph,
           cloro: item.chlorine,
           alcalinidade: item.alkalinity,
           descricaoServico: item.service_description,
-          timestamp: item.date,
+          timestamp: item.service_date,
           mes: item.month,
           clientId: item.client_id
         }));
@@ -101,7 +101,7 @@ export function useClientesAvulsosMes(mes: string) {
         .select('*')
         .eq('tenant_id', tenant.id)
         .eq('month', mes)
-        .order('date', { ascending: false });
+        .order('service_date', { ascending: false });
 
       if (error) {
         console.error('Erro ao buscar clientes avulsos do mês:', error);
@@ -116,12 +116,12 @@ export function useClientesAvulsosMes(mes: string) {
           endereco: item.address,
           telefone: item.phone,
           tipoServico: item.service_type,
-          valor: item.value,
+          valor: item.service_value,
           ph: item.ph,
           cloro: item.chlorine,
           alcalinidade: item.alkalinity,
           descricaoServico: item.service_description,
-          timestamp: item.date,
+          timestamp: item.service_date,
           mes: item.month,
           clientId: item.client_id
         }));

@@ -23,11 +23,11 @@ Deno.serve(async (req) => {
     const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
 
     // Update reports that are pending for more than 4 hours
-    const { data, error, count } = await supabaseClient
-      .from('service_visits')
+    const { data, error } = await supabaseClient
+      .from('visits')
       .update({ 
-        status: 'sent',
-        updated_at: new Date().toISOString()
+        status: 'approved',
+        reviewed_at: new Date().toISOString()
       })
       .eq('status', 'pending_review')
       .lt('created_at', fourHoursAgo)

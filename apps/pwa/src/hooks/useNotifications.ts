@@ -49,10 +49,10 @@ export function useNotifications() {
       try {
         // Buscar produtos solicitados nas últimas visitas
         const { data: visits, error } = await supabase
-          .from('client_visits')
-          .select('products_requested')
+          .from('visits')
+          .select('products_to_request')
           .eq('client_id', client.id)
-          .not('products_requested', 'is', null)
+          .not('products_to_request', 'is', null)
           .order('date', { ascending: false })
           .limit(5);
 
@@ -65,12 +65,14 @@ export function useNotifications() {
         
         if (visits) {
           visits.forEach((visit: any) => {
-            if (visit.products_requested && Array.isArray(visit.products_requested)) {
-              visit.products_requested.forEach((product: { productName?: string }) => {
-                if (product.productName) {
-                  allProducts.add(product.productName);
-                }
-              });
+            if (visit.products_to_request) {
+               // Assuming it's a comma-separated string or already an array if it was TEXT[] but it's TEXT in SQL
+               // Handle both cases
+               if (typeof visit.products_to_request === 'string') {
+                 visit.products_to_request.split(',').forEach((p: string) => allProducts.add(p.trim()));
+               } else if (Array.isArray(visit.products_to_request)) {
+                 visit.products_to_request.forEach((p: string) => allProducts.add(p));
+               }
             }
           });
         }

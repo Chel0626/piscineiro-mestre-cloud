@@ -125,14 +125,14 @@ export default function SetupMockPage() {
         addLog(`Cliente ${clientData.name} criado (ID: ${newClient.id})`);
         
         // Adicionar algumas visitas fictícias
-        await supabase.from('client_visits').insert({
+        await supabase.from('visits').insert({
           client_id: newClient.id,
           user_id: user.id,
           date: '2024-12-01T10:00:00',
           ph: 7.2,
           chlorine: 3.0,
           alkalinity: 100,
-          notes: 'Condição da água: limpa'
+          description: 'Condição da água: limpa'
         });
       }
 

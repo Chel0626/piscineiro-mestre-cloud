@@ -1,16 +1,19 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const NEXT_PUBLIC_SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const NEXT_PUBLIC_SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
 export const createSupabaseClient = (
-  supabaseUrl: string = NEXT_PUBLIC_SUPABASE_URL!,
-  supabaseAnonKey: string = NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  supabaseUrl?: string,
+  supabaseAnonKey?: string
 ): SupabaseClient => {
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Supabase URL and Anon Key are required.');
+  const url = supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) {
+    throw new Error(
+      `Supabase URL and Anon Key are required. \n` +
+      `URL present: ${!!url}, Key present: ${!!key}`
+    );
   }
-  return createClient(supabaseUrl, supabaseAnonKey);
+  return createClient(url, key);
 };
 
 export const supabase = createSupabaseClient();
