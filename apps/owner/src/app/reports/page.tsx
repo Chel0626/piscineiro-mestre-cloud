@@ -202,7 +202,20 @@ export default function ReportsPage() {
       // Buscar o relatório completo com join em clients
       const { data: fullData, error: fetchError } = await supabase
         .from('visits')
-        .select(`id, date, ph, chlorine, alkalinity, notes, clients(name, phone)`) // adicione outros campos se quiser
+        .select(`
+          id, 
+          date, 
+          ph, 
+          chlorine, 
+          alkalinity, 
+          notes, 
+          water_condition,
+          checklist,
+          products_used,
+          products_to_request,
+          departure_time,
+          clients(name, phone)
+        `)
         .eq('id', id)
         .single();
 
@@ -217,15 +230,36 @@ export default function ReportsPage() {
       if (phone) {
         const cleanPhone = phone.replace(/\D/g, '');
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+        
+        // Montar mensagem detalhada
         let message = `🏊 *Relatório de Manutenção*\n\n`;
         message += `👤 *Cliente:* ${clients?.name || 'Cliente'}\n`;
-        message += `📅 *Data:* ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n\n`;
-        message += `📊 *Análise:*\n`;
+        message += `📅 *Data:* ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
+        if (fullData.water_condition) message += `💧 *Condição da água:* ${fullData.water_condition}\n`;
+        if (fullData.departure_time) message += `🕒 *Saída:* ${fullData.departure_time}\n`;
+        
+        message += `\n📊 *Análise:*\n`;
         if (fullData.ph) message += `• pH: ${fullData.ph}\n`;
         if (fullData.chlorine) message += `• Cloro: ${fullData.chlorine}\n`;
         if (fullData.alkalinity) message += `• Alcalinidade: ${fullData.alkalinity}\n`;
-        if (fullData.notes) message += `\n📝 *Obs:* ${fullData.notes}\n`;
-        message += `\n_Piscineiro App_`;
+        
+        if (fullData.checklist) {
+          message += `\n⚙️ *Processos Realizados:*\n• ${fullData.checklist.split(',').join('\n• ')}\n`;
+        }
+        
+        if (fullData.products_used) {
+          message += `\n🧪 *Produtos Utilizados:*\n${fullData.products_used}\n`;
+        }
+        
+        if (fullData.products_to_request) {
+          message += `\n📦 *Solicitação de Produtos:*\n${fullData.products_to_request}\n`;
+        }
+        
+        if (fullData.notes) {
+          message += `\n📝 *Obs:* ${fullData.notes}\n`;
+        }
+        
+        message += `\n_Piscineiro Mestre_`;
         const encodedMessage = encodeURIComponent(message);
         window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
       } else {
@@ -285,15 +319,32 @@ export default function ReportsPage() {
 
     let message = `🏊 *Relatório de Manutenção*\n\n`;
     message += `👤 *Cliente:* ${report.clients?.name}\n`;
-    message += `📅 *Data:* ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n\n`;
-    message += `📊 *Análise:*\n`;
+    message += `📅 *Data:* ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
+    if (report.details?.water_condition) message += `💧 *Condição da água:* ${report.details.water_condition}\n`;
+    if (report.details?.departure_time) message += `🕒 *Saída:* ${report.details.departure_time}\n`;
+
+    message += `\n📊 *Análise:*\n`;
     if (report.details?.ph) message += `• pH: ${report.details.ph}\n`;
     if (report.details?.chlorine) message += `• Cloro: ${report.details.chlorine}\n`;
     if (report.details?.alkalinity) message += `• Alcalinidade: ${report.details.alkalinity}\n`;
+    
+    if (report.details?.checklist) {
+      message += `\n⚙️ *Processos Realizados:*\n• ${report.details.checklist.split(',').join('\n• ')}\n`;
+    }
+    
+    if (report.details?.products_used) {
+      message += `\n🧪 *Produtos Utilizados:*\n${report.details.products_used}\n`;
+    }
+    
+    if (report.details?.products_to_request) {
+      message += `\n📦 *Solicitação de Produtos:*\n${report.details.products_to_request}\n`;
+    }
+
     if (report.details?.notes) {
       message += `\n📝 *Obs:* ${report.details.notes}\n`;
     }
-    message += `\n_Piscineiro App_`;
+    
+    message += `\n_Piscineiro Mestre_`;
 
     const encodedMessage = encodeURIComponent(message);
     window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');

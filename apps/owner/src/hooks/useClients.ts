@@ -195,14 +195,29 @@ export function useClients() {
                 .delete()
                 .eq('id', clientToDelete);
 
-            if (error) throw error;
+            if (error) {
+                console.error('Database error deleting client (raw):', error);
+                throw error;
+            }
 
             toast.success('Cliente excluído com sucesso!');
             refreshClients();
             closeAlert();
         } catch (error: any) {
-            console.error('Error deleting client:', error);
-            toast.error(`Erro ao excluir cliente: ${error.message}`);
+            console.error('Full catch error deleting client (raw):', error);
+            
+            // Log detalhado para o usuário ver no console
+            const errorReport = {
+                message: error?.message,
+                details: error?.details,
+                hint: error?.hint,
+                code: error?.code,
+                allKeys: Object.keys(error || {})
+            };
+            console.error('Error report:', errorReport);
+            
+            const detail = error.details || error.message || 'Erro de integridade no banco de dados (verifique dependências)';
+            toast.error(`Erro ao excluir cliente: ${detail}`);
         }
     };
 

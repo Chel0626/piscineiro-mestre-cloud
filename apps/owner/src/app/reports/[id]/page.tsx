@@ -182,7 +182,7 @@ export default function ReportDetailPage() {
     message += `\n📝 *Descrição/Observações:*\n${report.details?.description ?? '-'}\n`;
     message += `\n📸 *Foto:* ${report.photo_url || report.details?.photo_url || '-'}\n`;
 
-    message += `\n_Piscineiro App - Seu parceiro na manutenção de piscinas_`;
+    message += `\n_Piscineiro Mestre - Seu parceiro na manutenção de piscinas_`;
 
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
@@ -214,7 +214,7 @@ export default function ReportDetailPage() {
     let message = `🏊 *Foto da sua piscina!*\n\n`;
     message += `Olá! Segue a foto da piscina após a manutenção de hoje (${new Date(report.visit_date).toLocaleDateString('pt-BR')}):\n\n`;
     message += `📸 ${photoUrl}\n\n`;
-    message += `_Piscineiro App_`;
+    message += `_Piscineiro Mestre_`;
 
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;

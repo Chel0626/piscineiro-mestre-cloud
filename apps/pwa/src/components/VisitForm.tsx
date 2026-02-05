@@ -287,7 +287,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     if (data.productsToRequest) message += `\n📦 Solicitação de Produtos:\n${data.productsToRequest}\n`;
     if (data.description) message += `\n📝 Obs:\n${data.description}\n`;
     message += `\n✅ Visita concluída!\n`;
-    message += `\n🏊 _Relatório enviado automaticamente via PiscineiroMestreAPP_\n`;
+    message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
     
     const phoneNumber = client.phone.replace(/\D/g, '');
     window.open(`https://wa.me/55${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');

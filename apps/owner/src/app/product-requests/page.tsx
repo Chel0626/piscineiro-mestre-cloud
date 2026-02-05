@@ -28,6 +28,7 @@ interface ProductRequest {
   client_name: string;
   client_phone: string;
   items: string[];
+  products?: string[]; // Adicionado para compatibilidade com o banco
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
   request_date: string;
@@ -57,7 +58,7 @@ export default function ProductRequestsPage() {
         .from('product_requests')
         .select(`
           *,
-          profiles:user_id (name),
+          profiles:profiles(name),
           clients (name, address, phone)
         `)
         .eq('tenant_id', tenant.id)
@@ -113,7 +114,7 @@ export default function ProductRequestsPage() {
     });
     
     message += `\n✅ Sua solicitação foi aprovada e os produtos serão providenciados.\n`;
-    message += `\n_Piscineiro App_`;
+    message += `\n_Piscineiro Mestre_`;
 
     const encodedMessage = encodeURIComponent(message);
     window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
@@ -190,7 +191,7 @@ export default function ProductRequestsPage() {
               <span className="text-sm font-medium text-slate-700">Produtos Solicitados</span>
             </div>
             <div className="space-y-1.5">
-              {request.items.map((product, index) => (
+              {(request.items || request.products || []).map((product, index) => (
                 <div 
                   key={index} 
                   className="flex items-center gap-2 bg-white rounded-md px-3 py-2 text-sm shadow-sm"

@@ -76,5 +76,53 @@ ALTER TABLE public.visits
 ADD CONSTRAINT visits_user_id_fkey 
 FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
 
+-- 8. CORREÇÃO DE RELACIONAMENTO: product_requests
+-- Removemos a FK antiga se existir
+ALTER TABLE public.product_requests DROP CONSTRAINT IF EXISTS product_requests_user_id_fkey;
+
+-- Adicionamos a nova FK apontando para public.profiles
+ALTER TABLE public.product_requests
+ADD CONSTRAINT product_requests_user_id_fkey
+FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+-- 9. CORREÇÃO DE DELEÇÃO: Permitir excluir clientes que possuem vínculos em QUALQUER tabela
+-- Este script localiza automaticamente todas as chaves estrangeiras que apontam para 'clients'
+-- e as reconstrói com 'ON DELETE CASCADE'.
+
+DO $$ 
+DECLARE 
+    r RECORD;
+BEGIN 
+    -- Loop por todas as chaves estrangeiras que apontam para public.clients
+    FOR r IN (
+        SELECT 
+            tc.table_name, 
+            tc.constraint_name,
+            kcu.column_name
+        FROM 
+            information_schema.table_constraints AS tc 
+            JOIN information_schema.key_column_usage AS kcu
+              ON tc.constraint_name = kcu.constraint_name
+              AND tc.table_schema = kcu.table_schema
+            JOIN information_schema.constraint_column_usage AS ccu
+              ON ccu.constraint_name = tc.constraint_name
+              AND ccu.table_schema = tc.table_schema
+        WHERE tc.constraint_type = 'FOREIGN KEY' 
+          AND ccu.table_name = 'clients' 
+          AND ccu.table_schema = 'public'
+    ) 
+    LOOP
+        -- Remove a constraint antiga
+        EXECUTE 'ALTER TABLE public.' || quote_ident(r.table_name) || ' DROP CONSTRAINT IF EXISTS ' || quote_ident(r.constraint_name);
+        
+        -- Cria a nova com ON DELETE CASCADE
+        EXECUTE 'ALTER TABLE public.' || quote_ident(r.table_name) || 
+                ' ADD CONSTRAINT ' || quote_ident(r.table_name || '_' || r.column_name || '_fkey_cascade') || 
+                ' FOREIGN KEY (' || quote_ident(r.column_name) || ') REFERENCES public.clients(id) ON DELETE CASCADE';
+                
+        RAISE NOTICE 'Constraint % na tabela % atualizada para CASCADE', r.constraint_name, r.table_name;
+    END LOOP;
+END $$;
+
 -- 7. Garantir que as tabelas tenham a coluna tenant_id configurada corretamente (opcional mas recomendado)
 -- COMMENT ON TABLE public.visits IS 'Tabela de relatórios de visitas de manutenção';
