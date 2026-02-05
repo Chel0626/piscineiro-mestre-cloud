@@ -69,6 +69,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           tenant_id: (client as any).tenant_id,
           user_id: user.id,
           date: new Date().toISOString(),
+          status: 'pendente', // Define o status inicial como pendente para aparecer no Owner
           water_condition: data.waterCondition,
           ph: data.ph,
           chlorine: data.cloro,

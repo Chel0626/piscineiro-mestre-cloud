@@ -91,7 +91,7 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
-      // Buscar dados da tabela 'visits' e fazer join com 'clients' para pegar o nome do cliente
+      // Buscar dados da tabela 'visits' e fazer join com 'clients' e 'profiles'
       const { data, error } = await supabase
         .from('visits')
         .select(`
@@ -109,22 +109,26 @@ export default function ReportsPage() {
           departure_time,
           photo_url,
           client_id,
+          user_id,
           notes,
-          clients(name, address, phone)
+          clients(name, address, phone),
+          profiles:user_id(name)
         `)
+        .eq('tenant_id', tenant.id)
         .order('date', { ascending: false });
 
       if (error) {
-        // Log detalhado do erro Supabase
         console.error('Erro ao buscar relatórios (Supabase):', error, { data });
         throw error;
       }
+
+      console.log(`Relatórios buscados para o tenant ${tenant.id}:`, data?.length || 0);
 
       // Mapear para o formato da interface
       const formattedReports = data?.map((item: any) => ({
         id: item.id,
         visit_date: item.date,
-        status: item.status === 'pendente' ? 'pendente' : item.status === 'enviado' ? 'enviado' : item.status,
+        status: item.status || 'pendente', // Fallback para pendente se for null
         details: {
           water_condition: item.water_condition,
           ph: item.ph,
@@ -139,7 +143,7 @@ export default function ReportsPage() {
           notes: item.notes,
         },
         client_id: item.client_id,
-        worker_id: '',
+        worker_id: item.user_id,
         clients: {
           name: item.clients?.name || 'Cliente',
           address: item.clients?.address || '',
@@ -147,7 +151,7 @@ export default function ReportsPage() {
           mobile: item.clients?.phone || '',
         },
         profiles: {
-          name: '',
+          name: item.profiles?.name || 'Técnico',
         },
       })) || [];
 
