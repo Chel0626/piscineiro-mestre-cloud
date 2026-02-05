@@ -141,22 +141,40 @@ export function useClients() {
                 }).filter(([_, v]) => v !== undefined)
             );
 
-            console.log('Salvando cliente no banco:', cleanData);
+            console.log('Dados limpos para salvar:', cleanData);
 
             if (editingClient) {
-                const { error } = await supabase
+                const { data: result, error } = await supabase
                     .from('clients')
                     .update(cleanData)
-                    .eq('id', editingClient.id);
+                    .eq('id', editingClient.id)
+                    .select();
 
-                if (error) throw error;
+                if (error) {
+                    console.error('Erro Supabase (Update):', {
+                        message: error.message,
+                        details: error.details,
+                        hint: error.hint,
+                        code: error.code
+                    });
+                    throw error;
+                }
                 toast.success('Cliente atualizado com sucesso!');
             } else {
-                const { error } = await supabase
+                const { data: result, error } = await supabase
                     .from('clients')
-                    .insert([cleanData]);
+                    .insert([cleanData])
+                    .select();
 
-                if (error) throw error;
+                if (error) {
+                    console.error('Erro Supabase (Insert):', {
+                        message: error.message,
+                        details: error.details,
+                        hint: error.hint,
+                        code: error.code
+                    });
+                    throw error;
+                }
                 toast.success('Cliente criado com sucesso!');
             }
 
