@@ -149,14 +149,18 @@ export function useClients() {
             console.log('Dados formatados para o banco:', JSON.stringify(cleanData, null, 2));
 
             if (editingClient) {
+                // Ao atualizar, removemos o tenant_id e o id (que o map não gera mas por segurança)
+                const { tenant_id, ...updateData } = cleanData;
+                
                 const result = await supabase
                     .from('clients')
-                    .update(cleanData)
+                    .update(updateData)
                     .eq('id', editingClient.id);
 
                 if (result.error) {
                     console.error('ERRO SUPABASE UPDATE:', JSON.stringify(result.error, null, 2));
-                    throw result.error;
+                    // Adicionando detalhes do erro na mensagem para facilitar o debug
+                    throw new Error(`Supabase Update Error: ${result.error.message} - ${result.error.details || ''} - ${result.error.hint || ''}`);
                 }
                 toast.success('Cliente atualizado com sucesso!');
             } else {
@@ -166,7 +170,7 @@ export function useClients() {
 
                 if (result.error) {
                     console.error('ERRO SUPABASE INSERT:', JSON.stringify(result.error, null, 2));
-                    throw result.error;
+                    throw new Error(`Supabase Insert Error: ${result.error.message} - ${result.error.details || ''} - ${result.error.hint || ''}`);
                 }
                 toast.success('Cliente criado com sucesso!');
             }

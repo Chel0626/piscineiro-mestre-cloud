@@ -61,11 +61,11 @@ CREATE POLICY "Workers can insert service_visits" ON public.service_visits
         )
     );
 
--- 5. CORREÇÃO DE DADOS: Atualizar visitas que ficaram sem status para 'pendente'
+-- 5. CORREÇÃO DE DADOS: Atualizar visitas que ficaram sem status para 'pending_review'
 -- Isso fará com que relatórios antigos que não apareciam passem a aparecer no Owner
 UPDATE public.visits 
-SET status = 'pendente' 
-WHERE status IS NULL OR status = '';
+SET status = 'pending_review' 
+WHERE status IS NULL;
 
 -- 6. Garantir que as tabelas tenham a coluna tenant_id configurada corretamente (opcional mas recomendado)
 -- COMMENT ON TABLE public.visits IS 'Tabela de relatórios de visitas de manutenção';

@@ -50,7 +50,7 @@ export default function ReportsPage() {
           try {
             const { error } = await supabase
               .from('visits')
-              .update({ status: 'enviado' })
+              .update({ status: 'approved' })
               .in('id', pendingIds);
             if (error) throw error;
             toast.success('Todos os relatórios pendentes foram aprovados!');
@@ -66,7 +66,7 @@ export default function ReportsPage() {
         try {
           const { error } = await supabase
             .from('visits')
-            .update({ status: 'finalizado' })
+            .update({ status: 'approved' })
             .in('id', sentIds);
           if (error) throw error;
           toast.success('Todos os relatórios enviados foram finalizados!');
@@ -128,7 +128,7 @@ export default function ReportsPage() {
       const formattedReports = data?.map((item: any) => ({
         id: item.id,
         visit_date: item.date,
-        status: item.status || 'pendente', // Fallback para pendente se for null
+        status: (item.status === 'pending_review' || !item.status) ? 'pendente' : (item.status === 'approved' ? 'enviado' : item.status), 
         details: {
           water_condition: item.water_condition,
           ph: item.ph,
@@ -174,7 +174,7 @@ export default function ReportsPage() {
     try {
       const { data, error, status, statusText } = await supabase
         .from('visits')
-        .update({ status: 'enviado' })
+        .update({ status: 'approved' })
         .eq('id', id)
         .select();
 
@@ -234,7 +234,7 @@ export default function ReportsPage() {
     try {
       const { error } = await supabase
         .from('visits')
-        .update({ status: 'finalizado' })
+        .update({ status: 'approved' })
         .eq('id', id)
         .select();
 
@@ -255,11 +255,11 @@ export default function ReportsPage() {
       return;
     }
 
-    // Atualiza status para 'enviado' antes de abrir o WhatsApp
+    // Atualiza status para 'approved' antes de abrir o WhatsApp
     try {
       const { error } = await supabase
         .from('visits')
-        .update({ status: 'enviado' })
+        .update({ status: 'approved' })
         .eq('id', report.id)
         .select();
       if (error) throw error;

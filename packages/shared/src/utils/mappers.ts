@@ -40,7 +40,7 @@ export const mapClientToDB = (data: ClientFormData, userId: string) => ({
   pool_volume: data.poolVolume,
   service_value: data.serviceValue,
   visit_frequency: data.visitFrequency,
-  visit_day: data.visitDay,
+  // visit_day desativado em favor de visit_days
   visit_days: data.visitDays,
   filter_model: data.filterModel,
   filter_sand_kg: data.filterSandKg,
