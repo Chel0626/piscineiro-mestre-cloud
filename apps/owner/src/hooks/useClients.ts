@@ -131,6 +131,7 @@ export function useClients() {
             };
 
             // Remove campos vazios que podem causar erro nas colunas de data/número
+            // Clean up undefined values
             const cleanData = Object.fromEntries(
                 Object.entries(dbData).map(([key, value]) => {
                     // Strings vazias em campos de data devem ser null
@@ -141,39 +142,27 @@ export function useClients() {
                 }).filter(([_, v]) => v !== undefined)
             );
 
-            console.log('Dados limpos para salvar:', cleanData);
+            console.log('Dados formatados para o banco:', JSON.stringify(cleanData, null, 2));
 
             if (editingClient) {
-                const { data: result, error } = await supabase
+                const result = await supabase
                     .from('clients')
                     .update(cleanData)
-                    .eq('id', editingClient.id)
-                    .select();
+                    .eq('id', editingClient.id);
 
-                if (error) {
-                    console.error('Erro Supabase (Update):', {
-                        message: error.message,
-                        details: error.details,
-                        hint: error.hint,
-                        code: error.code
-                    });
-                    throw error;
+                if (result.error) {
+                    console.error('ERRO SUPABASE UPDATE:', JSON.stringify(result.error, null, 2));
+                    throw result.error;
                 }
                 toast.success('Cliente atualizado com sucesso!');
             } else {
-                const { data: result, error } = await supabase
+                const result = await supabase
                     .from('clients')
-                    .insert([cleanData])
-                    .select();
+                    .insert([cleanData]);
 
-                if (error) {
-                    console.error('Erro Supabase (Insert):', {
-                        message: error.message,
-                        details: error.details,
-                        hint: error.hint,
-                        code: error.code
-                    });
-                    throw error;
+                if (result.error) {
+                    console.error('ERRO SUPABASE INSERT:', JSON.stringify(result.error, null, 2));
+                    throw result.error;
                 }
                 toast.success('Cliente criado com sucesso!');
             }
