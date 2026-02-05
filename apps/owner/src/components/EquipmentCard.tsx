@@ -99,10 +99,10 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
           <div className="font-medium">{equipment.filter_model || '-'}</div>
           
           <div className="text-muted-foreground">Areia:</div>
-          <div className="font-medium">{equipment.filter_sand_kg ? `${equipment.filter_sand_kg}kg` : '-'}</div>
+          <div className="font-medium">{equipment.filter_sand_kg ? `${Number(equipment.filter_sand_kg)}kg` : '-'}</div>
           
           <div className="text-muted-foreground">Volume:</div>
-          <div className="font-medium">{equipment.pool_volume ? `${equipment.pool_volume.toLocaleString('pt-BR')} m³` : '-'}</div>
+          <div className="font-medium">{equipment.pool_volume ? `${Number(equipment.pool_volume).toLocaleString('pt-BR')} m³` : '-'}</div>
           
           <div className="text-muted-foreground">Próxima troca:</div>
           <div className="font-bold">{equipment.next_sand_change ? format(new Date(equipment.next_sand_change), 'dd/MM/yyyy') : '-'}</div>

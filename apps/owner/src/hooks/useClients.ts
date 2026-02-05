@@ -10,7 +10,8 @@ import {
     ClientFormData, 
     clientFormSchema, 
     useClientsData,
-    mapClientToDB 
+    mapClientToDB,
+    mapClientFromDB
 } from '@piscineiro/shared';
 
 export function useClients() {
@@ -74,25 +75,28 @@ export function useClients() {
     };
 
     const openFormToEdit = (client: any) => {
+        // Se o cliente vem do banco (snake_case), mapeamos para o formato do formulário
+        const mappedClient = client.pool_volume !== undefined ? mapClientFromDB(client) : client;
+        
         setEditingClient(client);
         // Map client data to form
         form.reset({
-            name: client.name,
-            address: client.address,
-            neighborhood: client.neighborhood,
-            phone: client.phone || '',
-            email: client.email || '',
-            poolVolume: client.poolVolume || 0,
-            serviceValue: client.serviceValue || 0,
-            visitFrequency: client.visitFrequency || 'weekly',
-            visitDays: client.visitDays || [],
-            paymentDueDate: client.paymentDueDate || 10,
-            filterModel: client.filterModel || '',
-            filterSandKg: client.filterSandKg || 0,
-            lastSandChange: client.lastSandChange || '',
-            nextSandChange: client.nextSandChange || '',
-            contractStartDate: client.contractStartDate || '',
-            type: client.type || 'monthly',
+            name: mappedClient.name,
+            address: mappedClient.address,
+            neighborhood: mappedClient.neighborhood,
+            phone: mappedClient.phone || '',
+            email: mappedClient.email || '',
+            poolVolume: mappedClient.poolVolume || 0,
+            serviceValue: mappedClient.serviceValue || 0,
+            visitFrequency: mappedClient.visitFrequency || 'weekly',
+            visitDays: mappedClient.visitDays || [],
+            paymentDueDate: mappedClient.paymentDueDate || 10,
+            filterModel: mappedClient.filterModel || '',
+            filterSandKg: mappedClient.filterSandKg || 0,
+            lastSandChange: mappedClient.lastSandChange || '',
+            nextSandChange: mappedClient.nextSandChange || '',
+            contractStartDate: mappedClient.contractStartDate || '',
+            type: mappedClient.type || 'monthly',
         });
         setIsFormOpen(true);
     };

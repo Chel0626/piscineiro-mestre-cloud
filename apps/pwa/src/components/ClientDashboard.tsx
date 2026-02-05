@@ -70,8 +70,13 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
   const [showChart, setShowChart] = useState(false);
   const [clientData, setClientData] = useState<ClientData>(client);
 
-  // Dados dinâmicos do Firestore
-  const { client: clientDetails, visits, isLoading } = useClientDetails(client.id);
+  // Sincronizar estado interno quando o prop mudar
+  React.useEffect(() => {
+    setClientData(client);
+  }, [client]);
+
+  // Dados dinâmicos do Firestore (apenas para visitas agora, já que o cliente vem via prop)
+  const { visits, isLoading } = useClientDetails(client.id);
   
   const isAdHoc = clientData.type === 'ad-hoc';
 

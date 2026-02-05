@@ -57,6 +57,7 @@ export default function ClientDetailsPage() {
                 return;
             }
 
+            console.log('Cliente carregado no Owner dashboard:', JSON.stringify(clientData, null, 2));
             setClient(clientData);
 
             // Fetch Visits

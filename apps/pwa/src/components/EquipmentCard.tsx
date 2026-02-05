@@ -117,11 +117,11 @@ export const EquipmentCard: React.FC<EquipmentCardProps> = ({ equipment, onRegis
         ✏️
       </button>
       <div className="font-semibold mb-2 text-gray-900 dark:text-white">Status do Equipamento</div>
-      <div className="text-gray-700 dark:text-gray-300">Filtro: {equipment.filter_model}</div>
-      <div className="text-gray-700 dark:text-gray-300">Areia: {equipment.sand_capacity_kg}kg</div>
-      <div className="text-gray-700 dark:text-gray-300">Volume: {equipment.pool_volume?.toLocaleString('pt-BR')} m³</div>
+      <div className="text-gray-700 dark:text-gray-300">Filtro: {equipment.filter_model || '-'}</div>
+      <div className="text-gray-700 dark:text-gray-300">Areia: {equipment.sand_capacity_kg ? `${equipment.sand_capacity_kg}kg` : '-'}</div>
+      <div className="text-gray-700 dark:text-gray-300">Volume: {equipment.pool_volume ? `${equipment.pool_volume?.toLocaleString('pt-BR')} m³` : '-'}</div>
       <div className="text-gray-700 dark:text-gray-300">
-        Próxima troca: <span className="font-bold">{equipment.next_change_forecast}</span>
+        Próxima troca: <span className="font-bold">{equipment.next_change_forecast || '-'}</span>
       </div>
       <div className="w-full h-2 rounded bg-gray-200 dark:bg-gray-700 my-2">
         <div className={`h-2 rounded ${getProgressColor(monthsLeft)}`} style={{ width: `${Math.max(0, Math.min(100, monthsLeft * 5))}%` }} />
