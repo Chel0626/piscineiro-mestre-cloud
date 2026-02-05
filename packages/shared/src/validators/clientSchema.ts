@@ -11,9 +11,9 @@ export const clientFormSchema = z.object({
   serviceValue: z.number().min(0, { message: 'O valor não pode ser negativo.' }),
   
   // Mudança: de visitDay para visitFrequency e visitDays
-  visitFrequency: z.enum(['weekly', 'biweekly'], { message: "Por favor, selecione a frequência de visitas." }),
+  visitFrequency: z.enum(['weekly', 'biweekly', 'monthly'], { message: "Por favor, selecione a frequência de visitas." }),
   visitDays: z.array(z.string()).min(1, { message: "Por favor, selecione pelo menos um dia da visita." })
-    .max(2, { message: "Máximo de 2 dias por semana." }),
+    .max(4, { message: "Máximo de 4 dias por semana." }),
 
   paymentDueDate: z.number().min(1, { message: "O dia do vencimento deve ser um número." })
     .min(1, { message: "O dia deve ser entre 1 e 31." })

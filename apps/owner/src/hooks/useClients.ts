@@ -9,7 +9,8 @@ import { supabase } from '@/lib/supabase';
 import { 
     ClientFormData, 
     clientFormSchema, 
-    useClientsData 
+    useClientsData,
+    mapClientToDB 
 } from '@piscineiro/shared';
 
 export function useClients() {
@@ -120,34 +121,27 @@ export function useClients() {
 
         setIsSubmitting(true);
         try {
-            // Prepare data for DB - Explicit mapping to avoid sending extra fields
+            // Usa o mapeador compartilhado para garantir consistência
+            const dbMappedData = mapClientToDB(data, user.id);
+            
+            // Adiciona o tenant_id que não faz parte do mapeador genérico
             const dbData = {
-                tenant_id: tenant.id,
-                user_id: user.id, // Required NOT NULL column
-                name: data.name,
-                address: data.address,
-                neighborhood: data.neighborhood,
-                phone: data.phone,
-                email: data.email,
-                type: data.type,
-                
-                // Mapped fields
-                pool_volume: Number(data.poolVolume),
-                service_value: Number(data.serviceValue),
-                payment_due_date: Number(data.paymentDueDate),
-                filter_sand_kg: data.filterSandKg ? Number(data.filterSandKg) : null,
-                visit_frequency: data.visitFrequency,
-                visit_days: data.visitDays,
-                filter_model: data.filterModel,
-                last_sand_change: data.lastSandChange || null,
-                next_sand_change: data.nextSandChange || null,
-                contract_start_date: data.contractStartDate || null,
+                ...dbMappedData,
+                tenant_id: tenant.id
             };
 
-            // Clean up undefined values
+            // Remove campos vazios que podem causar erro nas colunas de data/número
             const cleanData = Object.fromEntries(
-                Object.entries(dbData).filter(([_, v]) => v !== undefined)
+                Object.entries(dbData).map(([key, value]) => {
+                    // Strings vazias em campos de data devem ser null
+                    if ((key.includes('date') || key.includes('change')) && value === '') {
+                        return [key, null];
+                    }
+                    return [key, value];
+                }).filter(([_, v]) => v !== undefined)
             );
+
+            console.log('Salvando cliente no banco:', cleanData);
 
             if (editingClient) {
                 const { error } = await supabase
@@ -169,8 +163,9 @@ export function useClients() {
             refreshClients();
             closeForm();
         } catch (error: any) {
-            console.error('Error saving client:', error);
-            toast.error(`Erro ao salvar cliente: ${error.message}`);
+            console.error('Erro detalhado ao salvar cliente:', error);
+            const errorMessage = error.message || error.details || 'Erro desconhecido';
+            toast.error(`Erro ao salvar cliente: ${errorMessage}`);
         } finally {
             setIsSubmitting(false);
         }
