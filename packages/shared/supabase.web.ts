@@ -8,6 +8,21 @@ export const createSupabaseClient = (
   const key = supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
+    // Se estivermos no servidor (SSR/Build) e as variáveis faltarem,
+    // lançamos um erro apenas se o cliente for realmente utilizado.
+    if (typeof window === 'undefined') {
+      console.warn('Supabase: Variáveis de ambiente ausentes no servidor. O cliente será inicializado como um Proxy.');
+      return new Proxy({} as any, {
+        get: (_, prop) => {
+          if (prop === 'then') return undefined;
+          throw new Error(
+            `Supabase: Tentativa de usar 'supabase.${String(prop)}' no servidor sem variáveis de ambiente.\n` +
+            `Garanta que NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY estão configuradas.`
+          );
+        }
+      });
+    }
+
     throw new Error(
       `Supabase URL and Anon Key are required. \n` +
       `URL present: ${!!url}, Key present: ${!!key}`
