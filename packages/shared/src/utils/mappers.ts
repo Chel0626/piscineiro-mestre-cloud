@@ -29,7 +29,6 @@ export const mapClientFromDB = (data: any): ClientFormData & { id: string; activ
 });
 
 export const mapClientToDB = (data: ClientFormData, userId: string) => ({
-  user_id: userId,
   name: data.name,
   address: data.address,
   neighborhood: data.neighborhood,
