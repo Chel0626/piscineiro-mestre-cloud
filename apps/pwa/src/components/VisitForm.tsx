@@ -202,19 +202,43 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
 
   // Recalcular produtos
   useEffect(() => {
+    // Escuta mudanças nos valores do formulário
     const subscription = form.watch((value) => {
-      if (value.waterCondition && value.ph !== undefined && value.cloro !== undefined && value.alcalinidade !== undefined && value.chlorineType && value.daysUntilNext) {
+      // Verificamos se temos os dados básicos necessários para o cálculo
+      // O volume da piscina é essencial
+      if (client?.poolVolume && value.waterCondition && value.ph !== undefined && value.cloro !== undefined && value.alcalinidade !== undefined && value.chlorineType) {
         const produtos = calcularProdutos(
           value.waterCondition,
-          value.ph,
-          value.cloro,
-          value.alcalinidade,
+          Number(value.ph),
+          Number(value.cloro),
+          Number(value.alcalinidade),
           value.chlorineType,
-          value.daysUntilNext
+          Number(value.daysUntilNext || 7)
         );
+        
+        console.log(`Recalculando produtos para volume ${client.poolVolume}:`, produtos);
         setSuggestedProducts(produtos);
+      } else {
+        if (!client?.poolVolume) {
+          console.warn('Volume da piscina não encontrado para o cálculo de produtos.');
+        }
       }
     });
+    
+    // Força um cálculo inicial se o cliente já estiver carregado
+    if (client?.poolVolume) {
+      const currentValues = form.getValues();
+      const produtos = calcularProdutos(
+        currentValues.waterCondition,
+        Number(currentValues.ph),
+        Number(currentValues.cloro),
+        Number(currentValues.alcalinidade),
+        currentValues.chlorineType,
+        Number(currentValues.daysUntilNext || 7)
+      );
+      setSuggestedProducts(produtos);
+    }
+
     return () => subscription.unsubscribe();
   }, [form.watch, client?.poolVolume]);
 
