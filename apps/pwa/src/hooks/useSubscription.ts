@@ -12,7 +12,7 @@ export interface SubscriptionState {
 }
 
 export function useSubscription(): SubscriptionState {
-  const { user, authLoading } = useAuth();
+  const { user, authLoading, role } = useAuth();
   const [state, setState] = useState<SubscriptionState>({
     hasActiveSubscription: false,
     isPro: false,
@@ -34,6 +34,18 @@ export function useSubscription(): SubscriptionState {
         isPro: true,
         isLoading: false,
         planId: 'super_admin',
+        status: 'active'
+      });
+      return;
+    }
+
+    // Workers não precisam de assinatura individual (dependem do Owner)
+    if (role === 'worker') {
+      setState({
+        hasActiveSubscription: true,
+        isPro: true, // Workers geralmente operam sob o plano do Owner
+        isLoading: false,
+        planId: 'worker_access',
         status: 'active'
       });
       return;
@@ -94,7 +106,7 @@ export function useSubscription(): SubscriptionState {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, authLoading]);
+  }, [user, authLoading, role]);
 
   return state;
 }

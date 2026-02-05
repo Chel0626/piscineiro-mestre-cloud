@@ -11,13 +11,19 @@ import { toast } from 'sonner';
 
 export default function PiscineiroSetupPage() {
   const router = useRouter();
-  const { user, authLoading } = useAuth();
+  const { user, authLoading, role } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [hasProfile, setHasProfile] = useState(false);
 
   useEffect(() => {
     const checkProfile = async () => {
       if (!user) return;
+
+      // Se for worker, redireciona para o dashboard - Workers não configuram perfil individual
+      if (role === 'worker') {
+        router.push('/dashboard');
+        return;
+      }
       
       try {
         const { data, error } = await supabase
@@ -45,7 +51,7 @@ export default function PiscineiroSetupPage() {
     } else if (!authLoading && !user) {
       router.push('/login');
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, role]);
 
   const handleProfileComplete = async (profile: PiscineiroProfile) => {
     if (!user) return;
