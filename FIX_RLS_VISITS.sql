@@ -67,5 +67,14 @@ UPDATE public.visits
 SET status = 'pending_review' 
 WHERE status IS NULL;
 
--- 6. Garantir que as tabelas tenham a coluna tenant_id configurada corretamente (opcional mas recomendado)
+-- 6. CORREÇÃO DE RELACIONAMENTO: Garantir que visits.user_id aponte para profiles para permitir JOIN
+-- Primeiro removemos a FK antiga se existir (geralmente aponta para auth.users)
+ALTER TABLE public.visits DROP CONSTRAINT IF EXISTS visits_user_id_fkey;
+
+-- Adicionamos a nova FK apontando para public.profiles
+ALTER TABLE public.visits 
+ADD CONSTRAINT visits_user_id_fkey 
+FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+-- 7. Garantir que as tabelas tenham a coluna tenant_id configurada corretamente (opcional mas recomendado)
 -- COMMENT ON TABLE public.visits IS 'Tabela de relatórios de visitas de manutenção';

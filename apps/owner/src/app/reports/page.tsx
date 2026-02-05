@@ -112,48 +112,59 @@ export default function ReportsPage() {
           user_id,
           notes,
           clients(name, address, phone),
-          profiles:user_id(name)
+          profiles:profiles(name)
         `)
         .eq('tenant_id', tenant.id)
         .order('date', { ascending: false });
 
       if (error) {
-        console.error('Erro ao buscar relatórios (Supabase):', error, { data });
+        console.error('ERRO AO BUSCAR RELATÓRIOS:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
         throw error;
       }
 
       console.log(`Relatórios buscados para o tenant ${tenant.id}:`, data?.length || 0);
 
       // Mapear para o formato da interface
-      const formattedReports = data?.map((item: any) => ({
-        id: item.id,
-        visit_date: item.date,
-        status: (item.status === 'pending_review' || !item.status) ? 'pendente' : (item.status === 'approved' ? 'enviado' : item.status), 
-        details: {
-          water_condition: item.water_condition,
-          ph: item.ph,
-          chlorine: item.chlorine,
-          alkalinity: item.alkalinity,
-          products_used: item.products_used,
-          checklist: item.checklist,
-          products_to_request: item.products_to_request,
-          description: item.description,
-          departure_time: item.departure_time,
-          photo_url: item.photo_url,
-          notes: item.notes,
-        },
-        client_id: item.client_id,
-        worker_id: item.user_id,
-        clients: {
-          name: item.clients?.name || 'Cliente',
-          address: item.clients?.address || '',
-          phone: item.clients?.phone || '',
-          mobile: item.clients?.phone || '',
-        },
-        profiles: {
-          name: item.profiles?.name || 'Técnico',
-        },
-      })) || [];
+      const formattedReports = data?.map((item: any) => {
+        // Tratar o retorno do join que pode vir como objeto único ou array dependendo da config do Supabase
+        const profileData = Array.isArray(item.profiles) ? item.profiles[0] : item.profiles;
+        const clientData = Array.isArray(item.clients) ? item.clients[0] : item.clients;
+
+        return {
+          id: item.id,
+          visit_date: item.date,
+          status: (item.status === 'pending_review' || !item.status) ? 'pendente' : (item.status === 'approved' ? 'enviado' : item.status), 
+          details: {
+            water_condition: item.water_condition,
+            ph: item.ph,
+            chlorine: item.chlorine,
+            alkalinity: item.alkalinity,
+            products_used: item.products_used,
+            checklist: item.checklist,
+            products_to_request: item.products_to_request,
+            description: item.description,
+            departure_time: item.departure_time,
+            photo_url: item.photo_url,
+            notes: item.notes,
+          },
+          client_id: item.client_id,
+          worker_id: item.user_id,
+          clients: {
+            name: clientData?.name || 'Cliente',
+            address: clientData?.address || '',
+            phone: clientData?.phone || '',
+            mobile: clientData?.phone || '',
+          },
+          profiles: {
+            name: profileData?.name || 'Técnico',
+          },
+        };
+      }) || [];
 
       setReports(formattedReports);
     } catch (error) {
