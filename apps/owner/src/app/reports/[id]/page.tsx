@@ -87,19 +87,25 @@ export default function ReportDetailPage() {
           departure_time,
           photo_url,
           client_id,
-          client_name,
-          client_phone,
-          notes
+          user_id,
+          notes,
+          clients:clients(name, address, neighborhood, phone),
+          profiles:profiles(name)
         `)
         .eq('id', reportId)
         .single();
 
       if (error) throw error;
+
+      // Tratar dados do join
+      const clientData = Array.isArray(data.clients) ? data.clients[0] : data.clients;
+      const profileData = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
+
       setReport({
         id: data.id,
         client_id: data.client_id,
-        worker_id: '',
-        status: data.status === 'pendente' ? 'pendente' : 'enviado',
+        worker_id: data.user_id || '',
+        status: data.status === 'pending_review' ? 'pendente' : (data.status === 'approved' ? 'enviado' : data.status),
         visit_date: data.date,
         photo_url: data.photo_url,
         details: {
@@ -116,14 +122,14 @@ export default function ReportDetailPage() {
           notes: data.notes,
         },
         clients: {
-          name: data.client_name,
-          address: '',
-          neighborhood: '',
-          phone: data.client_phone,
-          mobile: data.client_phone,
+          name: clientData?.name || 'Cliente',
+          address: clientData?.address || '',
+          neighborhood: clientData?.neighborhood || '',
+          phone: clientData?.phone || '',
+          mobile: clientData?.phone || '',
         },
         profiles: {
-          name: '',
+          name: profileData?.name || 'Técnico Responsável',
         },
       });
     } catch (error) {
