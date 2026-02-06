@@ -333,16 +333,15 @@ export default function ReportDetailPage() {
         {/* Client Info Card */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <User className="h-5 w-5 text-blue-600" />
-              Informações do Cliente
+            <CardTitle className="text-lg flex items-center gap-2 text-blue-700">
+              <User className="h-5 w-5" />
+              {report.clients?.name || 'Informações do Cliente'}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="flex items-start gap-2">
               <MapPin className="h-4 w-4 text-muted-foreground mt-1" />
               <div>
-                <p className="font-medium">{report.clients?.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {report.clients?.address}, {report.clients?.neighborhood}
                 </p>
