@@ -535,8 +535,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardDescription>Revise e encerre o atendimento</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Captura de Foto da Piscina - Apenas para Workers */}
-              {role === 'worker' && (
+              {/* Captura de Foto da Piscina - Workers e Solos */}
+              {(role === 'worker' || role === 'solo') && (
                 <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
                   <h4 className="font-bold text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
                     <Camera className="h-4 w-4" />
