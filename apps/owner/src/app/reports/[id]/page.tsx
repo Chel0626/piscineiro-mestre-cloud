@@ -185,6 +185,11 @@ export default function ReportDetailPage() {
     if (report.details?.products_to_request) message += `\n📦 Solicitação de Produtos:\n${report.details.products_to_request}\n`;
     if (report.details?.description) message += `\n📝 Descrição:\n${report.details.description}\n`;
     if (report.details?.notes) message += `\n📝 Obs:\n${report.details.notes}\n`;
+    
+    const finalPhotoUrl = report.photo_url || report.details?.photo_url;
+    if (finalPhotoUrl) {
+      message += `\n📸 Foto da Piscina:\n${finalPhotoUrl}\n`;
+    }
 
     message += `\n✅ Visita concluída!\n`;
     message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;

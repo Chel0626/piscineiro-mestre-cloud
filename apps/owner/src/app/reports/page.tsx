@@ -214,6 +214,7 @@ export default function ReportsPage() {
           products_used,
           products_to_request,
           departure_time,
+          photo_url,
           clients(name, phone)
         `)
         .eq('id', id)
@@ -246,6 +247,7 @@ export default function ReportsPage() {
         if (fullData.products_used) message += `\n🧪 Produtos Utilizados:\n${fullData.products_used}\n`;
         if (fullData.products_to_request) message += `\n📦 Solicitação de Produtos:\n${fullData.products_to_request}\n`;
         if (fullData.notes) message += `\n📝 Obs:\n${fullData.notes}\n`;
+        if (fullData.photo_url) message += `\n📸 Foto da Piscina:\n${fullData.photo_url}\n`;
         
         message += `\n✅ Visita concluída!\n`;
         message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
@@ -322,6 +324,7 @@ export default function ReportsPage() {
     if (report.details?.products_used) message += `\n🧪 Produtos Utilizados:\n${report.details.products_used}\n`;
     if (report.details?.products_to_request) message += `\n📦 Solicitação de Produtos:\n${report.details.products_to_request}\n`;
     if (report.details?.notes) message += `\n📝 Obs:\n${report.details.notes}\n`;
+    if (report.details?.photo_url) message += `\n📸 Foto da Piscina:\n${report.details.photo_url}\n`;
 
     message += `\n✅ Visita concluída!\n`;
     message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
