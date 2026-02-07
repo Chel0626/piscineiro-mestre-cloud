@@ -116,7 +116,8 @@ export default function ProductRequestsPage() {
     message += `\nPosso pegar ou você providencia?`;
 
     const encodedMessage = encodeURIComponent(message);
-    window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   const handleCompleteRequest = async (id: string) => {

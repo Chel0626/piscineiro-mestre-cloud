@@ -233,27 +233,28 @@ export default function ReportsPage() {
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
         
         // Montar mensagem identica ao PWA solo
-        let message = `🏊 Relatório da Manutenção - ${clients?.name || 'Cliente'}\n`;
-        message += `\n📅 Data: ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
-        if (fullData.departure_time) message += `⏰ *Saída:* ${fullData.departure_time}\n`;
+        let message = `\u{1F3CA} Relatório da Manutenção - ${clients?.name || 'Cliente'}\n`;
+        message += `\n\u{1F4C5} Data: ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
+        if (fullData.departure_time) message += `\u{23F0} *Saída:* ${fullData.departure_time}\n`;
         
-        message += `\n💧 Parâmetros da Água:\n`;
+        message += `\n\u{1F4A7} Parâmetros da Água:\n`;
         if (fullData.ph) message += `• pH: ${fullData.ph} (Ideal: 7,2 - 7,6)\n`;
         if (fullData.chlorine) message += `• Cloro: ${fullData.chlorine} ppm (Ideal: 1 - 3 ppm)\n`;
         if (fullData.alkalinity) message += `• Alcalinidade: ${fullData.alkalinity} ppm (Ideal: 80 - 120 ppm)\n`;
         if (fullData.water_condition) message += `• Condição: ${fullData.water_condition}\n`;
         
-        if (fullData.checklist) message += `\n🔄 Processos Realizados:\n${fullData.checklist}\n`;
-        if (fullData.products_used) message += `\n🧪 Produtos Utilizados:\n${fullData.products_used}\n`;
-        if (fullData.products_to_request) message += `\n📦 Solicitação de Produtos:\n${fullData.products_to_request}\n`;
-        if (fullData.notes) message += `\n📝 Obs:\n${fullData.notes}\n`;
-        if (fullData.photo_url) message += `\n📸 Foto da Piscina:\n${fullData.photo_url}\n`;
+        if (fullData.checklist) message += `\n\u{1F504} Processos Realizados:\n${fullData.checklist}\n`;
+        if (fullData.products_used) message += `\n\u{1F9EA} Produtos Utilizados:\n${fullData.products_used}\n`;
+        if (fullData.products_to_request) message += `\n\u{1F4E6} Solicitação de Produtos:\n${fullData.products_to_request}\n`;
+        if (fullData.notes) message += `\n\u{1F4DD} Obs:\n${fullData.notes}\n`;
+        if (fullData.photo_url) message += `\n\u{1F4F8} Foto da Piscina:\n${fullData.photo_url}\n`;
         
-        message += `\n✅ Visita concluída!\n`;
-        message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
+        message += `\n\u{2705} Visita concluída!\n`;
+        message += `\n\u{1F3CA} _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
 
         const encodedMessage = encodeURIComponent(message);
-        window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
+        const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
+        window.open(whatsappUrl, '_blank');
       } else {
         toast.error('Relatório aprovado, mas cliente não possui telefone cadastrado.');
       }
@@ -310,27 +311,28 @@ export default function ReportsPage() {
     const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
 
     // Montar mensagem identica ao PWA solo
-    let message = `🏊 Relatório da Manutenção - ${report.clients?.name}\n`;
-    message += `\n📅 Data: ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
-    if (report.details?.departure_time) message += `⏰ *Saída:* ${report.details.departure_time}\n`;
+    let message = `\u{1F3CA} Relatório da Manutenção - ${report.clients?.name}\n`;
+    message += `\n\u{1F4C5} Data: ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
+    if (report.details?.departure_time) message += `\u{23F0} *Saída:* ${report.details.departure_time}\n`;
 
-    message += `\n💧 Parâmetros da Água:\n`;
+    message += `\n\u{1F4A7} Parâmetros da Água:\n`;
     if (report.details?.ph) message += `• pH: ${report.details.ph} (Ideal: 7,2 - 7,6)\n`;
     if (report.details?.chlorine) message += `• Cloro: ${report.details.chlorine} ppm (Ideal: 1 - 3 ppm)\n`;
     if (report.details?.alkalinity) message += `• Alcalinidade: ${report.details.alkalinity} ppm (Ideal: 80 - 120 ppm)\n`;
     if (report.details?.water_condition) message += `• Condição: ${report.details.water_condition}\n`;
     
-    if (report.details?.checklist) message += `\n🔄 Processos Realizados:\n${report.details.checklist}\n`;
-    if (report.details?.products_used) message += `\n🧪 Produtos Utilizados:\n${report.details.products_used}\n`;
-    if (report.details?.products_to_request) message += `\n📦 Solicitação de Produtos:\n${report.details.products_to_request}\n`;
-    if (report.details?.notes) message += `\n📝 Obs:\n${report.details.notes}\n`;
-    if (report.details?.photo_url) message += `\n📸 Foto da Piscina:\n${report.details.photo_url}\n`;
+    if (report.details?.checklist) message += `\n\u{1F504} Processos Realizados:\n${report.details.checklist}\n`;
+    if (report.details?.products_used) message += `\n\u{1F9EA} Produtos Utilizados:\n${report.details.products_used}\n`;
+    if (report.details?.products_to_request) message += `\n\u{1F4E6} Solicitação de Produtos:\n${report.details.products_to_request}\n`;
+    if (report.details?.notes) message += `\n\u{1F4DD} Obs:\n${report.details.notes}\n`;
+    if (report.details?.photo_url) message += `\n\u{1F4F8} Foto da Piscina:\n${report.details.photo_url}\n`;
 
-    message += `\n✅ Visita concluída!\n`;
-    message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
+    message += `\n\u{2705} Visita concluída!\n`;
+    message += `\n\u{1F3CA} _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
 
     const encodedMessage = encodeURIComponent(message);
-    window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   const openReportDetail = (id: string) => {
