@@ -103,18 +103,17 @@ export default function ProductRequestsPage() {
 
     const cleanPhone = phone.replace(/\D/g, '');
     const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+    const clientName = request.client_name || request.clients?.name || 'Cliente';
+    const items = request.items || request.products || [];
 
-    let message = `🧪 *Produtos Solicitados para sua Piscina*\n\n`;
-    message += `👤 *Cliente:* ${request.client_name}\n`;
-    message += `📅 *Data da Solicitação:* ${new Date(request.created_at).toLocaleDateString('pt-BR')}\n\n`;
-    message += `📦 *Lista de Produtos:*\n`;
+    let message = `Olá, ${clientName}, espero encontrar-lhe bem!\n`;
+    message += `Preciso dos seguintes produtos para a próxima manutenção:\n`;
     
-    request.items.forEach((product, index) => {
-      message += `${index + 1}. ${product}\n`;
+    items.forEach((product) => {
+      message += `- ${product}\n`;
     });
     
-    message += `\n✅ Sua solicitação foi aprovada e os produtos serão providenciados.\n`;
-    message += `\n_Piscineiro Mestre_`;
+    message += `\nPosso pegar ou você providencia?`;
 
     const encodedMessage = encodeURIComponent(message);
     window.open(`https://wa.me/${formattedPhone}?text=${encodedMessage}`, '_blank');
@@ -210,24 +209,34 @@ export default function ProductRequestsPage() {
             </div>
           )}
         </CardContent>
-        <CardFooter className="flex gap-2 pt-0">
+        <CardFooter className="flex flex-col gap-2 pt-0">
           {request.status === 'pending' && (
             <>
               <Button 
-                size="sm" 
-                className="flex-1 bg-green-600 hover:bg-green-700"
-                onClick={() => handleUpdateStatus(request.id, 'approved')}
-              >
-                <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar
-              </Button>
-              <Button 
                 variant="outline"
                 size="sm" 
-                className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
-                onClick={() => handleUpdateStatus(request.id, 'rejected')}
+                className="w-full border-green-600 text-green-600 hover:bg-green-50"
+                onClick={() => handleSendWhatsApp(request)}
               >
-                <X className="mr-1 h-3 w-3" /> Rejeitar
+                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
               </Button>
+              <div className="flex gap-2 w-full">
+                <Button 
+                  size="sm" 
+                  className="flex-1 bg-green-600 hover:bg-green-700"
+                  onClick={() => handleUpdateStatus(request.id, 'approved')}
+                >
+                  <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm" 
+                  className="flex-1 border-red-300 text-red-600 hover:bg-red-50"
+                  onClick={() => handleUpdateStatus(request.id, 'rejected')}
+                >
+                  <X className="mr-1 h-3 w-3" /> Rejeitar
+                </Button>
+              </div>
             </>
           )}
           {request.status === 'approved' && (
