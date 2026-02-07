@@ -240,23 +240,13 @@ export default function ProductRequestsPage() {
             </>
           )}
           {request.status === 'approved' && (
-            <>
-              <Button 
-                size="sm" 
-                className="flex-1 bg-green-600 hover:bg-green-700"
-                onClick={() => handleCompleteRequest(request.id)}
-              >
-                <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
-              </Button>
-              <Button 
-                variant="outline"
-                size="sm" 
-                className="flex-1 border-green-600 text-green-600 hover:bg-green-50"
-                onClick={() => handleSendWhatsApp(request)}
-              >
-                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
-              </Button>
-            </>
+            <Button 
+              size="sm" 
+              className="w-full bg-green-600 hover:bg-green-700"
+              onClick={() => handleCompleteRequest(request.id)}
+            >
+              <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
+            </Button>
           )}
           {(request.status === 'rejected' || (request as any).status === 'completed') && (
             <Button 
