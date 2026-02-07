@@ -16,7 +16,14 @@ import { Input } from '@/components/ui/input';
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
-import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2, Camera } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2, Camera, ChevronDown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -594,38 +601,159 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardTitle>Passo 4/5: Solicitar Produtos</CardTitle>
               <CardDescription>O que está faltando no cliente?</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 max-h-[60vh] overflow-y-auto pb-4">
-              {productOptions.map((product) => {
-                const quantity = selectedProductsToRequest[product.id] || 0;
-                return (
-                  <div key={product.id} className={`flex items-center justify-between p-4 border-2 rounded-xl transition-colors ${quantity > 0 ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20' : 'border-muted'}`}>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-bold uppercase">{product.name}</span>
-                      <span className="text-xs text-muted-foreground">{product.unit}</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Button 
-                        type="button" 
-                        variant="secondary" 
-                        className="h-12 w-12 rounded-full shadow-md" 
-                        onClick={() => updateProductQuantity(product.id, quantity - 1)} 
-                        disabled={!quantity}
-                      >
-                        <Minus className="h-6 w-6" />
-                      </Button>
-                      <span className="w-8 text-center text-xl font-bold">{quantity}</span>
-                      <Button 
-                        type="button" 
-                        variant="secondary" 
-                        className="h-12 w-12 rounded-full shadow-md active:bg-orange-200" 
-                        onClick={() => updateProductQuantity(product.id, quantity + 1)}
-                      >
-                        <Plus className="h-6 w-6" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
+            <CardContent className="space-y-6 max-h-[60vh] overflow-y-auto pb-6 text-slate-900 dark:text-slate-100">
+              {/* Grade de Produtos Prioritários */}
+              <div className="space-y-3">
+                <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/70">Produtos Frequentes</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  {productOptions
+                    .filter(p => [
+                      'cloro-multiacao', 
+                      'pastilha-cloro', 
+                      'elevador-alcalinidade', 
+                      'redutor-ph', 
+                      'clarificante', 
+                      'clarificante-gel', 
+                      'sulfato-aluminio', 
+                      'barrilha'
+                    ].includes(p.id))
+                    .map((product) => {
+                      const quantity = selectedProductsToRequest[product.id] || 0;
+                      const hasQuantity = quantity > 0;
+                      return (
+                        <div 
+                          key={product.id} 
+                          className={cn(
+                            "flex flex-col p-3 border-2 rounded-2xl transition-all justify-between min-h-[120px]",
+                            hasQuantity 
+                              ? "border-orange-500 bg-orange-500/5 ring-1 ring-orange-500" 
+                              : "border-muted bg-card"
+                          )}
+                        >
+                          <span className={cn(
+                            "text-[11px] font-black uppercase tracking-tight mb-2 line-clamp-2 leading-tight",
+                            hasQuantity ? "text-orange-700 dark:text-orange-400" : "text-muted-foreground"
+                          )}>
+                            {product.name}
+                          </span>
+                          
+                          <div className="flex items-center justify-between bg-muted/40 p-1 rounded-full border border-border/50">
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-10 w-10 rounded-full hover:bg-white dark:hover:bg-slate-800" 
+                              onClick={() => updateProductQuantity(product.id, Math.max(0, quantity - 1))} 
+                              disabled={!hasQuantity}
+                            >
+                              <Minus className={cn("h-5 w-5", !hasQuantity ? "text-muted-foreground/30" : "text-orange-600")} />
+                            </Button>
+                            
+                            <span className={cn(
+                              "flex-1 text-center font-black text-lg tabular-nums",
+                              hasQuantity ? "text-orange-700 dark:text-orange-400" : "text-muted-foreground/50"
+                            )}>
+                              {quantity}
+                            </span>
+                            
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-10 w-10 rounded-full hover:bg-white dark:hover:bg-slate-800" 
+                              onClick={() => updateProductQuantity(product.id, quantity + 1)}
+                            >
+                              <Plus className="h-5 w-5 text-orange-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              {/* Seletor de Outros Produtos */}
+              <div className="space-y-4 pt-2">
+                <div className="space-y-2">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/70">Outros Produtos</h4>
+                  <Select onValueChange={(val) => updateProductQuantity(val, (selectedProductsToRequest[val] || 0) + 1)}>
+                    <SelectTrigger className="h-14 rounded-2xl border-2 bg-muted/20 text-base font-bold transition-all focus:ring-orange-500">
+                      <SelectValue placeholder="Adicionar outro produto..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {productOptions
+                        .filter(p => ![
+                          'cloro-multiacao', 
+                          'pastilha-cloro', 
+                          'elevador-alcalinidade', 
+                          'redutor-ph', 
+                          'clarificante', 
+                          'clarificante-gel', 
+                          'sulfato-aluminio', 
+                          'barrilha'
+                        ].includes(p.id))
+                        .map(p => (
+                          <SelectItem key={p.id} value={p.id} className="font-medium h-12">
+                            {p.name}
+                          </SelectItem>
+                        ))
+                      }
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Lista de Outros Produtos Selecionados */}
+                <div className="space-y-2">
+                  {Object.entries(selectedProductsToRequest)
+                    .filter(([id]) => ![
+                      'cloro-multiacao', 
+                      'pastilha-cloro', 
+                      'elevador-alcalinidade', 
+                      'redutor-ph', 
+                      'clarificante', 
+                      'clarificante-gel', 
+                      'sulfato-aluminio', 
+                      'barrilha'
+                    ].includes(id))
+                    .map(([id, quantity]) => {
+                      const product = productOptions.find(p => p.id === id);
+                      if (!product) return null;
+                      return (
+                        <div 
+                          key={id} 
+                          className="flex items-center justify-between p-3 border-2 border-orange-500/20 bg-orange-500/5 rounded-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+                        >
+                          <div className="flex flex-col pl-2">
+                            <span className="text-sm font-black uppercase text-orange-900 dark:text-orange-400 leading-tight">{product.name}</span>
+                            <span className="text-[10px] font-bold text-orange-600 uppercase">Solicitado</span>
+                          </div>
+                          <div className="flex items-center gap-2 bg-white/50 dark:bg-black/20 p-1 rounded-full border border-orange-200/50 shadow-sm">
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-10 w-10 rounded-full" 
+                              onClick={() => updateProductQuantity(id, quantity - 1)}
+                            >
+                              <Minus className="h-5 w-5 text-orange-600" />
+                            </Button>
+                            <span className="w-6 text-center font-black text-xl text-orange-700">{quantity}</span>
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-10 w-10 rounded-full" 
+                              onClick={() => updateProductQuantity(id, quantity + 1)}
+                            >
+                              <Plus className="h-5 w-5 text-orange-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  }
+                </div>
+              </div>
             </CardContent>
             <CardFooter className="flex gap-2">
               <Button variant="outline" onClick={handleBack} className="h-12"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
