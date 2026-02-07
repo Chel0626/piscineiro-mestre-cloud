@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Edit, Wrench, History } from "lucide-react";
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { Edit, Wrench, History, Settings } from "lucide-react";
+import { format, addMonths } from 'date-fns';
+import { toast } from 'sonner';
 
 export type MaintenanceEvent = {
   date: string;
@@ -16,17 +16,17 @@ export type MaintenanceEvent = {
 
 export interface EquipmentData {
   filter_model: string;
-  filter_sand_kg: number; // DB column name
-  pool_volume: number;
+  filter_sand_kg: number;
   last_sand_change: string;
-  next_sand_change: string; // DB column name
+  next_sand_change: string;
   maintenance_history: MaintenanceEvent[];
+  sand_change_interval?: number;
 }
 
 interface EquipmentCardProps {
   equipment: EquipmentData;
-  onSave: (equipment: EquipmentData) => Promise<void>;
-  onRegisterMaintenance: (event: MaintenanceEvent) => Promise<void>;
+  onSave: (equipment: Partial<EquipmentData>) => Promise<void>;
+  onRegisterMaintenance: (event: MaintenanceEvent, nextDate?: string) => Promise<void>;
 }
 
 function getProgressColor(monthsLeft: number) {
@@ -38,7 +38,16 @@ function getProgressColor(monthsLeft: number) {
 export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: EquipmentCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isMaintenanceOpen, setIsMaintenanceOpen] = useState(false);
-  const [editData, setEditData] = useState<EquipmentData>(equipment);
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
+  
+  const [editData, setEditData] = useState<Partial<EquipmentData>>({
+      filter_model: equipment.filter_model,
+      filter_sand_kg: equipment.filter_sand_kg,
+      last_sand_change: equipment.last_sand_change,
+      next_sand_change: equipment.next_sand_change
+  });
+  
+  const [sandInterval, setSandInterval] = useState(equipment.sand_change_interval || 18);
   
   // Maintenance Form State
   const [maintenanceDate, setMaintenanceDate] = useState(new Date().toISOString().split('T')[0]);
@@ -59,13 +68,27 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
     setIsEditing(false);
   };
 
+  const handleSaveConfig = async () => {
+    await onSave({ sand_change_interval: sandInterval });
+    setIsConfigOpen(false);
+    toast.success('Configuração de intervalo atualizada!');
+  };
+
   const handleRegisterMaintenance = async () => {
     const event: MaintenanceEvent = {
       date: maintenanceDate,
       type: maintenanceType,
       notes: maintenanceNotes
     };
-    await onRegisterMaintenance(event);
+
+    let nextDate;
+    if (maintenanceType === 'sand_change') {
+        const date = new Date(maintenanceDate);
+        const next = addMonths(date, sandInterval);
+        nextDate = next.toISOString().split('T')[0];
+    }
+
+    await onRegisterMaintenance(event, nextDate);
     setIsMaintenanceOpen(false);
     // Reset form
     setMaintenanceNotes('');
@@ -85,44 +108,54 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-base font-medium">Status do Equipamento</CardTitle>
-        <Button variant="ghost" size="icon" onClick={() => {
-          setEditData(equipment);
-          setIsEditing(true);
-        }}>
-          <Edit className="h-4 w-4 text-muted-foreground" />
-        </Button>
+        <CardTitle className="text-base font-medium text-blue-900">Status do Equipamento</CardTitle>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" onClick={() => setIsConfigOpen(true)}>
+            <Settings className="h-4 w-4 text-muted-foreground" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => {
+            setEditData({
+                filter_model: equipment.filter_model,
+                filter_sand_kg: equipment.filter_sand_kg,
+                last_sand_change: equipment.last_sand_change,
+                next_sand_change: equipment.next_sand_change
+            });
+            setIsEditing(true);
+          }}>
+            <Edit className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="text-muted-foreground">Filtro:</div>
-          <div className="font-medium">{equipment.filter_model || '-'}</div>
+          <div className="font-medium text-slate-900">{equipment.filter_model || '-'}</div>
           
           <div className="text-muted-foreground">Areia:</div>
-          <div className="font-medium">{equipment.filter_sand_kg ? `${Number(equipment.filter_sand_kg)}kg` : '-'}</div>
+          <div className="font-medium text-slate-900">{equipment.filter_sand_kg ? `${Number(equipment.filter_sand_kg)}kg` : '-'}</div>
           
-          <div className="text-muted-foreground">Volume:</div>
-          <div className="font-medium">{equipment.pool_volume ? `${Number(equipment.pool_volume).toLocaleString('pt-BR')} m³` : '-'}</div>
+          <div className="text-muted-foreground">Última troca:</div>
+          <div className="font-medium text-slate-900">{equipment.last_sand_change ? format(new Date(equipment.last_sand_change), 'dd/MM/yyyy') : '-'}</div>
           
           <div className="text-muted-foreground">Próxima troca:</div>
-          <div className="font-bold">{equipment.next_sand_change ? format(new Date(equipment.next_sand_change), 'dd/MM/yyyy') : '-'}</div>
+          <div className="font-bold text-slate-900">{equipment.next_sand_change ? format(new Date(equipment.next_sand_change), 'dd/MM/yyyy') : '-'}</div>
         </div>
 
         <div className="space-y-1">
           <div className="h-2 w-full rounded-full bg-secondary">
             <div 
               className={`h-2 rounded-full ${getProgressColor(monthsLeft)} transition-all`} 
-              style={{ width: `${Math.max(0, Math.min(100, monthsLeft * 5))}%` }} 
+              style={{ width: `${Math.max(0, Math.min(100, (monthsLeft / sandInterval) * 100))}%` }} 
             />
           </div>
-          <div className="flex justify-between text-xs">
-            <span className={monthsLeft > 6 ? "text-green-600 font-medium" : "text-muted-foreground"}>OK</span>
-            <span className={monthsLeft <= 6 && monthsLeft > 3 ? "text-yellow-600 font-medium" : "text-muted-foreground"}>Atenção</span>
-            <span className={monthsLeft <= 3 ? "text-red-600 font-medium" : "text-muted-foreground"}>Troca Imediata</span>
+          <div className="flex justify-between text-[10px] uppercase font-bold tracking-wider">
+            <span className={monthsLeft > (sandInterval/3)*2 ? "text-green-600" : "text-muted-foreground opacity-50"}>OK</span>
+            <span className={monthsLeft <= (sandInterval/3)*2 && monthsLeft > (sandInterval/6) ? "text-yellow-600" : "text-muted-foreground opacity-50"}>Atenção</span>
+            <span className={monthsLeft <= (sandInterval/6) ? "text-red-600" : "text-muted-foreground opacity-50"}>Troca Imediata</span>
           </div>
         </div>
 
-        <Button className="w-full" onClick={() => setIsMaintenanceOpen(true)}>
+        <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={() => setIsMaintenanceOpen(true)}>
           <Wrench className="mr-2 h-4 w-4" />
           Registrar Manutenção
         </Button>
@@ -130,14 +163,14 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
         <div className="pt-4 border-t">
           <div className="flex items-center gap-2 mb-2">
             <History className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Histórico Recente</span>
+            <span className="text-sm font-medium text-slate-700">Histórico Recente</span>
           </div>
           <ul className="space-y-2">
             {(equipment.maintenance_history || []).slice(0, 3).map((event, idx) => (
-              <li key={idx} className="text-sm bg-muted/50 p-2 rounded-md">
+              <li key={idx} className="text-sm bg-slate-50 border border-slate-100 p-2 rounded-md">
                 <div className="flex justify-between">
-                  <span className="font-medium">{getMaintenanceLabel(event.type)}</span>
-                  <span className="text-muted-foreground">{format(new Date(event.date), 'dd/MM/yyyy')}</span>
+                  <span className="font-medium text-slate-800">{getMaintenanceLabel(event.type)}</span>
+                  <span className="text-muted-foreground text-xs">{format(new Date(event.date), 'dd/MM/yyyy')}</span>
                 </div>
                 {event.notes && <p className="text-xs text-muted-foreground mt-1">{event.notes}</p>}
               </li>
@@ -148,6 +181,30 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
           </ul>
         </div>
       </CardContent>
+
+      {/* Config Dialog */}
+      <Dialog open={isConfigOpen} onOpenChange={setIsConfigOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Configuração de Equipamento</DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="sand_interval">Intervalo padrão para troca de areia (meses)</Label>
+                    <Input 
+                        id="sand_interval"
+                        type="number"
+                        value={sandInterval}
+                        onChange={(e) => setSandInterval(Number(e.target.value))}
+                    />
+                    <p className="text-xs text-muted-foreground">O sistema sugerirá a próxima troca com base neste intervalo (atualmente {sandInterval} meses).</p>
+                </div>
+            </div>
+            <DialogFooter>
+                <Button onClick={handleSaveConfig}>Salvar Configuração</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
@@ -171,15 +228,6 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
                 type="number"
                 value={editData.filter_sand_kg || ''}
                 onChange={(e) => setEditData({ ...editData, filter_sand_kg: Number(e.target.value) })}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="pool_volume">Volume da Piscina (m³)</Label>
-              <Input
-                id="pool_volume"
-                type="number"
-                value={editData.pool_volume || ''}
-                onChange={(e) => setEditData({ ...editData, pool_volume: Number(e.target.value) })}
               />
             </div>
             <div className="grid gap-2">

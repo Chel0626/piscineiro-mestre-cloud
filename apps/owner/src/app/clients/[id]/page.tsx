@@ -6,12 +6,13 @@ import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Header } from '@/components/Header';
-import { ArrowLeft, Edit, MapPin, Phone, User, Calendar, FileText, Loader2 } from 'lucide-react';
+import { ArrowLeft, Edit, MapPin, Phone, User, Calendar, FileText, Loader2, Droplets } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ClientForm } from '@/components/ClientForm';
 import { useClients } from '@/hooks/useClients';
 import { ClientFormData } from '@piscineiro/shared';
 import { EquipmentCard, EquipmentData, MaintenanceEvent } from '@/components/EquipmentCard';
+import { FinancialCard, FinancialData } from '@/components/FinancialCard';
 import { toast } from 'sonner';
 
 interface Visit {
@@ -36,15 +37,13 @@ export default function ClientDetailsPage() {
         openFormToEdit,
         closeForm,
         isFormOpen,
-        isSubmitting,
-        editingClient
+        isSubmitting
     } = useClients();
 
     useEffect(() => {
         async function fetchClientDetails() {
             setLoading(true);
             
-            // Fetch Client
             const { data: clientData, error: clientError } = await supabase
                 .from('clients')
                 .select('*')
@@ -57,137 +56,92 @@ export default function ClientDetailsPage() {
                 return;
             }
 
-            console.log('Cliente carregado no Owner dashboard:', JSON.stringify(clientData, null, 2));
             setClient(clientData);
 
             // Fetch Visits
-            const { data: visitsData, error: visitsError } = await supabase
+            const { data: visitsData } = await supabase
                 .from('client_visits')
                 .select('id, date, notes')
                 .eq('client_id', clientId)
                 .order('date', { ascending: false })
                 .limit(5);
 
-            if (visitsData) {
-                setVisits(visitsData);
-            }
-
+            if (visitsData) setVisits(visitsData);
             setLoading(false);
         }
 
-        if (clientId) {
-            fetchClientDetails();
-        }
-    }, [clientId, supabase]);
+        if (clientId) fetchClientDetails();
+    }, [clientId]);
 
-    // Update local state after successful edit
     const onEditSuccess = async (data: ClientFormData) => {
         await handleFormSubmit(data);
-        // Refresh client data
-        const { data: updatedClient } = await supabase
-            .from('clients')
-            .select('*')
-            .eq('id', clientId)
-            .single();
-        if (updatedClient) {
-            setClient(updatedClient);
-        }
+        const { data: updatedClient } = await supabase.from('clients').select('*').eq('id', clientId).single();
+        if (updatedClient) setClient(updatedClient);
     };
 
-    const handleSaveEquipment = async (updatedEquipment: EquipmentData) => {
+    const handleSaveEquipment = async (updatedData: Partial<EquipmentData>) => {
         if (!client) return;
-        
         try {
-            const { error } = await supabase
-                .from('clients')
-                .update({
-                    filter_model: updatedEquipment.filter_model,
-                    filter_sand_kg: updatedEquipment.filter_sand_kg,
-                    pool_volume: updatedEquipment.pool_volume,
-                    last_sand_change: updatedEquipment.last_sand_change,
-                    next_sand_change: updatedEquipment.next_sand_change
-                })
-                .eq('id', client.id);
-
+            const { error } = await supabase.from('clients').update(updatedData).eq('id', client.id);
             if (error) throw error;
-
-            setClient({ ...client, ...updatedEquipment });
-            toast.success('Equipamento atualizado com sucesso!');
+            setClient({ ...client, ...updatedData });
+            toast.success('Informações atualizadas!');
         } catch (error) {
-            console.error("Error updating equipment:", error);
-            toast.error('Erro ao atualizar equipamento.');
+            console.error("Error updating:", error);
+            toast.error('Erro ao salvar.');
         }
     };
 
-    const handleRegisterMaintenance = async (event: MaintenanceEvent) => {
+    const handleSaveFinancial = async (updatedData: Partial<FinancialData>) => {
         if (!client) return;
+        try {
+            const { error } = await supabase.from('clients').update(updatedData).eq('id', client.id);
+            if (error) throw error;
+            setClient({ ...client, ...updatedData });
+            toast.success('Financeiro atualizado!');
+        } catch (error) {
+            console.error("Error updating financial:", error);
+            toast.error('Erro ao salvar.');
+        }
+    };
 
+    const handleRegisterMaintenance = async (event: MaintenanceEvent, nextDate?: string) => {
+        if (!client) return;
         try {
             const currentHistory = client.maintenance_history || [];
             const newHistory = [event, ...currentHistory];
-
-            const updates: any = {
-                maintenance_history: newHistory
-            };
-
-            let nextChangeDate = client.next_sand_change;
-            let lastChangeDate = client.last_sand_change;
+            const updates: any = { maintenance_history: newHistory };
 
             if (event.type === 'sand_change') {
-                lastChangeDate = event.date;
-                
-                // Calculate next change (18 months later)
-                const date = new Date(event.date);
-                date.setMonth(date.getMonth() + 18);
-                nextChangeDate = date.toISOString().split('T')[0];
-
-                updates.last_sand_change = lastChangeDate;
-                updates.next_sand_change = nextChangeDate;
+                updates.last_sand_change = event.date;
+                if (nextDate) updates.next_sand_change = nextDate;
             }
 
-            const { error } = await supabase
-                .from('clients')
-                .update(updates)
-                .eq('id', client.id);
-
+            const { error } = await supabase.from('clients').update(updates).eq('id', client.id);
             if (error) throw error;
 
-            setClient({
-                ...client,
-                maintenance_history: newHistory,
-                last_sand_change: lastChangeDate,
-                next_sand_change: nextChangeDate
-            });
-            toast.success('Manutenção registrada com sucesso!');
+            setClient({ ...client, ...updates });
+            toast.success('Manutenção registrada!');
         } catch (error) {
-             console.error("Error registering maintenance:", error);
              toast.error('Erro ao registrar manutenção.');
         }
     };
 
-    if (loading) {
-        return (
-            <div className="flex min-h-screen items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-        );
-    }
+    if (loading) return (
+        <div className="flex min-h-screen items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+    );
 
-    if (!client) {
-        return (
-            <div className="flex min-h-screen flex-col bg-slate-50/50">
-                <Header />
-                <main className="flex-1 p-6 container mx-auto max-w-7xl">
-                    <div className="text-center">
-                        <h2 className="text-2xl font-bold">Cliente não encontrado</h2>
-                        <Button onClick={() => router.push('/clients')} className="mt-4">
-                            Voltar para a lista
-                        </Button>
-                    </div>
-                </main>
-            </div>
-        );
-    }
+    if (!client) return (
+        <div className="flex min-h-screen flex-col bg-slate-50/50">
+            <Header />
+            <main className="flex-1 p-6 container mx-auto max-w-7xl text-center">
+                <h2 className="text-2xl font-bold">Cliente não encontrado</h2>
+                <Button onClick={() => router.push('/clients')} className="mt-4">Voltar</Button>
+            </main>
+        </div>
+    );
 
     return (
         <div className="flex min-h-screen flex-col bg-slate-50/50">
@@ -203,43 +157,64 @@ export default function ClientDetailsPage() {
                     </Button>
                 </div>
 
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {/* Card 1: Informações Pessoais */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Informações Pessoais</CardTitle>
+                            <CardTitle className="text-base font-medium text-slate-900">Informações Pessoais</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex items-center gap-3">
                                 <User className="h-5 w-5 text-muted-foreground" />
                                 <div>
-                                    <p className="text-sm font-medium leading-none">Nome</p>
-                                    <p className="text-sm text-muted-foreground">{client.name}</p>
+                                    <p className="text-xs font-medium text-muted-foreground uppercase">Nome</p>
+                                    <p className="text-sm font-semibold">{client.name}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
                                 <Phone className="h-5 w-5 text-muted-foreground" />
                                 <div>
-                                    <p className="text-sm font-medium leading-none">Telefone</p>
-                                    <p className="text-sm text-muted-foreground">{client.phone}</p>
+                                    <p className="text-xs font-medium text-muted-foreground uppercase">Telefone</p>
+                                    <p className="text-sm font-semibold">{client.phone}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
                                 <MapPin className="h-5 w-5 text-muted-foreground" />
                                 <div>
-                                    <p className="text-sm font-medium leading-none">Endereço</p>
-                                    <p className="text-sm text-muted-foreground">{client.address}</p>
-                                    <p className="text-sm text-muted-foreground">{client.neighborhood} - {client.city}/{client.state}</p>
+                                    <p className="text-xs font-medium text-muted-foreground uppercase">Endereço</p>
+                                    <p className="text-sm font-semibold leading-relaxed">
+                                        {client.address}<br/>
+                                        {client.neighborhood} {client.city ? `- ${client.city}` : ''}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 pt-2 border-t">
+                                <Droplets className="h-5 w-5 text-blue-500" />
+                                <div>
+                                    <p className="text-xs font-medium text-muted-foreground uppercase">Volume da Piscina</p>
+                                    <p className="text-lg font-bold text-blue-700">
+                                        {client.pool_volume ? `${Number(client.pool_volume).toLocaleString('pt-BR')} m³` : 'Não informado'}
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
                     </Card>
 
+                    {/* Card 2: Status do Equipamento */}
                     <EquipmentCard 
                         equipment={client} 
                         onSave={handleSaveEquipment} 
                         onRegisterMaintenance={handleRegisterMaintenance} 
                     />
 
+                    {/* Card 3: Financeiro */}
+                    <FinancialCard 
+                        data={client} 
+                        onSave={handleSaveFinancial} 
+                    />
+                </div>
+
+                <div className="grid gap-6 md:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle>Últimas Visitas</CardTitle>
@@ -269,20 +244,15 @@ export default function ClientDetailsPage() {
                     </Card>
                 </div>
 
-                {/* Modal de Edição */}
                 <Dialog open={isFormOpen} onOpenChange={(open) => !open && closeForm()}>
                     <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                             <DialogTitle>Editar Cliente</DialogTitle>
-                            <DialogDescription>
-                                Atualize os dados do cliente abaixo.
-                            </DialogDescription>
+                            <DialogDescription>Atualize os dados básicos do cliente.</DialogDescription>
                         </DialogHeader>
                         <ClientForm form={form} onSubmit={onEditSuccess} />
-                        <DialogFooter className="gap-2 sm:gap-0">
-                            <Button variant="outline" onClick={closeForm} type="button">
-                                Cancelar
-                            </Button>
+                        <DialogFooter className="gap-2 sm:gap-0 mt-4">
+                            <Button variant="outline" onClick={closeForm} type="button">Cancelar</Button>
                             <Button type="submit" form="client-form" disabled={isSubmitting}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar

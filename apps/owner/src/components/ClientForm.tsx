@@ -40,23 +40,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
     'Sábado',
     'Domingo'
   ];
-    // Sugere a data prevista da próxima troca de areia
-    React.useEffect(() => {
-      const subscription = form.watch((value, { name }) => {
-        if (name === 'lastSandChange') {
-          const lastSandChange = value.lastSandChange;
-          if (lastSandChange) {
-            const lastDate = new Date(lastSandChange);
-            if (!isNaN(lastDate.getTime())) {
-              lastDate.setMonth(lastDate.getMonth() + 18);
-              const suggested = format(lastDate, 'yyyy-MM-dd');
-              form.setValue('nextSandChange', suggested);
-            }
-          }
-        }
-      });
-      return () => subscription.unsubscribe();
-    }, [form]);
 
   return (
     <Form {...form}>
@@ -224,46 +207,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <FormField
                 control={form.control}
-                name="filterModel"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel className="text-sm font-medium">Modelo do Filtro</FormLabel>
-                    <FormControl>
-                    <Input 
-                        placeholder="Ex: Dancor DFR-15" 
-                        {...field} 
-                        value={field.value || ''}
-                        className="text-sm"
-                    />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-            <FormField
-                control={form.control}
-                name="filterSandKg"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel className="text-sm font-medium">Qtd. Areia Filtro (kg)</FormLabel>
-                    <FormControl>
-                    <Input 
-                        type="number" 
-                        placeholder="Ex: 50" 
-                        {...field} 
-                        onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
-                        className="text-sm"
-                    />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <FormField
-                control={form.control}
                 name="serviceValue"
                 render={({ field: { onChange, value, ...field } }) => (
                 <FormItem>
@@ -312,66 +255,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                         placeholder="Ex: 10" 
                         {...field} 
                         onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
-                        className="text-sm"
-                    />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <FormField
-                control={form.control}
-                name="contractStartDate"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel className="text-sm font-medium">Início do Contrato</FormLabel>
-                    <FormControl>
-                    <Input 
-                        type="date" 
-                        {...field} 
-                        value={field.value || ''}
-                        className="text-sm"
-                    />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <FormField
-                control={form.control}
-                name="lastSandChange"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel className="text-sm font-medium">Última Troca de Areia</FormLabel>
-                    <FormControl>
-                    <Input 
-                        type="date" 
-                        {...field} 
-                        value={field.value || ''}
-                        className="text-sm"
-                    />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-             <FormField
-                control={form.control}
-                name="nextSandChange"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel className="text-sm font-medium">Próxima Troca (Prevista)</FormLabel>
-                    <FormControl>
-                    <Input 
-                        type="date" 
-                        {...field} 
-                        value={field.value || ''}
                         className="text-sm"
                     />
                     </FormControl>
