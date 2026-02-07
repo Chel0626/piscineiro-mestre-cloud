@@ -6,7 +6,7 @@ export interface ProductDefinition {
 }
 
 export const STANDARD_PRODUCTS: ProductDefinition[] = [
-  { id: 'cloro-3em1', name: 'Cloro 3 em 1', unit: 'g', category: 'quimico' },
+  { id: 'cloro-multiacao', name: 'Cloro Multiação', unit: 'g', category: 'quimico' },
   { id: 'cloro-estabilizado', name: 'Cloro Estabilizado', unit: 'g', category: 'quimico' },
   { id: 'hipoclorito', name: 'Hipoclorito de Cálcio', unit: 'g', category: 'quimico' },
   { id: 'pastilha-cloro', name: 'Pastilha de Cloro', unit: 'unidades', category: 'quimico' },

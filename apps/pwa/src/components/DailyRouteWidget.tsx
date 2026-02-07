@@ -195,16 +195,15 @@ function SortableClientCard({
           <div className="flex flex-wrap gap-2">
             <Button 
               variant="outline" 
-              size="sm" 
               onClick={(e) => {
                 e.stopPropagation();
                 onCheckout();
               }}
               disabled={isLoading}
-              className="flex-1 min-w-[140px]"
+              className="flex-1 min-w-[140px] h-12 text-sm font-bold"
             >
-              <ListChecks className="mr-2 h-4 w-4" />
-              Registro de Visita
+              <ListChecks className="mr-2 h-5 w-5" />
+              REGISTRAR VISITA
             </Button>
 
             {!client.isRescheduled && canReschedule && (
@@ -218,16 +217,15 @@ function SortableClientCard({
             {!isCompleted && (
               <Button
                 variant="default"
-                size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
                   onFinalize();
                 }}
                 disabled={isLoading}
-                className="flex-1 min-w-[140px]"
+                className="flex-1 min-w-[140px] h-12 text-sm font-bold bg-green-600 hover:bg-green-700"
               >
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Finalizar
+                <CheckCircle className="mr-2 h-5 w-5" />
+                CONCLUIR
               </Button>
             )}
           </div>

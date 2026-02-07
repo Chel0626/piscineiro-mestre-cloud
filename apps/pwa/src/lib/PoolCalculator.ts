@@ -83,13 +83,13 @@ export function calculateTreatment({ poolVolume, ph, alkalinity, chlorine, aspec
     status = 'WARNING';
   }
 
-  // 3. Cloro (Assumindo 3-em-1 e 7 dias como padrão do VisitForm)
+  // 3. Cloro (Assumindo Multiação e 7 dias como padrão do VisitForm)
   const daysUntilNext = 7;
   if (chlorine === 0) {
     // VisitForm: 30g * volume
     steps.push({
       order: order++,
-      product: 'Cloro 3 em 1',
+      product: 'Cloro Multiação',
       amount: Math.round(30 * poolVolume),
       unit: 'g',
       instruction: 'Cloração de choque (nível zero)'
@@ -98,7 +98,7 @@ export function calculateTreatment({ poolVolume, ph, alkalinity, chlorine, aspec
     // VisitForm: volume * 2 * days
     steps.push({
       order: order++,
-      product: 'Cloro 3 em 1 (Manutenção)',
+      product: 'Cloro Multiação (Manutenção)',
       amount: Math.round(poolVolume * 2 * daysUntilNext),
       unit: 'g',
       instruction: 'Manutenção semanal'

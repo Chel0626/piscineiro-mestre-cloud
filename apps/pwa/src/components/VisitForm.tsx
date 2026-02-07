@@ -13,7 +13,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
@@ -33,15 +32,15 @@ interface ProductSuggestion {
 
 
 const formSchema = z.object({
-  waterCondition: z.enum(['cristalina', 'turva', 'verde', 'leitosa', 'decantando'], { message: 'Selecione a condição da água.' }),
+  waterCondition: z.enum(['cristalina', 'turva', 'verde', 'leitosa'], { message: 'Selecione a condição da água.' }),
   ph: z.coerce.number().min(0, { message: 'pH inválido.' }),
   cloro: z.coerce.number().min(0, { message: 'Cloro inválido.' }),
   alcalinidade: z.coerce.number().min(0, { message: 'Alcalinidade inválida.' }),
-  chlorineType: z.enum(['3-em-1', 'estabilizado', 'hipoclorito'], { message: 'Selecione o tipo de cloro.' }),
+  chlorineType: z.enum(['multiacao', 'estabilizado', 'hipoclorito'], { message: 'Selecione o tipo de cloro.' }),
   daysUntilNext: z.coerce.number().min(1).max(30, { message: 'Dias até próxima manutenção deve ser entre 1 e 30.' }),
-  productsUsed: z.string().optional(), // Ex: "Cloro 2L, Algicida 100ml"
-  checklist: z.string().optional(), // Ex: "Escovação, Aspiração, Retrolavagem"
-  productsToRequest: z.string().optional(), // Ex: "Pastilha de Cloro (5), Algicída (2)"
+  productsUsed: z.string().optional(), // Ex: "Cloro 2kg, Algicida 100ml"
+  checklist: z.string().optional(), // Ex: "Escovação, Aspirar, Retrolavagem"
+  productsToRequest: z.string().optional(), // Ex: "Pastilha de Cloro (5), Algicida (2)"
   description: z.string().optional(),
   departureTime: z.string().optional(),
 });
@@ -79,7 +78,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   
   // Opções de processos disponíveis
   const processOptions = [
-    'Aspiração',
+    'Aspirar',
     'Peneirar',
     'Escovar Paredes e Fundo',
     'Limpar Borda',
@@ -105,7 +104,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       ph: initialData?.ph || 7.4,
       cloro: initialData?.cloro || 0,
       alcalinidade: initialData?.alcalinidade || 100,
-      chlorineType: initialData?.chlorineType || '3-em-1',
+      chlorineType: initialData?.chlorineType || 'multiacao',
       daysUntilNext: initialData?.daysUntilNext || 7,
       productsUsed: initialData?.productsUsed || '',
       checklist: initialData?.checklist || '',
@@ -165,14 +164,14 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         suggestions.push({ id: 'redutor-ph', name: 'Redutor de pH', quantity: Math.round(redutorNecessario), unit: 'ml' });
       }
       if (cloro === 0) {
-        if (chlorineType === '3-em-1') {
-          suggestions.push({ id: 'cloro-3em1', name: 'Cloro 3 em 1', quantity: Math.round(30 * volume), unit: 'g' });
+        if (chlorineType === 'multiacao') {
+          suggestions.push({ id: 'cloro-multiacao', name: 'Cloro Multiação', quantity: Math.round(30 * volume), unit: 'g' });
         } else if (chlorineType === 'estabilizado' || chlorineType === 'hipoclorito') {
           suggestions.push({ id: chlorineType === 'estabilizado' ? 'cloro-estabilizado' : 'hipoclorito', name: chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio', quantity: Math.round(15 * volume), unit: 'g' });
         }
       } else if (cloro >= 1 && cloro <= 2) {
-        if (chlorineType === '3-em-1') {
-          suggestions.push({ id: 'cloro-3em1', name: 'Cloro 3 em 1 (Manutenção)', quantity: Math.round(volume * 2 * daysUntilNext), unit: 'g' });
+        if (chlorineType === 'multiacao') {
+          suggestions.push({ id: 'cloro-multiacao', name: 'Cloro Multiação (Manutenção)', quantity: Math.round(volume * 2 * daysUntilNext), unit: 'g' });
         } else if (chlorineType === 'estabilizado' || chlorineType === 'hipoclorito') {
           suggestions.push({ id: chlorineType === 'estabilizado' ? 'cloro-estabilizado' : 'hipoclorito', name: `${chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio'} (Manutenção)`, quantity: Math.round(volume * 1 * daysUntilNext), unit: 'g' });
         }
@@ -250,7 +249,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     
     const selectedProds = suggestedProducts
       .filter(p => newSelected.has(p.id))
-      .map(p => `${p.name} ${p.quantity}${p.unit}`)
+      .map(p => `${p.name} (${p.quantity}${p.unit})`)
       .join(', ');
     form.setValue('productsUsed', selectedProds);
   };
@@ -347,21 +346,31 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardTitle>Passo 1/5: Condições Iniciais</CardTitle>
               <CardDescription>Informe o estado atual da piscina</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
               <FormField
                 control={form.control}
                 name="waterCondition"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Condição da Água</FormLabel>
+                    <FormLabel className="text-lg font-bold">Condição da Água</FormLabel>
                     <FormControl>
-                      <select className="flex w-full rounded-md border bg-background px-3 py-2" {...field}>
-                        <option value="cristalina">✨ Cristalina</option>
-                        <option value="turva">🌫️ Turva</option>
-                        <option value="verde">🟢 Verde</option>
-                        <option value="leitosa">🥛 Leitosa</option>
-                        <option value="decantando">⏳ Decantando</option>
-                      </select>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { value: 'cristalina', label: '✨ Cristalina' },
+                          { value: 'turva', label: '🌫️ Turva' },
+                          { value: 'verde', label: '🟢 Verde' },
+                          { value: 'leitosa', label: '🥛 Leitosa' }
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => field.onChange(opt.value)}
+                            className={`p-3 rounded-lg border-2 text-sm font-medium transition-all ${field.value === opt.value ? 'border-primary bg-primary/10 text-primary' : 'border-muted bg-background'}`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
                     </FormControl>
                   </FormItem>
                 )}
@@ -371,13 +380,24 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 name="chlorineType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tipo de Cloro</FormLabel>
+                    <FormLabel className="text-lg font-bold">Tipo de Cloro</FormLabel>
                     <FormControl>
-                      <select className="flex w-full rounded-md border bg-background px-3 py-2" {...field}>
-                        <option value="3-em-1">Cloro 3 em 1</option>
-                        <option value="estabilizado">Cloro Estabilizado</option>
-                        <option value="hipoclorito">Hipoclorito de Cálcio</option>
-                      </select>
+                      <div className="flex flex-col gap-2">
+                        {[
+                          { value: 'multiacao', label: 'Cloro Multiação' },
+                          { value: 'estabilizado', label: 'Cloro Estabilizado' },
+                          { value: 'hipoclorito', label: 'Hipoclorito de Cálcio' }
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => field.onChange(opt.value)}
+                            className={`p-3 rounded-lg border-2 text-left text-sm font-medium transition-all ${field.value === opt.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' : 'border-muted bg-background'}`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
                     </FormControl>
                   </FormItem>
                 )}
@@ -387,18 +407,25 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 name="daysUntilNext"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Dias até próxima visita</FormLabel>
-                    <div className="flex items-center gap-4">
-                      <Button type="button" variant="outline" onClick={() => field.onChange(Math.max(1, Number(field.value) - 1))}>-</Button>
-                      <span className="text-xl font-bold">{field.value}</span>
-                      <Button type="button" variant="outline" onClick={() => field.onChange(Math.min(30, Number(field.value) + 1))}>+</Button>
+                    <FormLabel className="text-lg font-bold">Dias até próxima visita</FormLabel>
+                    <div className="flex items-center justify-between bg-muted/30 p-4 rounded-xl">
+                      <Button type="button" variant="secondary" className="h-14 w-14 rounded-full shadow-md" onClick={() => field.onChange(Math.max(1, Number(field.value) - 1))}>
+                        <Minus className="h-6 w-6" />
+                      </Button>
+                      <div className="flex flex-col items-center">
+                        <span className="text-3xl font-black">{field.value}</span>
+                        <span className="text-xs uppercase text-muted-foreground font-bold">Dias</span>
+                      </div>
+                      <Button type="button" variant="secondary" className="h-14 w-14 rounded-full shadow-md" onClick={() => field.onChange(Math.min(31, Number(field.value) + 1))}>
+                        <Plus className="h-6 w-6" />
+                      </Button>
                     </div>
                   </FormItem>
                 )}
               />
             </CardContent>
             <CardFooter>
-              <Button onClick={handleNext} className="w-full">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button onClick={handleNext} className="w-full h-14 text-lg">Avançar <ArrowRight className="ml-2 h-5 w-5" /></Button>
             </CardFooter>
           </Card>
         )}
@@ -418,22 +445,39 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                     control={form.control}
                     name={param as any}
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="capitalize">{param === 'ph' ? 'pH' : param}</FormLabel>
-                        <div className="flex items-center gap-4">
-                          <Button type="button" variant="outline" size="sm" onClick={() => {
-                            const val = Number(field.value);
-                            if (param === 'ph') field.onChange((val - 0.2).toFixed(1));
-                            else if (param === 'cloro') field.onChange(Math.max(0, val - 1));
-                            else field.onChange(Math.max(0, val - 10));
-                          }}>-</Button>
-                          <span className="min-w-[60px] text-center font-mono text-lg">{Number(field.value).toFixed(param === 'ph' ? 1 : 0)}</span>
-                          <Button type="button" variant="outline" size="sm" onClick={() => {
-                            const val = Number(field.value);
-                            if (param === 'ph') field.onChange((val + 0.2).toFixed(1));
-                            else if (param === 'cloro') field.onChange(val + 1);
-                            else field.onChange(val + 10);
-                          }}>+</Button>
+                      <FormItem className="bg-muted/20 p-3 rounded-xl border border-muted">
+                        <FormLabel className="capitalize text-sm font-bold">{param === 'ph' ? 'pH' : param}</FormLabel>
+                        <div className="flex items-center justify-between mt-1">
+                          <Button 
+                            type="button" 
+                            variant="secondary" 
+                            className="h-12 w-12 rounded-full shadow-sm" 
+                            onClick={() => {
+                              const val = Number(field.value);
+                              if (param === 'ph') field.onChange((val - 0.2).toFixed(1));
+                              else if (param === 'cloro') field.onChange(Math.max(0, val - 1));
+                              else field.onChange(Math.max(0, val - 10));
+                            }}
+                          >
+                            <Minus className="h-5 w-5" />
+                          </Button>
+                          <div className="flex flex-col items-center">
+                            <span className="text-2xl font-mono font-bold">{Number(field.value).toFixed(param === 'ph' ? 1 : 0)}</span>
+                            <span className="text-[10px] uppercase text-muted-foreground">{param === 'ph' ? 'escala' : 'ppm'}</span>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="secondary" 
+                            className="h-12 w-12 rounded-full shadow-sm" 
+                            onClick={() => {
+                              const val = Number(field.value);
+                              if (param === 'ph') field.onChange((val + 0.2).toFixed(1));
+                              else if (param === 'cloro') field.onChange(val + 1);
+                              else field.onChange(val + 10);
+                            }}
+                          >
+                            <Plus className="h-5 w-5" />
+                          </Button>
                         </div>
                       </FormItem>
                     )}
@@ -442,17 +486,29 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               </div>
 
               {suggestedProducts.length > 0 && (
-                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg border border-green-200 dark:border-green-800">
-                  <h4 className="font-bold text-green-800 dark:text-green-200 mb-2">Sugestões de Aplicação</h4>
-                  <div className="space-y-2">
-                    {suggestedProducts.map((p) => (
-                      <div key={p.id} className="flex items-center gap-2">
-                        <Checkbox id={p.id} checked={selectedProductIds.has(p.id)} onCheckedChange={() => toggleProduct(p.id)} />
-                        <label htmlFor={p.id} className="text-sm cursor-pointer flex-1 text-gray-900 dark:text-gray-100">
-                          {p.name} <span className="font-bold text-green-600 dark:text-green-400">({p.quantity}{p.unit})</span>
-                        </label>
-                      </div>
-                    ))}
+                <div className="bg-green-50 dark:bg-green-900/10 p-4 rounded-xl border-2 border-green-200 dark:border-green-800">
+                  <h4 className="font-black text-green-800 dark:text-green-200 mb-3 text-xs uppercase tracking-wider flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4" /> Sugestões de Aplicação
+                  </h4>
+                  <div className="space-y-3">
+                    {suggestedProducts.map((p) => {
+                      const isSelected = selectedProductIds.has(p.id);
+                      return (
+                        <div 
+                          key={p.id} 
+                          onClick={() => toggleProduct(p.id)}
+                          className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all active:scale-95 cursor-pointer ${isSelected ? 'border-green-600 bg-green-100 dark:bg-green-900/40 text-green-900 dark:text-green-100' : 'border-dashed border-green-300 dark:border-green-800 opacity-70'}`}
+                        >
+                          <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'bg-green-600 border-green-600' : 'border-green-400'}`}>
+                            {isSelected && <CheckCircle2 className="h-4 w-4 text-white" />}
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-bold uppercase">{p.name}</p>
+                            <p className="text-xs font-mono">{p.quantity} {p.unit}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -461,16 +517,34 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 control={form.control}
                 name="productsUsed"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Produtos Utilizados (Texto)</FormLabel>
-                    <FormControl><Input {...field} placeholder="Ex: Cloro 200g" /></FormControl>
+                  <FormItem className="space-y-2">
+                    <FormLabel className="text-sm font-bold uppercase tracking-tight">Outros Produtos Utilizados</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <textarea 
+                          className="flex min-h-[100px] w-full rounded-xl border-2 bg-muted/10 px-4 py-3 text-base focus-visible:ring-primary font-medium transition-all focus:bg-background" 
+                          {...field} 
+                          placeholder="Digite aqui outros produtos aplicados que não estão nas sugestões..." 
+                        />
+                        {field.value && (
+                          <button 
+                            type="button" 
+                            onClick={() => field.onChange('')}
+                            className="absolute top-3 right-3 p-2 bg-muted rounded-full text-muted-foreground hover:text-destructive"
+                          >
+                            <Plus className="h-4 w-4 rotate-45" />
+                          </button>
+                        )}
+                      </div>
+                    </FormControl>
+                    <p className="text-[10px] text-muted-foreground italic">Dica: Toque acima para descrever qualquer aplicação extra.</p>
                   </FormItem>
                 )}
               />
             </CardContent>
             <CardFooter className="flex gap-2">
-              <Button variant="outline" onClick={handleBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
-              <Button onClick={handleNext} className="flex-1">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button variant="outline" onClick={handleBack} className="h-12"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+              <Button onClick={handleNext} className="flex-1 h-12">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
             </CardFooter>
           </Card>
         )}
@@ -480,19 +554,35 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
           <Card className="animate-in fade-in slide-in-from-right-4 duration-300 border-none shadow-none">
             <CardHeader>
               <CardTitle>Passo 3/5: Checklist de Serviços</CardTitle>
-              <CardDescription>O que foi realizado hoje?</CardDescription>
+              <CardDescription>Toque nos serviços realizados hoje</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {processOptions.map((process) => (
-                <div key={process} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent cursor-pointer" onClick={() => toggleProcess(process)}>
-                  <Checkbox checked={selectedProcesses.includes(process)} onCheckedChange={() => toggleProcess(process)} />
-                  <label className="text-sm font-medium cursor-pointer flex-1">{process}</label>
-                </div>
-              ))}
+            <CardContent>
+              <div className="grid grid-cols-2 gap-3">
+                {processOptions.map((process) => {
+                  const isSelected = selectedProcesses.includes(process);
+                  return (
+                    <button
+                      key={process}
+                      type="button"
+                      onClick={() => toggleProcess(process)}
+                      className={`
+                        flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all active:scale-95 text-center h-24
+                        ${isSelected 
+                          ? 'border-primary bg-primary/10 text-primary' 
+                          : 'border-muted bg-background text-muted-foreground'
+                        }
+                      `}
+                    >
+                      <span className="text-sm font-bold leading-tight uppercase">{process}</span>
+                      {isSelected && <CheckCircle2 className="mt-2 h-4 w-4" />}
+                    </button>
+                  );
+                })}
+              </div>
             </CardContent>
             <CardFooter className="flex gap-2">
-              <Button variant="outline" onClick={handleBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
-              <Button onClick={handleNext} className="flex-1">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button variant="outline" onClick={handleBack} className="h-12"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+              <Button onClick={handleNext} className="flex-1 h-12">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
             </CardFooter>
           </Card>
         )}
@@ -504,25 +594,42 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardTitle>Passo 4/5: Solicitar Produtos</CardTitle>
               <CardDescription>O que está faltando no cliente?</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 max-h-[60vh] overflow-y-auto">
-              {productOptions.map((product) => (
-                <div key={product.id} className="flex items-center justify-between p-2 border rounded-md">
-                  <span className="text-sm font-medium">{product.name}</span>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => updateProductQuantity(product.id, (selectedProductsToRequest[product.id] || 0) - 1)} disabled={!selectedProductsToRequest[product.id]}>
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                    <span className="w-8 text-center">{selectedProductsToRequest[product.id] || 0}</span>
-                    <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => updateProductQuantity(product.id, (selectedProductsToRequest[product.id] || 0) + 1)}>
-                      <Plus className="h-4 w-4" />
-                    </Button>
+            <CardContent className="space-y-3 max-h-[60vh] overflow-y-auto pb-4">
+              {productOptions.map((product) => {
+                const quantity = selectedProductsToRequest[product.id] || 0;
+                return (
+                  <div key={product.id} className={`flex items-center justify-between p-4 border-2 rounded-xl transition-colors ${quantity > 0 ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20' : 'border-muted'}`}>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold uppercase">{product.name}</span>
+                      <span className="text-xs text-muted-foreground">{product.unit}</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <Button 
+                        type="button" 
+                        variant="secondary" 
+                        className="h-12 w-12 rounded-full shadow-md" 
+                        onClick={() => updateProductQuantity(product.id, quantity - 1)} 
+                        disabled={!quantity}
+                      >
+                        <Minus className="h-6 w-6" />
+                      </Button>
+                      <span className="w-8 text-center text-xl font-bold">{quantity}</span>
+                      <Button 
+                        type="button" 
+                        variant="secondary" 
+                        className="h-12 w-12 rounded-full shadow-md active:bg-orange-200" 
+                        onClick={() => updateProductQuantity(product.id, quantity + 1)}
+                      >
+                        <Plus className="h-6 w-6" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
             <CardFooter className="flex gap-2">
-              <Button variant="outline" onClick={handleBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
-              <Button onClick={handleNext} className="flex-1">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <Button variant="outline" onClick={handleBack} className="h-12"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
+              <Button onClick={handleNext} className="flex-1 h-12">Avançar <ArrowRight className="ml-2 h-4 w-4" /></Button>
             </CardFooter>
           </Card>
         )}
@@ -534,13 +641,13 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardTitle>Passo 5/5: Finalizar Visita</CardTitle>
               <CardDescription>Revise e encerre o atendimento</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
               {/* Captura de Foto da Piscina - Workers e Solos */}
               {(role === 'worker' || role === 'solo') && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
-                  <h4 className="font-bold text-blue-800 dark:text-blue-200 mb-3 flex items-center gap-2">
+                <div className="bg-blue-50 dark:bg-blue-900/10 p-5 rounded-xl border border-blue-200 dark:border-blue-800">
+                  <h4 className="font-black text-blue-800 dark:text-blue-200 mb-4 flex items-center gap-2 text-xs uppercase tracking-wider">
                     <Camera className="h-4 w-4" />
-                    Foto da Piscina
+                    Foto da Piscina (Obrigatório)
                   </h4>
                   <PhotoCapture
                     onCapture={(blob, preview) => {
@@ -561,10 +668,12 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 name="departureTime"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Horário de Saída</FormLabel>
+                    <FormLabel className="text-sm font-bold uppercase tracking-tight">Horário de Saída</FormLabel>
                     <div className="flex gap-2">
-                      <FormControl><Input type="time" {...field} /></FormControl>
-                      <Button type="button" variant="outline" onClick={() => form.setValue('departureTime', getCurrentTime())}>Agora</Button>
+                      <FormControl>
+                        <Input type="time" {...field} className="h-14 text-xl font-mono text-center" />
+                      </FormControl>
+                      <Button type="button" variant="secondary" className="h-14 px-6 font-bold" onClick={() => form.setValue('departureTime', getCurrentTime())}>AGORA</Button>
                     </div>
                   </FormItem>
                 )}
@@ -574,17 +683,23 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Observações Gerais</FormLabel>
-                    <FormControl><textarea className="flex min-h-[100px] w-full rounded-md border bg-background px-3 py-2 text-sm" {...field} placeholder="Alguma observação importante?" /></FormControl>
+                    <FormLabel className="text-sm font-bold uppercase tracking-tight">Observações Gerais</FormLabel>
+                    <FormControl>
+                      <textarea 
+                        className="flex min-h-[120px] w-full rounded-xl border-2 bg-background px-4 py-3 text-base focus-visible:ring-primary" 
+                        {...field} 
+                        placeholder="Alguma observação sobre o estado da piscina ou do local?" 
+                      />
+                    </FormControl>
                   </FormItem>
                 )}
               />
             </CardContent>
-            <CardFooter className="flex gap-2">
-              <Button variant="outline" onClick={handleBack}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Button>
-              <Button onClick={handleFinalize} disabled={isLoading} className="flex-1 bg-green-600 hover:bg-green-700 text-white">
-                {isLoading ? 'Salvando...' : 'Finalizar e Salvar'} <CheckCircle2 className="ml-2 h-4 w-4" />
+            <CardFooter className="flex flex-col gap-3 mt-4">
+              <Button onClick={handleFinalize} disabled={isLoading} className="w-full h-16 bg-green-600 hover:bg-green-700 text-white text-lg font-bold shadow-lg shadow-green-200 dark:shadow-none">
+                {isLoading ? 'Salvando...' : 'FINALIZAR E SALVAR'} <CheckCircle2 className="ml-2 h-6 w-6" />
               </Button>
+              <Button variant="ghost" onClick={handleBack} className="w-full h-12 text-muted-foreground"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar para revisão</Button>
             </CardFooter>
           </Card>
         )}
