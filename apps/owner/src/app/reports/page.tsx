@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, ArrowLeft, Send, Eye, MessageCircle, Filter } from "lucide-react";
+import { CheckCircle2, Clock, ArrowLeft, Send, Eye, MessageCircle, Filter, Download, ImageIcon } from "lucide-react";
 import { Header } from "@/components/Header";
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -348,11 +348,25 @@ export default function ReportsPage() {
 
   const ReportCard = ({ report }: { report: Report }) => (
     <Card 
-      className={`border-l-4 cursor-pointer hover:shadow-md transition-shadow ${
+      className={`overflow-hidden border-l-4 hover:shadow-md transition-shadow ${
         report.status === 'pendente' ? 'border-l-yellow-500' : 'border-l-green-500'
       }`}
-      onClick={() => openReportDetail(report.id)}
     >
+      {report.details?.photo_url && (
+        <div 
+          className="relative w-full h-48 overflow-hidden cursor-pointer bg-muted"
+          onClick={() => openReportDetail(report.id)}
+        >
+          <img 
+            src={report.details.photo_url} 
+            alt="Piscina" 
+            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute top-2 right-2 bg-black/50 backdrop-blur-sm text-white px-2 py-1 rounded-md text-[10px] flex items-center gap-1 font-medium">
+            <ImageIcon className="h-3 w-3" /> Foto da Visita
+          </div>
+        </div>
+      )}
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <div>
@@ -417,13 +431,13 @@ export default function ReportsPage() {
         {report.details?.products_to_request && (
           <div className="mt-2">
             <span className="text-xs text-muted-foreground block">📦 Solicitação de Produtos</span>
-            <span className="whitespace-pre-line">{report.details.products_to_request}</span>
+            <span className="whitespace-pre-line font-medium text-blue-700">{report.details.products_to_request}</span>
           </div>
         )}
         {report.details?.description && (
-          <div className="mt-2">
-            <span className="text-xs text-muted-foreground block">📝 Observações</span>
-            <span className="whitespace-pre-line">{report.details.description}</span>
+          <div className="mt-2 text-xs italic text-muted-foreground">
+            <span className="block not-italic font-semibold text-foreground">📝 Observações</span>
+            "{report.details.description}"
           </div>
         )}
         <div className="pt-2 border-t flex justify-between items-center mt-2">
@@ -436,22 +450,45 @@ export default function ReportsPage() {
           </span>
         </div>
       </CardContent>
-      <CardFooter className="flex gap-2 pt-0">
-        <Button 
-          variant="outline" 
-          size="sm" 
-          className="flex-1"
-          onClick={(e) => {
-            e.stopPropagation();
-            openReportDetail(report.id);
-          }}
-        >
-          <Eye className="mr-1 h-3 w-3" /> Ver Detalhes
-        </Button>
+      <CardFooter className="flex flex-col gap-2 pt-0">
+        <div className="flex gap-2 w-full">
+          {report.details?.photo_url && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+              asChild
+            >
+              <a 
+                href={report.details.photo_url} 
+                download={`piscina-${report.clients?.name || 'cliente'}.jpg`}
+                target="_blank" 
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                }}
+              >
+                <Download className="mr-1 h-3 w-3" /> Baixar Foto
+              </a>
+            </Button>
+          )}
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="flex-1 text-muted-foreground hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              openReportDetail(report.id);
+            }}
+          >
+            <Eye className="mr-1 h-3 w-3" /> Detalhes
+          </Button>
+        </div>
+
         {report.status === 'pendente' ? (
           <Button 
             size="sm" 
-            className="flex-1 bg-blue-600 hover:bg-blue-700"
+            className="w-full bg-blue-600 hover:bg-blue-700 shadow-sm"
             onClick={(e) => handleApprove(report.id, e)}
           >
             <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar & Enviar WhatsApp
@@ -459,10 +496,10 @@ export default function ReportsPage() {
         ) : report.status === 'enviado' ? (
           <Button 
             size="sm" 
-            className="flex-1 bg-gray-600 hover:bg-gray-700 text-white"
+            className="w-full bg-gray-600 hover:bg-gray-700 text-white"
             onClick={(e) => handleComplete(report.id, e)}
           >
-            <CheckCircle2 className="mr-1 h-3 w-3" /> Finalizar
+            <CheckCircle2 className="mr-1 h-3 w-3" /> Finalizar Visita
           </Button>
         ) : null}
       </CardFooter>

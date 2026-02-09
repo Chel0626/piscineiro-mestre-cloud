@@ -1,6 +1,6 @@
 {
-  "/api/workers/route": "app/api/workers/route.js",
   "/_not-found/page": "app/_not-found/page.js",
+  "/api/workers/route": "app/api/workers/route.js",
   "/access-denied/page": "app/access-denied/page.js",
   "/clients/[id]/page": "app/clients/[id]/page.js",
   "/clients/page": "app/clients/page.js",

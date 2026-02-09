@@ -146,6 +146,30 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/reports": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/reports",
+      "dataRoute": "/reports.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/routes": {
       "experimentalBypassFor": [
         {
@@ -193,37 +217,13 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
-    },
-    "/reports": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/reports",
-      "dataRoute": "/reports.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "d03b28ea6418171bde49c1d2978afd73",
-    "previewModeSigningKey": "f5551ba5fba5c0c055c860f6efbbeb7c59786779964f048aef8f29a631856ef2",
-    "previewModeEncryptionKey": "39f208cd0f0c89dc81f83acccdecc7b71e3120f746a7ea8db58a9d86da422e60"
+    "previewModeId": "80384db5dd510177488f0fde386762d1",
+    "previewModeSigningKey": "d5dc3e6ce24ade9d1784cae4ad7919302e5c588853cbeb300a5742e52757c9c3",
+    "previewModeEncryptionKey": "041c1db087e172ce17a3622a4ec02adba79e71e222b267f9e308c0f85aeb0a83"
   }
 }
