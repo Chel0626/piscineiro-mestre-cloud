@@ -65,7 +65,7 @@ interface VisitFormProps {
 }
 
 export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish }: VisitFormProps) {
-  const { client } = useClientDetails(clientId);
+  const { client, visits } = useClientDetails(clientId);
   const { role } = useAuth();
   const [step, setStep] = useState(1);
   
@@ -120,6 +120,27 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       departureTime: initialData?.departureTime || getCurrentTime(),
     },
   });
+
+  // Carregar dados da última visita para inicializar parâmetros se for uma nova visita
+  useEffect(() => {
+    if (visits && visits.length > 0 && !initialData) {
+      const lastVisit = visits[0];
+      
+      // Só atualizamos os valores se o form ainda estiver com os valores padrão
+      // para evitar sobrescrever o que o usuário já possa ter começado a digitar
+      const currentValues = form.getValues();
+      const isDefault = 
+        currentValues.ph === 7.4 && 
+        currentValues.cloro === 0 && 
+        currentValues.alcalinidade === 100;
+
+      if (isDefault) {
+        if (lastVisit.ph !== undefined) form.setValue('ph', lastVisit.ph);
+        if (lastVisit.cloro !== undefined) form.setValue('cloro', lastVisit.cloro);
+        if (lastVisit.alcalinidade !== undefined) form.setValue('alcalinidade', lastVisit.alcalinidade);
+      }
+    }
+  }, [visits, initialData, form]);
 
   // Carregar processos selecionados do checklist inicial
   useEffect(() => {

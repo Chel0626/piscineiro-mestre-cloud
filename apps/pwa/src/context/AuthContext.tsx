@@ -79,7 +79,7 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
         
         // Define o cookie de autenticação para o middleware (opcional, dependendo de como o middleware está configurado)
         document.cookie = `sb-access-token=${session.access_token}; path=/; max-age=${session.expires_in}; SameSite=Lax`;
-        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=${session.expires_in}; SameSite=Lax`;
+        document.cookie = `sb-refresh-token=${session.refresh_token}; path=/; max-age=2592000; SameSite=Lax`; // 30 dias
       } else {
         console.log('AuthContext: Usuário não logado');
         setTenant(null);

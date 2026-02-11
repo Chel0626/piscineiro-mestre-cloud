@@ -67,6 +67,11 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
   }, [user, authLoading, isProtectedRoute, isSetupRoute, router, profileChecked]);
 
   if (isProtectedRoute) {
+    if (!user && !authLoading) {
+      router.push('/login');
+      return null;
+    }
+
     if (user && !user.email_confirmed_at) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">

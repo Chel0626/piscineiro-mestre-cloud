@@ -48,7 +48,7 @@ export default function SignupPage() {
 
       if (data.session) {
         document.cookie = `sb-access-token=${data.session.access_token}; path=/; max-age=${data.session.expires_in}; SameSite=Lax`;
-        document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${data.session.expires_in}; SameSite=Lax`;
+        document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=2592000; SameSite=Lax`; // 30 dias
         toast.success('Conta criada com sucesso!');
         router.push('/dashboard');
       } else if (data.user && !data.session) {

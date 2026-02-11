@@ -67,7 +67,7 @@ export default function LoginPage() {
       // Para manter compatibilidade com middleware existente que espera cookies:
       if (data.session) {
         document.cookie = `sb-access-token=${data.session.access_token}; path=/; max-age=${data.session.expires_in}; SameSite=Lax`;
-        document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${data.session.expires_in}; SameSite=Lax`;
+        document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=2592000; SameSite=Lax`; // 30 dias
       }
 
       router.push('/dashboard');

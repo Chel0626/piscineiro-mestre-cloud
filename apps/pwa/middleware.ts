@@ -9,14 +9,15 @@ export function middleware(request: NextRequest) {
 
   // Verifica token do Supabase (setado manualmente no login/signup)
   const token = request.cookies.get('sb-access-token')?.value;
+  const refreshToken = request.cookies.get('sb-refresh-token')?.value;
 
-  // Se tentando acessar rota protegida SEM token, vai para o login
-  if (!isPublicPath && !token) {
+  // Se tentando acessar rota protegida SEM token E SEM refresh token, vai para o login
+  if (!isPublicPath && !token && !refreshToken) {
     return NextResponse.redirect(new URL('/login', request.nextUrl));
   }
 
-  // Se tentando acessar rota pública COM token, vai para o dashboard
-  if (isPublicPath && token) {
+  // Se tentando acessar rota pública COM token (ou refresh token), vai para o dashboard
+  if (isPublicPath && (token || refreshToken)) {
     return NextResponse.redirect(new URL('/dashboard', request.nextUrl));
   }
   
