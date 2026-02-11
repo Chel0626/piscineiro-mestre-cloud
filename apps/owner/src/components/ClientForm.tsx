@@ -121,7 +121,8 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                     type="number" 
                     placeholder="Ex: 45" 
                     {...field} 
-                    onChange={e => field.onChange(e.target.value ? Number(e.target.value) : 0)}
+                    value={field.value === undefined || field.value === 0 ? '' : field.value}
+                    onChange={e => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
                     className="text-sm"
                   />
                 </FormControl>
