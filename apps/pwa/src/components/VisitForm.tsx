@@ -184,41 +184,59 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     const checkActiveRequests = async () => {
       if (!clientId) return;
       
+      console.log('🔄 Buscando solicitações ativas para o cliente:', clientId);
       const activeRequest = await getActiveRequestForClient(clientId);
+      console.log('📦 Solicitação ativa encontrada:', activeRequest);
+
       if (activeRequest) {
         setActiveProductRequestId(activeRequest.id);
         setActiveProductRequestStatus(activeRequest.status as 'pending' | 'approved');
         
+        // Unificar 'products' e 'items' para retrocompatibilidade
+        const productsList = (activeRequest.products || (activeRequest as any).items || []) as string[];
+        console.log('📋 Lista de produtos bruta:', productsList);
+
         // Colocar os produtos no campo de texto também como fallback/visualização
-        form.setValue('productsToRequest', activeRequest.products.join('\n'));
+        form.setValue('productsToRequest', productsList.join('\n'));
         
         // Parsear os produtos da requisição para o estado local
         const productsMap: Record<string, number> = {};
         const initialIds = new Set<string>();
 
-        activeRequest.products.forEach(line => {
+        productsList.forEach(line => {
+          console.log('🔍 Analisando linha:', line);
           // O formato salvo no banco é "Nome (Qtd)" ou apenas o nome se for texto livre
+          // Ajustado regex para ser mais flexível com espaços e parênteses
           const match = line.match(/(.+?)\s*\((\d+)\)/);
           if (match) {
             const [, name, qty] = match;
+            const cleanedName = name.trim().toLowerCase();
             // Tentar achar o ID pelo Nome
-            const product = productOptions.find(p => p.name.toLowerCase() === name.toLowerCase());
+            const product = productOptions.find(p => p.name.toLowerCase() === cleanedName);
             if (product) {
-              productsMap[product.id] = parseInt(qty, 10);
+              productsMap[product.id] = (productsMap[product.id] || 0) + parseInt(qty, 10);
               initialIds.add(product.id);
+              console.log(`✅ Produto mapeado: ${product.name} id=${product.id} qty=${qty}`);
+            } else {
+              console.log(`⚠️ Nome de produto estruturado não reconhecido: "${name}"`);
             }
           } else {
             // Se for texto livre, tentar achar pelo nome exato
-            const product = productOptions.find(p => p.name.toLowerCase() === line.toLowerCase());
+            const cleanedLine = line.trim().toLowerCase();
+            const product = productOptions.find(p => p.name.toLowerCase() === cleanedLine);
             if (product) {
-              productsMap[product.id] = 1;
+              productsMap[product.id] = (productsMap[product.id] || 0) + 1;
               initialIds.add(product.id);
+              console.log(`✅ Produto de texto livre mapeado: ${product.name}`);
+            } else {
+              console.log(`ℹ️ Linha tratada apenas como texto (não mapeada para ID): "${line}"`);
             }
           }
         });
         
+        console.log('🎯 Mapa final de produtos:', productsMap);
         if (Object.keys(productsMap).length > 0) {
-          setSelectedProductsToRequest(productsMap);
+          setSelectedProductsToRequest(prev => ({ ...prev, ...productsMap }));
           setInitialProductRequestIds(initialIds);
         }
       }
