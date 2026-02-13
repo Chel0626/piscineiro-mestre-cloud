@@ -28,7 +28,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { STANDARD_PRODUCTS } from '@/lib/products';
+import { ActionIcon } from '@/components/ui/action-icon';
 import { PhotoCapture } from './PhotoCapture';
+import { useProductRequests } from '@/hooks/useProductRequests';
 
 interface ProductSuggestion {
   id: string;
@@ -57,7 +59,7 @@ type VisitFormData = z.infer<typeof formSchema>;
 export type { VisitFormData };
 
 interface VisitFormProps {
-  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null) => void;
+  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null, existingRequestId?: string | null) => void;
   isLoading: boolean;
   clientId: string;
   initialData?: Partial<VisitFormData>;
@@ -67,6 +69,7 @@ interface VisitFormProps {
 export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish }: VisitFormProps) {
   const { client, visits } = useClientDetails(clientId);
   const { role } = useAuth();
+  const { getActiveRequestForClient } = useProductRequests();
   const [step, setStep] = useState(1);
   
   // Estado para foto da piscina
@@ -82,6 +85,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   
   // Estado para Produtos a Solicitar (agora integrado ao passo 4)
   const [selectedProductsToRequest, setSelectedProductsToRequest] = useState<Record<string, number>>({});
+  const [initialProductRequestIds, setInitialProductRequestIds] = useState<Set<string>>(new Set());
+  const [activeProductRequestId, setActiveProductRequestId] = useState<string | null>(null);
   
   // Opções de processos disponíveis
   const processOptions = [
@@ -170,6 +175,53 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       setSelectedProductsToRequest(productsMap);
     }
   }, [initialData?.productsToRequest]);
+
+  // Carregar solicitação de produtos pendente
+  useEffect(() => {
+    const checkActiveRequests = async () => {
+      if (!clientId) return;
+      
+      const activeRequest = await getActiveRequestForClient(clientId);
+      if (activeRequest) {
+        setActiveProductRequestId(activeRequest.id);
+        
+        // Colocar os produtos no campo de texto também como fallback/visualização
+        form.setValue('productsToRequest', activeRequest.products.join('\n'));
+        
+        // Parsear os produtos da requisição para o estado local
+        const productsMap: Record<string, number> = {};
+        const initialIds = new Set<string>();
+
+        activeRequest.products.forEach(line => {
+          // O formato salvo no banco é "Nome (Qtd)" ou apenas o nome se for texto livre
+          const match = line.match(/(.+?)\s*\((\d+)\)/);
+          if (match) {
+            const [, name, qty] = match;
+            // Tentar achar o ID pelo Nome
+            const product = productOptions.find(p => p.name.toLowerCase() === name.toLowerCase());
+            if (product) {
+              productsMap[product.id] = parseInt(qty, 10);
+              initialIds.add(product.id);
+            }
+          } else {
+            // Se for texto livre, tentar achar pelo nome exato
+            const product = productOptions.find(p => p.name.toLowerCase() === line.toLowerCase());
+            if (product) {
+              productsMap[product.id] = 1;
+              initialIds.add(product.id);
+            }
+          }
+        });
+        
+        if (Object.keys(productsMap).length > 0) {
+          setSelectedProductsToRequest(productsMap);
+          setInitialProductRequestIds(initialIds);
+        }
+      }
+    };
+    
+    checkActiveRequests();
+  }, [clientId]);
 
   // Função para calcular produtos
   const calcularProdutos = (
@@ -360,7 +412,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         };
       });
 
-    await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob);
+    await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob, activeProductRequestId);
     setStep(6); // Success step
   };
 
@@ -641,24 +693,42 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                     .map((product) => {
                       const quantity = selectedProductsToRequest[product.id] || 0;
                       const hasQuantity = quantity > 0;
+                      const isInitial = initialProductRequestIds.has(product.id);
+                      
                       return (
                         <div 
                           key={product.id} 
                           className={cn(
                             "flex flex-col p-3 border-2 rounded-2xl transition-all justify-between min-h-[120px]",
-                            hasQuantity 
-                              ? "border-orange-500 bg-orange-500/5 ring-1 ring-orange-500" 
-                              : "border-muted bg-card"
+                            isInitial 
+                              ? "border-blue-500 bg-blue-500/5 ring-1 ring-blue-500 shadow-sm shadow-blue-500/20" 
+                              : hasQuantity 
+                                ? "border-orange-500 bg-orange-500/5 ring-1 ring-orange-500" 
+                                : "border-muted bg-card"
                           )}
                         >
-                          <span className={cn(
-                            "text-[11px] font-black uppercase tracking-tight mb-2 line-clamp-2 leading-tight",
-                            hasQuantity ? "text-orange-700 dark:text-orange-400" : "text-muted-foreground"
-                          )}>
-                            {product.name}
-                          </span>
+                          <div className="flex justify-between items-start mb-2">
+                            <span className={cn(
+                              "text-[11px] font-black uppercase tracking-tight line-clamp-2 leading-tight",
+                              isInitial 
+                                ? "text-blue-700 dark:text-blue-400" 
+                                : hasQuantity 
+                                  ? "text-orange-700 dark:text-orange-400" 
+                                  : "text-muted-foreground"
+                            )}>
+                              {product.name}
+                            </span>
+                            {isInitial && (
+                              <span className="text-[8px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 px-1.5 py-0.5 rounded-full uppercase">
+                                Pendente
+                              </span>
+                            )}
+                          </div>
                           
-                          <div className="flex items-center justify-between bg-muted/40 p-1 rounded-full border border-border/50">
+                          <div className={cn(
+                            "flex items-center justify-between p-1 rounded-full border border-border/50",
+                            isInitial ? "bg-blue-100/50 dark:bg-blue-900/20" : "bg-muted/40"
+                          )}>
                             <Button 
                               type="button" 
                               variant="ghost" 
@@ -667,12 +737,21 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               onClick={() => updateProductQuantity(product.id, Math.max(0, quantity - 1))} 
                               disabled={!hasQuantity}
                             >
-                              <Minus className={cn("h-5 w-5", !hasQuantity ? "text-muted-foreground/30" : "text-orange-600")} />
+                              <Minus className={cn(
+                                "h-5 w-5", 
+                                !hasQuantity 
+                                  ? "text-muted-foreground/30" 
+                                  : isInitial ? "text-blue-600" : "text-orange-600"
+                              )} />
                             </Button>
                             
                             <span className={cn(
                               "flex-1 text-center font-black text-lg tabular-nums",
-                              hasQuantity ? "text-orange-700 dark:text-orange-400" : "text-muted-foreground/50"
+                              isInitial 
+                                ? "text-blue-700 dark:text-blue-400" 
+                                : hasQuantity 
+                                  ? "text-orange-700 dark:text-orange-400" 
+                                  : "text-muted-foreground/50"
                             )}>
                               {quantity}
                             </span>
@@ -684,7 +763,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               className="h-10 w-10 rounded-full hover:bg-white dark:hover:bg-slate-800" 
                               onClick={() => updateProductQuantity(product.id, quantity + 1)}
                             >
-                              <Plus className="h-5 w-5 text-orange-600" />
+                              <Plus className={cn("h-5 w-5", isInitial ? "text-blue-600" : "text-orange-600")} />
                             </Button>
                           </div>
                         </div>
@@ -739,40 +818,88 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                     .map(([id, quantity]) => {
                       const product = productOptions.find(p => p.id === id);
                       if (!product) return null;
+                      const isInitial = initialProductRequestIds.has(id);
+                      
                       return (
                         <div 
                           key={id} 
-                          className="flex items-center justify-between p-3 border-2 border-orange-500/20 bg-orange-500/5 rounded-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+                          className={cn(
+                            "flex items-center justify-between p-3 border-2 rounded-2xl animate-in fade-in slide-in-from-top-2 duration-200",
+                            isInitial 
+                              ? "border-blue-500/30 bg-blue-500/5 shadow-sm" 
+                              : "border-orange-500/20 bg-orange-500/5"
+                          )}
                         >
                           <div className="flex flex-col pl-2">
-                            <span className="text-sm font-black uppercase text-orange-900 dark:text-orange-400 leading-tight">{product.name}</span>
-                            <span className="text-[10px] font-bold text-orange-600 uppercase">Solicitado</span>
+                            <span className={cn(
+                              "text-sm font-black uppercase leading-tight",
+                              isInitial ? "text-blue-900 dark:text-blue-400" : "text-orange-900 dark:text-orange-400"
+                            )}>{product.name}</span>
+                            <span className={cn(
+                              "text-[10px] font-bold uppercase",
+                              isInitial ? "text-blue-600" : "text-orange-600"
+                            )}>
+                              {isInitial ? 'Pendente de visita anterior' : 'Solicitado agora'}
+                            </span>
                           </div>
-                          <div className="flex items-center gap-2 bg-white/50 dark:bg-black/20 p-1 rounded-full border border-orange-200/50 shadow-sm">
+                          <div className={cn(
+                            "flex items-center gap-2 p-1 rounded-full border shadow-sm",
+                            isInitial 
+                              ? "bg-blue-100/50 dark:bg-black/20 border-blue-200/50" 
+                              : "bg-white/50 dark:bg-black/20 border-orange-200/50"
+                          )}>
                             <Button 
                               type="button" 
                               variant="ghost" 
-                              size="icon" 
-                              className="h-10 w-10 rounded-full" 
-                              onClick={() => updateProductQuantity(id, quantity - 1)}
+                              size="icon"
+                              className="h-8 w-8 rounded-full"
+                              onClick={() => updateProductQuantity(id, Math.max(0, quantity - 1))}
                             >
-                              <Minus className="h-5 w-5 text-orange-600" />
+                              <Minus className={cn("h-4 w-4", isInitial ? "text-blue-600" : "text-orange-600")} />
                             </Button>
-                            <span className="w-6 text-center font-black text-xl text-orange-700">{quantity}</span>
+                            <span className={cn(
+                              "w-6 text-center font-bold text-sm",
+                              isInitial ? "text-blue-700 dark:text-blue-400" : "text-orange-700 dark:text-orange-400"
+                            )}>{quantity}</span>
                             <Button 
                               type="button" 
                               variant="ghost" 
-                              size="icon" 
-                              className="h-10 w-10 rounded-full" 
+                              size="icon"
+                              className="h-8 w-8 rounded-full"
                               onClick={() => updateProductQuantity(id, quantity + 1)}
                             >
-                              <Plus className="h-5 w-5 text-orange-600" />
+                              <Plus className={cn("h-4 w-4", isInitial ? "text-blue-600" : "text-orange-600")} />
                             </Button>
                           </div>
                         </div>
                       );
                     })
                   }
+                </div>
+
+                {/* Observações Adicionais */}
+                <div className="space-y-3 pt-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground px-1 flex items-center gap-2">
+                    <MessageSquare className="h-3 w-3" />
+                    Observações Adicionais / Outros Itens
+                  </Label>
+                  <div className="relative">
+                    <Textarea 
+                      placeholder="Ex: Precisa trocar areia do filtro, motobomba com barulho..."
+                      className={cn(
+                        "min-h-[100px] text-sm resize-none rounded-2xl border-2 transition-all duration-200",
+                        form.getValues('other_products') && initialProductRequestIds.size === 0 && !form.getValues('products')?.length
+                          ? "border-blue-500/30 bg-blue-500/5 focus-visible:ring-blue-500"
+                          : "bg-muted/30 focus-visible:ring-orange-500"
+                      )}
+                      {...form.register('other_products')}
+                    />
+                    {form.getValues('other_products') && !initialProductRequestIds.has('other_products') && (
+                      <div className="absolute top-2 right-4 pointer-events-none">
+                        <span className="text-[10px] font-black uppercase text-blue-500/40 bg-blue-50/50 px-1.5 py-0.5 rounded border border-blue-200/50">Pendente</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </CardContent>

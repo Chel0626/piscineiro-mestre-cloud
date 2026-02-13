@@ -31,7 +31,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     }));
   };
 
-  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null) => {
+  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null, existingProductRequestId?: string | null) => {
     if (!clientId || !client) return;
     setIsSubmitting(true);
     try {
@@ -90,55 +90,86 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
 
       if (visitError) throw visitError;
 
-      // 2. Create Product Request
+      // 2. Create or Update Product Request
       console.log('structuredRequestedProducts:', structuredRequestedProducts);
       let createdProductRequest = false;
+      
+      const prepareProductRequest = (products: string[]) => ({
+        tenant_id: (client as any)?.tenant_id || tenant?.id,
+        client_id: clientId,
+        user_id: user.id,
+        client_name: client.name,
+        products: products,
+        status: 'pending',
+        request_date: new Date().toISOString(),
+        visit_id: visit.id
+      });
+
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
         const productsList = structuredRequestedProducts.map((p: any) => `${p.name} (${p.quantity})`);
-        const { error: requestError } = await supabase
-          .from('product_requests')
-          .insert({
-            tenant_id: (client as any)?.tenant_id || tenant?.id,
-            client_id: clientId,
-            user_id: user.id,
-            client_name: client.name,
-            products: productsList,
-            status: 'pending',
-            request_date: new Date().toISOString(),
-            visit_id: visit.id
-          });
-        if (requestError) {
-          console.error("Error creating product request:", requestError);
-          toast.error("Erro ao criar solicitação de produtos: " + requestError.message);
+        const payload = prepareProductRequest(productsList);
+
+        if (existingProductRequestId) {
+          const { error: requestError } = await supabase
+            .from('product_requests')
+            .update(payload)
+            .eq('id', existingProductRequestId);
+          
+          if (requestError) {
+            console.error("Error updating product request:", requestError);
+            toast.error("Erro ao atualizar solicitação de produtos.");
+          } else {
+            toast.success('Solicitação de produtos atualizada!');
+            createdProductRequest = true;
+          }
         } else {
-          toast.success('Solicitação de produtos estruturados salva com sucesso!');
-          createdProductRequest = true;
+          const { error: requestError } = await supabase
+            .from('product_requests')
+            .insert(payload);
+            
+          if (requestError) {
+            console.error("Error creating product request:", requestError);
+            toast.error("Erro ao criar solicitação de produtos.");
+          } else {
+            toast.success('Solicitação de produtos salva!');
+            createdProductRequest = true;
+          }
         }
       }
-      // Se não houver produtos estruturados, mas houver texto livre, criar product_requests também
-      if ((!structuredRequestedProducts || structuredRequestedProducts.length === 0) && data.productsToRequest && data.productsToRequest.trim().length > 0) {
-        const { error: requestError } = await supabase
-          .from('product_requests')
-          .insert({
-            tenant_id: (client as any)?.tenant_id || tenant?.id,
-            client_id: clientId,
-            user_id: user.id,
-            client_name: client.name,
-            products: [data.productsToRequest],
-            status: 'pending',
-            request_date: new Date().toISOString(),
-            visit_id: visit.id
-          });
-        if (requestError) {
-          console.error("Error creating product request (texto livre):", requestError);
-          toast.error("Erro ao criar solicitação de produtos (texto livre): " + requestError.message);
+      // Se não houver produtos estruturados, mas houver texto livre, tratar também
+      else if (data.productsToRequest && data.productsToRequest.trim().length > 0) {
+        const payload = prepareProductRequest([data.productsToRequest]);
+
+        if (existingProductRequestId) {
+          const { error: requestError } = await supabase
+            .from('product_requests')
+            .update(payload)
+            .eq('id', existingProductRequestId);
+          
+          if (requestError) {
+            console.error("Error updating product request (texto livre):", requestError);
+            toast.error("Erro ao atualizar solicitação.");
+          } else {
+            toast.success('Solicitação atualizada!');
+            createdProductRequest = true;
+          }
         } else {
-          toast.success('Solicitação de produtos (texto livre) salva com sucesso!');
-          createdProductRequest = true;
+          const { error: requestError } = await supabase
+            .from('product_requests')
+            .insert(payload);
+            
+          if (requestError) {
+            console.error("Error creating product request (texto livre):", requestError);
+            toast.error("Erro ao criar solicitação.");
+          } else {
+            toast.success('Solicitação salva!');
+            createdProductRequest = true;
+          }
         }
       }
-      if (!createdProductRequest) {
-        toast.info('Nenhum produto estruturado ou texto livre para solicitar.');
+
+      if (!createdProductRequest && (structuredRequestedProducts?.length > 0 || data.productsToRequest)) {
+        // Fallback se algo falhou silenciosamente
       }
 
       // 3. Update Client

@@ -94,6 +94,37 @@ export function useProductRequests() {
     };
   }, [user, tenant]);
 
+  const getActiveRequestForClient = async (clientId: string) => {
+    if (!tenant) return null;
+    
+    const { data, error } = await supabase
+        .from('product_requests')
+        .select('*')
+        .eq('tenant_id', tenant.id)
+        .eq('client_id', clientId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+        
+    if (error) {
+        if (error.code === 'PGRST116') return null; // No results
+        console.error('Error fetching active request:', error);
+        return null;
+    }
+    
+    return {
+        id: data.id,
+        clientId: data.client_id,
+        clientName: data.client_name,
+        products: data.products,
+        status: data.status,
+        requestDate: data.created_at || data.request_date,
+        userId: data.user_id,
+        notes: data.notes
+    } as ProductRequest;
+  };
+
   const createRequest = async (input: ProductRequestInput) => {
       setIsLoading(true);
       try {
