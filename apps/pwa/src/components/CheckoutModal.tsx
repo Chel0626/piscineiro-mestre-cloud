@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { useClientDetails } from '@/hooks/useClientDetails';
+import { useAuth } from '@/context/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { VisitForm, VisitFormData } from '@/components/VisitForm';
@@ -18,6 +19,7 @@ interface CheckoutModalProps {
 
 export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
   const { client, isLoading } = useClientDetails(clientId);
+  const { tenant } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({ visit: true });
   const [visitData, setVisitData] = useState<VisitFormData | null>(null);
@@ -66,7 +68,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         .from('visits')
         .insert({
           client_id: clientId,
-          tenant_id: (client as any).tenant_id,
+          tenant_id: (client as any)?.tenant_id || tenant?.id,
           user_id: user.id,
           date: new Date().toISOString(),
           status: 'pending_review', // Define o status inicial como pendente (conforme ENUM no DB)
@@ -96,7 +98,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         const { error: requestError } = await supabase
           .from('product_requests')
           .insert({
-            tenant_id: (client as any).tenant_id,
+            tenant_id: (client as any)?.tenant_id || tenant?.id,
             client_id: clientId,
             user_id: user.id,
             client_name: client.name,
@@ -118,7 +120,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         const { error: requestError } = await supabase
           .from('product_requests')
           .insert({
-            tenant_id: (client as any).tenant_id,
+            tenant_id: (client as any)?.tenant_id || tenant?.id,
             client_id: clientId,
             user_id: user.id,
             client_name: client.name,

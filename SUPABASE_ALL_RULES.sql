@@ -44,6 +44,17 @@ ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.temporary_reschedules ENABLE ROW LEVEL SECURITY;
 
+-- GARANTIR COLUNAS CRÍTICAS (Evita erro 42703 se a coluna ainda não existir no banco)
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS worker_id UUID REFERENCES auth.users(id);
+ALTER TABLE public.ad_hoc_clients ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES public.clients(id);
+ALTER TABLE public.ad_hoc_clients ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
+ALTER TABLE public.visits ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES public.clients(id);
+ALTER TABLE public.visits ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
+ALTER TABLE public.product_requests ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES public.clients(id);
+ALTER TABLE public.product_requests ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
+ALTER TABLE public.temporary_reschedules ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES public.clients(id);
+ALTER TABLE public.temporary_reschedules ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id);
+
 -- CLIENTS
 DROP POLICY IF EXISTS "Owners can view all clients" ON public.clients;
 CREATE POLICY "Owners can view all clients" ON public.clients
@@ -51,11 +62,19 @@ CREATE POLICY "Owners can view all clients" ON public.clients
 
 DROP POLICY IF EXISTS "Workers can view assigned clients" ON public.clients;
 CREATE POLICY "Workers can view assigned clients" ON public.clients
-    FOR SELECT USING (public.is_member_of_tenant(tenant_id) AND worker_id = auth.uid());
+    FOR SELECT USING (public.is_member_of_tenant(tenant_id) AND (worker_id = auth.uid() OR type = 'ad-hoc'));
 
 DROP POLICY IF EXISTS "Owners can manage clients" ON public.clients;
 CREATE POLICY "Owners can manage clients" ON public.clients
     FOR ALL USING (public.is_owner_of_tenant(tenant_id));
+
+DROP POLICY IF EXISTS "Members can insert clients" ON public.clients;
+DROP POLICY IF EXISTS "Members can insert ad-hoc clients" ON public.clients;
+CREATE POLICY "Members can insert ad-hoc clients" ON public.clients
+    FOR INSERT WITH CHECK (
+        public.is_member_of_tenant(tenant_id) AND 
+        (public.is_owner_of_tenant(tenant_id) OR type = 'ad-hoc')
+    );
 
 DROP POLICY IF EXISTS "Workers can update assigned clients" ON public.clients;
 CREATE POLICY "Workers can update assigned clients" ON public.clients
@@ -63,25 +82,43 @@ CREATE POLICY "Workers can update assigned clients" ON public.clients
 
 -- AD_HOC_CLIENTS
 DROP POLICY IF EXISTS "Owners can manage ad_hoc_clients" ON public.ad_hoc_clients;
-CREATE POLICY "Owners can manage ad_hoc_clients" ON public.ad_hoc_clients
-    FOR ALL USING (public.is_owner_of_tenant(tenant_id));
+DROP POLICY IF EXISTS "Members can manage ad_hoc_clients" ON public.ad_hoc_clients;
+CREATE POLICY "Members can manage ad_hoc_clients" ON public.ad_hoc_clients
+    FOR ALL USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    )
+    WITH CHECK (public.is_member_of_tenant(tenant_id));
 
 DROP POLICY IF EXISTS "Members can view ad_hoc_clients" ON public.ad_hoc_clients;
 CREATE POLICY "Members can view ad_hoc_clients" ON public.ad_hoc_clients
-    FOR SELECT USING (public.is_member_of_tenant(tenant_id));
+    FOR SELECT USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    );
 
 -- VISITS
 DROP POLICY IF EXISTS "Members can view visits" ON public.visits;
 CREATE POLICY "Members can view visits" ON public.visits
-    FOR SELECT USING (public.is_member_of_tenant(tenant_id));
+    FOR SELECT USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    );
+
+DROP POLICY IF EXISTS "Members can manage visits" ON public.visits;
+CREATE POLICY "Members can manage visits" ON public.visits
+    FOR ALL USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    )
+    WITH CHECK (public.is_member_of_tenant(tenant_id));
 
 DROP POLICY IF EXISTS "Members can insert visits" ON public.visits;
-CREATE POLICY "Members can insert visits" ON public.visits
-    FOR INSERT WITH CHECK (public.is_member_of_tenant(tenant_id));
-
 DROP POLICY IF EXISTS "Owners can update visits" ON public.visits;
-CREATE POLICY "Owners can update visits" ON public.visits
-    FOR UPDATE USING (public.is_owner_of_tenant(tenant_id));
 
 -- INVOICES
 DROP POLICY IF EXISTS "Owners can manage invoices" ON public.invoices;
@@ -93,26 +130,36 @@ CREATE POLICY "Members can view invoices" ON public.invoices
     FOR SELECT USING (public.is_member_of_tenant(tenant_id));
 
 -- PRODUCT_REQUESTS
+DROP POLICY IF EXISTS "Members can manage product_requests" ON public.product_requests;
+CREATE POLICY "Members can manage product_requests" ON public.product_requests
+    FOR ALL USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    )
+    WITH CHECK (public.is_member_of_tenant(tenant_id));
+
 DROP POLICY IF EXISTS "Members can view product_requests" ON public.product_requests;
-CREATE POLICY "Members can view product_requests" ON public.product_requests
-    FOR SELECT USING (public.is_member_of_tenant(tenant_id));
-
 DROP POLICY IF EXISTS "Members can insert product_requests" ON public.product_requests;
-CREATE POLICY "Members can insert product_requests" ON public.product_requests
-    FOR INSERT WITH CHECK (public.is_member_of_tenant(tenant_id));
-
 DROP POLICY IF EXISTS "Owners can manage product_requests" ON public.product_requests;
-CREATE POLICY "Owners can manage product_requests" ON public.product_requests
-    FOR ALL USING (public.is_owner_of_tenant(tenant_id));
 
 -- TEMPORARY_RESCHEDULES
 DROP POLICY IF EXISTS "Members can view reschedules" ON public.temporary_reschedules;
 CREATE POLICY "Members can view reschedules" ON public.temporary_reschedules
-    FOR SELECT USING (public.is_member_of_tenant(tenant_id));
+    FOR SELECT USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    );
 
 DROP POLICY IF EXISTS "Members can manage reschedules" ON public.temporary_reschedules;
 CREATE POLICY "Members can manage reschedules" ON public.temporary_reschedules
-    FOR ALL USING (public.is_member_of_tenant(tenant_id));
+    FOR ALL USING (
+        public.is_owner_of_tenant(tenant_id) OR 
+        user_id = auth.uid() OR
+        client_id IN (SELECT id FROM public.clients WHERE worker_id = auth.uid())
+    )
+    WITH CHECK (public.is_member_of_tenant(tenant_id));
 
 -- TENANTS & PROFILES (Já definidos em base, mas garantindo aqui)
 -- Nota: Profiles e Tenant Members costumam ter regras próprias para evitar recursão

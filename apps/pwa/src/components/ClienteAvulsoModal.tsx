@@ -276,6 +276,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
             .from('clients')
             .insert({
                 user_id: user.id,
+                worker_id: user.id, // Adicionado worker_id para que o worker possa ver o cliente
                 tenant_id: tenant?.id,
                 name: clienteData.nome,
                 address: clienteData.endereco,
