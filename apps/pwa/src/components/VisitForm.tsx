@@ -205,34 +205,46 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
 
         productsList.forEach(line => {
           console.log('🔍 Analisando linha:', line);
-          const match = line.match(/(.+?)\s*\((\d+)\)/);
-          let rawName = match ? match[1] : line;
+          // Limpar bullet points, hífens ou estrelas do início da linha
+          const cleanLine = line.replace(/^[•\-\*\s]+/, '').trim();
+          
+          const match = cleanLine.match(/(.+?)\s*\((\d+)\)/);
+          let rawName = match ? match[1] : cleanLine;
           let qty = match ? parseInt(match[2], 10) : 1;
           
           const cleanedName = rawName.trim().toLowerCase();
           
-          // Mapa de Sinônimos para garantir preenchimento mesmo com nomes variados
+          // Mapa de Sinônimos Robusto
           const synonymMap: Record<string, string> = {
             'cloro 3 em 1': 'cloro-multiacao',
             'cloro 3em1': 'cloro-multiacao',
             'cloro multiacao': 'cloro-multiacao',
             'cloro multi ação': 'cloro-multiacao',
+            'cloro 3 em 1 (multiação)': 'cloro-multiacao',
+            'pastilha de cloro': 'pastilha-cloro',
+            'pastilha cloro': 'pastilha-cloro',
+            'elevador de alcalinidade': 'elevador-alcalinidade',
+            'alcalinidade': 'elevador-alcalinidade',
             'barrilha': 'barrilha',
             'barrilha leve': 'barrilha',
             'elevador de ph': 'barrilha',
-            'cloro granulado': 'cloro-estabilizado',
-            'cloro estabilizado': 'cloro-estabilizado',
+            'redutor de ph': 'redutor-ph',
+            'redutor ph': 'redutor-ph',
+            'clarificante': 'clarificante',
+            'clarificante liquido': 'clarificante',
+            'clarificante líquido': 'clarificante',
+            'clarificante gel': 'clarificante-gel',
+            'gel clarificante': 'clarificante-gel',
+            'sulfato de aluminio': 'sulfato-aluminio',
+            'sulfato de alumínio': 'sulfato-aluminio',
             'algicida choque': 'algicida-choque',
             'algicida de choque': 'algicida-choque',
             'algicida manutencao': 'algicida-manutencao',
             'algicida de manutenção': 'algicida-manutencao',
-            'clarificante gel': 'clarificante-gel',
-            'clarificante liquido': 'clarificante',
-            'clarificante líquido': 'clarificante',
           };
 
           // Tentar pelo mapa de sinônimos primeiro
-          const targetId = synonymMap[cleanedName];
+          const targetId = synonymMap[cleanedName] || synonymMap[cleanedName.replace(/de /g, '').trim()];
           let product = targetId ? productOptions.find(p => p.id === targetId) : null;
           
           // Se não achou por sinônimo, tenta pelo nome exato
@@ -241,11 +253,11 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
           }
 
           if (product) {
-            productsMap[product.id] = (productsMap[product.id] || 0) + qty;
+            productsMap[product.id] = qty;
             initialIds.add(product.id);
             console.log(`✅ Produto mapeado: ${product.name} id=${product.id} qty=${qty}`);
           } else {
-            console.log(`ℹ️ Linha tratada apenas como texto: "${line}"`);
+             console.log(`ℹ️ Linha tratada apenas como texto (não mapeada): "${cleanLine}"`);
           }
         });
         
@@ -423,7 +435,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         .filter(([, quantity]) => quantity > 0)
         .map(([id, quantity]) => {
           const product = STANDARD_PRODUCTS.find(p => p.id === id);
-          return `• ${product?.name || id} (${quantity})`;
+          return `${product?.name || id} (${quantity})`;
         })
         .join('\n');
       form.setValue('productsToRequest', productsText);
@@ -722,11 +734,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                       'pastilha-cloro', 
                       'elevador-alcalinidade', 
                       'redutor-ph', 
-                      'elevador-ph',
                       'clarificante', 
                       'clarificante-gel', 
-                      'sulfato-aluminio', 
-                      'barrilha',
                       'algicida-manutencao',
                       'algicida-choque'
                     ].includes(p.id))
@@ -758,16 +767,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                             )}>
                               {product.name}
                             </span>
-                            {isInitial && (
-                              <span className={cn(
-                                "text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase",
-                                activeProductRequestStatus === 'approved' 
-                                  ? "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300"
-                                  : "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"
-                              )}>
-                                {activeProductRequestStatus === 'approved' ? 'Aprovado' : 'Pendente'}
-                              </span>
-                            )}
                           </div>
                           
                           <div className={cn(
@@ -834,8 +833,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                           'redutor-ph', 
                           'clarificante', 
                           'clarificante-gel', 
-                          'sulfato-aluminio', 
-                          'barrilha'
+                          'algicida-manutencao',
+                          'algicida-choque'
                         ].includes(p.id))
                         .map(p => (
                           <SelectItem key={p.id} value={p.id} className="font-medium h-12">
@@ -857,8 +856,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                       'redutor-ph', 
                       'clarificante', 
                       'clarificante-gel', 
-                      'sulfato-aluminio', 
-                      'barrilha'
+                      'algicida-manutencao',
+                      'algicida-choque'
                     ].includes(id))
                     .map(([id, quantity]) => {
                       const product = productOptions.find(p => p.id === id);
@@ -880,14 +879,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               "text-sm font-black uppercase leading-tight",
                               isInitial ? "text-blue-900 dark:text-blue-400" : "text-orange-900 dark:text-orange-400"
                             )}>{product.name}</span>
-                            <span className={cn(
-                              "text-[10px] font-bold uppercase",
-                              isInitial ? "text-blue-600" : "text-orange-600"
-                            )}>
-                              {isInitial 
-                                ? (activeProductRequestStatus === 'approved' ? '✓ Aprovado para Entrega' : '⚠️ Aguardando Aprovação') 
-                                : 'Solicitado agora'}
-                            </span>
                           </div>
                           <div className={cn(
                             "flex items-center gap-2 p-1 rounded-full border shadow-sm",

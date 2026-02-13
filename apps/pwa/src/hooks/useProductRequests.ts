@@ -118,7 +118,7 @@ export function useProductRequests() {
         id: data.id,
         clientId: data.client_id,
         clientName: data.client_name,
-        products: data.products,
+        products: data.products || (data as any).items || [],
         status: data.status,
         requestDate: data.created_at || data.request_date,
         userId: data.user_id,
