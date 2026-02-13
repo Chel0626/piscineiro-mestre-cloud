@@ -87,6 +87,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const [selectedProductsToRequest, setSelectedProductsToRequest] = useState<Record<string, number>>({});
   const [initialProductRequestIds, setInitialProductRequestIds] = useState<Set<string>>(new Set());
   const [activeProductRequestId, setActiveProductRequestId] = useState<string | null>(null);
+  const [activeProductRequestStatus, setActiveProductRequestStatus] = useState<'pending' | 'approved' | null>(null);
   
   // Opções de processos disponíveis
   const processOptions = [
@@ -184,6 +185,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       const activeRequest = await getActiveRequestForClient(clientId);
       if (activeRequest) {
         setActiveProductRequestId(activeRequest.id);
+        setActiveProductRequestStatus(activeRequest.status as 'pending' | 'approved');
         
         // Colocar os produtos no campo de texto também como fallback/visualização
         form.setValue('productsToRequest', activeRequest.products.join('\n'));
@@ -719,8 +721,13 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               {product.name}
                             </span>
                             {isInitial && (
-                              <span className="text-[8px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 px-1.5 py-0.5 rounded-full uppercase">
-                                Pendente
+                              <span className={cn(
+                                "text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase",
+                                activeProductRequestStatus === 'approved' 
+                                  ? "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300"
+                                  : "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300"
+                              )}>
+                                {activeProductRequestStatus === 'approved' ? 'Aprovado' : 'Pendente'}
                               </span>
                             )}
                           </div>
@@ -839,7 +846,9 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               "text-[10px] font-bold uppercase",
                               isInitial ? "text-blue-600" : "text-orange-600"
                             )}>
-                              {isInitial ? 'Pendente de visita anterior' : 'Solicitado agora'}
+                              {isInitial 
+                                ? (activeProductRequestStatus === 'approved' ? '✓ Aprovado para Entrega' : '⚠️ Aguardando Aprovação') 
+                                : 'Solicitado agora'}
                             </span>
                           </div>
                           <div className={cn(
@@ -896,7 +905,14 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                     />
                     {form.getValues('other_products') && !initialProductRequestIds.has('other_products') && (
                       <div className="absolute top-2 right-4 pointer-events-none">
-                        <span className="text-[10px] font-black uppercase text-blue-500/40 bg-blue-50/50 px-1.5 py-0.5 rounded border border-blue-200/50">Pendente</span>
+                        <span className={cn(
+                          "text-[10px] font-black uppercase px-1.5 py-0.5 rounded border",
+                          activeProductRequestStatus === 'approved'
+                            ? "text-green-500/60 bg-green-50/50 border-green-200/50"
+                            : "text-blue-500/60 bg-blue-50/50 border-blue-200/50"
+                        )}>
+                          {activeProductRequestStatus === 'approved' ? 'Aprovado' : 'Pendente'}
+                        </span>
                       </div>
                     )}
                   </div>

@@ -11,9 +11,10 @@ export interface ProductRequest {
   clientName: string;
   clientPhone: string;
   products: string[];
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'completed';
   requestDate: string;
   approvalDate?: string;
+  completedAt?: string;
   userId: string;
   notes?: string;
 }
@@ -102,7 +103,7 @@ export function useProductRequests() {
         .select('*')
         .eq('tenant_id', tenant.id)
         .eq('client_id', clientId)
-        .eq('status', 'pending')
+        .in('status', ['pending', 'approved'])
         .order('created_at', { ascending: false })
         .limit(1)
         .single();
