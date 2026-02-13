@@ -140,6 +140,27 @@ export default function ProductRequestsPage() {
     }
   };
 
+  const handleClearCompleted = async () => {
+    if (!tenant) return;
+    if (!confirm('Tem certeza que deseja excluir todas as solicitações finalizadas e rejeitadas?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('product_requests')
+        .delete()
+        .eq('tenant_id', tenant.id)
+        .in('status', ['completed', 'rejected']);
+
+      if (error) throw error;
+      
+      toast.success('Solicitações limpas com sucesso!');
+      fetchRequests();
+    } catch (error) {
+      console.error('Erro ao limpar solicitações:', error);
+      toast.error('Erro ao limpar solicitações');
+    }
+  };
+
   useEffect(() => {
     fetchRequests();
   }, [tenant]);
@@ -334,19 +355,33 @@ export default function ProductRequestsPage() {
           </TabsContent>
 
           <TabsContent value="completed">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {loading ? (
-                <p className="col-span-full text-center py-8">Carregando solicitações...</p>
-              ) : completedRequests.length === 0 ? (
-                <Card className="col-span-full p-8 text-center text-muted-foreground">
-                  <Package className="h-12 w-12 mx-auto mb-4 text-slate-400" />
-                  <p>Nenhuma solicitação finalizada.</p>
-                </Card>
-              ) : (
-                completedRequests.map((request) => (
-                  <RequestCard key={request.id} request={request} />
-                ))
+            <div className="space-y-4">
+              {completedRequests.length > 0 && (
+                <div className="flex justify-end">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                    onClick={handleClearCompleted}
+                  >
+                    <X className="mr-2 h-4 w-4" /> Limpar Tudo
+                  </Button>
+                </div>
               )}
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {loading ? (
+                  <p className="col-span-full text-center py-8">Carregando solicitações...</p>
+                ) : completedRequests.length === 0 ? (
+                  <Card className="col-span-full p-8 text-center text-muted-foreground">
+                    <Package className="h-12 w-12 mx-auto mb-4 text-slate-400" />
+                    <p>Nenhuma solicitação finalizada.</p>
+                  </Card>
+                ) : (
+                  completedRequests.map((request) => (
+                    <RequestCard key={request.id} request={request} />
+                  ))
+                )}
+              </div>
             </div>
           </TabsContent>
         </Tabs>
