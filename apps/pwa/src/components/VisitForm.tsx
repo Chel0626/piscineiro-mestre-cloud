@@ -205,32 +205,47 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
 
         productsList.forEach(line => {
           console.log('🔍 Analisando linha:', line);
-          // O formato salvo no banco é "Nome (Qtd)" ou apenas o nome se for texto livre
-          // Ajustado regex para ser mais flexível com espaços e parênteses
           const match = line.match(/(.+?)\s*\((\d+)\)/);
-          if (match) {
-            const [, name, qty] = match;
-            const cleanedName = name.trim().toLowerCase();
-            // Tentar achar o ID pelo Nome
-            const product = productOptions.find(p => p.name.toLowerCase() === cleanedName);
-            if (product) {
-              productsMap[product.id] = (productsMap[product.id] || 0) + parseInt(qty, 10);
-              initialIds.add(product.id);
-              console.log(`✅ Produto mapeado: ${product.name} id=${product.id} qty=${qty}`);
-            } else {
-              console.log(`⚠️ Nome de produto estruturado não reconhecido: "${name}"`);
-            }
+          let rawName = match ? match[1] : line;
+          let qty = match ? parseInt(match[2], 10) : 1;
+          
+          const cleanedName = rawName.trim().toLowerCase();
+          
+          // Mapa de Sinônimos para garantir preenchimento mesmo com nomes variados
+          const synonymMap: Record<string, string> = {
+            'cloro 3 em 1': 'cloro-multiacao',
+            'cloro 3em1': 'cloro-multiacao',
+            'cloro multiacao': 'cloro-multiacao',
+            'cloro multi ação': 'cloro-multiacao',
+            'barrilha': 'barrilha',
+            'barrilha leve': 'barrilha',
+            'elevador de ph': 'barrilha',
+            'cloro granulado': 'cloro-estabilizado',
+            'cloro estabilizado': 'cloro-estabilizado',
+            'algicida choque': 'algicida-choque',
+            'algicida de choque': 'algicida-choque',
+            'algicida manutencao': 'algicida-manutencao',
+            'algicida de manutenção': 'algicida-manutencao',
+            'clarificante gel': 'clarificante-gel',
+            'clarificante liquido': 'clarificante',
+            'clarificante líquido': 'clarificante',
+          };
+
+          // Tentar pelo mapa de sinônimos primeiro
+          const targetId = synonymMap[cleanedName];
+          let product = targetId ? productOptions.find(p => p.id === targetId) : null;
+          
+          // Se não achou por sinônimo, tenta pelo nome exato
+          if (!product) {
+            product = productOptions.find(p => p.name.toLowerCase() === cleanedName);
+          }
+
+          if (product) {
+            productsMap[product.id] = (productsMap[product.id] || 0) + qty;
+            initialIds.add(product.id);
+            console.log(`✅ Produto mapeado: ${product.name} id=${product.id} qty=${qty}`);
           } else {
-            // Se for texto livre, tentar achar pelo nome exato
-            const cleanedLine = line.trim().toLowerCase();
-            const product = productOptions.find(p => p.name.toLowerCase() === cleanedLine);
-            if (product) {
-              productsMap[product.id] = (productsMap[product.id] || 0) + 1;
-              initialIds.add(product.id);
-              console.log(`✅ Produto de texto livre mapeado: ${product.name}`);
-            } else {
-              console.log(`ℹ️ Linha tratada apenas como texto (não mapeada para ID): "${line}"`);
-            }
+            console.log(`ℹ️ Linha tratada apenas como texto: "${line}"`);
           }
         });
         
@@ -707,10 +722,13 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                       'pastilha-cloro', 
                       'elevador-alcalinidade', 
                       'redutor-ph', 
+                      'elevador-ph',
                       'clarificante', 
                       'clarificante-gel', 
                       'sulfato-aluminio', 
-                      'barrilha'
+                      'barrilha',
+                      'algicida-manutencao',
+                      'algicida-choque'
                     ].includes(p.id))
                     .map((product) => {
                       const quantity = selectedProductsToRequest[product.id] || 0;

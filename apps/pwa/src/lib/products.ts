@@ -9,6 +9,7 @@ export const STANDARD_PRODUCTS: ProductDefinition[] = [
   { id: 'cloro-multiacao', name: 'Cloro Multiação', unit: 'g', category: 'quimico' },
   { id: 'cloro-estabilizado', name: 'Cloro Estabilizado', unit: 'g', category: 'quimico' },
   { id: 'hipoclorito', name: 'Hipoclorito de Cálcio', unit: 'g', category: 'quimico' },
+  { id: 'hipoclorito', name: 'Hipoclorito de Cálcio', unit: 'g', category: 'quimico' },
   { id: 'pastilha-cloro', name: 'Pastilha de Cloro', unit: 'unidades', category: 'quimico' },
   { id: 'algicida-manutencao', name: 'Algicida de Manutenção', unit: 'ml', category: 'quimico' },
   { id: 'algicida-choque', name: 'Algicida de Choque', unit: 'ml', category: 'quimico' },
