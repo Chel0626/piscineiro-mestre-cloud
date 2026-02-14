@@ -196,13 +196,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         const productsList = (activeRequest.products || (activeRequest as any).items || []) as any[];
         console.log('📋 Lista de produtos bruta:', productsList);
 
-        // Colocar os produtos no campo de texto também como fallback/visualização
-        const productsAsText = productsList.map(p => 
-          typeof p === 'object' ? `${p.name} (${p.quantity})` : p
-        ).join('\n');
-        
-        form.setValue('productsToRequest', productsAsText);
-        
         // Parsear os produtos da requisição para o estado local
         const productsMap: Record<string, number> = {};
         const initialIds = new Set<string>();
@@ -284,6 +277,12 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         if (Object.keys(productsMap).length > 0) {
           setSelectedProductsToRequest(prev => ({ ...prev, ...productsMap }));
           setInitialProductRequestIds(initialIds);
+
+          // Sincronizar campo de texto do formulário com os produtos mapeados
+          const productsAsText = productsList.map(p => 
+            typeof p === 'object' ? `${p.name} (${p.quantity})` : p
+          ).join('\n');
+          form.setValue('productsToRequest', productsAsText);
         }
       }
     };

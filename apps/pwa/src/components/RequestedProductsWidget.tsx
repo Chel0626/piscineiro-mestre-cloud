@@ -36,6 +36,8 @@ export function RequestedProductsWidget() {
     if (!user || !tenant) return;
 
     const fetchRequests = async () => {
+        if (!tenant?.id) return;
+        setLoading(true);
         const { data, error } = await supabase
             .from('product_requests')
             .select('*')
@@ -44,11 +46,12 @@ export function RequestedProductsWidget() {
             .order('created_at', { ascending: false });
         
         if (data) {
+            console.log('📦 Produtos aprovados encontrados para o widget:', data);
             setRequests(data.map(d => ({
                 id: d.id,
                 clientId: d.client_id,
                 clientName: d.client_name,
-                clientAddress: d.client_address,
+                clientAddress: d.client_address || '', // Garantir campo
                 products: d.products || d.items || [],
                 status: d.status,
                 providedBy: d.provided_by || 'empresa',
@@ -62,26 +65,36 @@ export function RequestedProductsWidget() {
 
     fetchRequests();
 
-    const subscription = supabase
-        .channel('product_requests_widget')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'product_requests', filter: `tenant_id=eq.${tenant.id}` }, () => {
+    const channel = supabase
+        .channel(`product_requests_widget_${tenant.id}`)
+        .on('postgres_changes', { 
+            event: '*', 
+            schema: 'public', 
+            table: 'product_requests', 
+            filter: `tenant_id=eq.${tenant.id}` 
+        }, () => {
+            console.log('🔄 Mudança detectada nos produtos, recarregando widget...');
             fetchRequests();
         })
         .subscribe();
 
     return () => {
-        subscription.unsubscribe();
+        supabase.removeChannel(channel);
     };
   }, [user, tenant]);
 
   const handleMarkAsDone = async (requestId: string) => {
     try {
-      await supabase
+      const { error } = await supabase
         .from('product_requests')
         .update({ status: 'completed' })
         .eq('id', requestId);
         
+      if (error) throw error;
+      
       toast.success('Solicitação marcada como concluída!');
+      // Atualização local imediata para melhor UX
+      setRequests(prev => prev.filter(r => r.id !== requestId));
     } catch (error) {
       console.error('Erro ao concluir solicitação:', error);
       toast.error('Erro ao atualizar solicitação.');
