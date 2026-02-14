@@ -21,6 +21,13 @@ import {
 import { Header } from "@/components/Header";
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 
 interface ProductRequest {
   id: string;
@@ -29,6 +36,7 @@ interface ProductRequest {
   client_phone: string;
   products: any[]; // Alterado para JSONB
   status: 'pending' | 'approved' | 'rejected' | 'completed';
+  provided_by?: 'empresa' | 'cliente';
   created_at: string;
   request_date: string;
   user_id: string;
@@ -73,19 +81,28 @@ export default function ProductRequestsPage() {
     }
   };
 
-  const handleUpdateStatus = async (id: string, status: 'approved' | 'rejected') => {
+  const handleUpdateStatus = async (id: string, status: 'approved' | 'rejected', providedBy?: 'empresa' | 'cliente') => {
     try {
+      const updateData: any = { 
+        status, 
+        approval_date: status === 'approved' ? new Date().toISOString() : null 
+      };
+
+      if (providedBy) {
+        updateData.provided_by = providedBy;
+      }
+
       const { error } = await supabase
         .from('product_requests')
-        .update({ 
-          status, 
-          approval_date: status === 'approved' ? new Date().toISOString() : null 
-        })
+        .update(updateData)
         .eq('id', id);
 
       if (error) throw error;
       
-      toast.success(status === 'approved' ? 'Solicitação aprovada!' : 'Solicitação rejeitada');
+      let successMsg = status === 'approved' ? 'Solicitação aprovada!' : 'Solicitação rejeitada';
+      if (providedBy) successMsg += ` (${providedBy === 'empresa' ? 'Empresa' : 'Cliente'} providenciará)`;
+      
+      toast.success(successMsg);
       fetchRequests();
     } catch (error) {
       console.error('Erro ao atualizar status:', error);
@@ -256,13 +273,25 @@ export default function ProductRequestsPage() {
                 <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
               </Button>
               <div className="flex gap-2 w-full">
-                <Button 
-                  size="sm" 
-                  className="flex-1 bg-green-600 hover:bg-green-700"
-                  onClick={() => handleUpdateStatus(request.id, 'approved')}
-                >
-                  <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button 
+                      size="sm" 
+                      className="flex-1 bg-green-600 hover:bg-green-700"
+                    >
+                      <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar <ChevronDown className="ml-1 h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleUpdateStatus(request.id, 'approved', 'empresa')}>
+                      Aprovar: Piscineiro Leva
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleUpdateStatus(request.id, 'approved', 'cliente')}>
+                      Aprovar: Cliente Providencia
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 <Button 
                   variant="outline"
                   size="sm" 
@@ -275,13 +304,20 @@ export default function ProductRequestsPage() {
             </>
           )}
           {request.status === 'approved' && (
-            <Button 
-              size="sm" 
-              className="w-full bg-green-600 hover:bg-green-700"
-              onClick={() => handleCompleteRequest(request.id)}
-            >
-              <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
-            </Button>
+            <>
+              <div className="flex items-center gap-2 mb-2 p-2 bg-blue-50 rounded-lg border border-blue-100">
+                <span className="text-xs font-bold text-blue-700 uppercase">
+                  {request.provided_by === 'empresa' ? '🏢 Empresa Providencia' : '🏠 Cliente Providencia'}
+                </span>
+              </div>
+              <Button 
+                size="sm" 
+                className="w-full bg-green-600 hover:bg-green-700"
+                onClick={() => handleCompleteRequest(request.id)}
+              >
+                <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
+              </Button>
+            </>
           )}
           {(request.status === 'rejected' || (request as any).status === 'completed') && (
             <Button 

@@ -11,6 +11,7 @@ export interface ProductRequest {
   clientPhone: string;
   products: any[];
   status: 'pending' | 'approved' | 'rejected' | 'completed';
+  providedBy?: 'empresa' | 'cliente';
   requestDate: string;
   approvalDate?: string;
   userId: string;
@@ -55,6 +56,7 @@ export function useProductRequests() {
             clientPhone: item.client_phone,
             products: item.products,
             status: item.status,
+            providedBy: item.provided_by,
             requestDate: item.created_at, // Usando created_at como fallback
             approvalDate: item.approval_date,
             userId: item.user_id,
@@ -109,15 +111,21 @@ export function useProductRequests() {
     }
   };
 
-  const updateStatus = async (requestId: string, status: 'approved' | 'rejected') => {
+  const updateStatus = async (requestId: string, status: 'approved' | 'rejected' | 'completed', providedBy?: 'empresa' | 'cliente') => {
     setIsLoading(true);
     try {
+        const updateData: any = { status };
+        
+        if (status === 'approved') {
+          updateData.approval_date = new Date().toISOString();
+          if (providedBy) updateData.provided_by = providedBy;
+        } else if (status === 'completed') {
+          updateData.completed_at = new Date().toISOString();
+        }
+
         const { error } = await supabase
             .from('product_requests')
-            .update({ 
-                status,
-                approval_date: status === 'approved' ? new Date().toISOString() : null
-            })
+            .update(updateData)
             .eq('id', requestId);
 
         if (error) throw error;
@@ -129,5 +137,5 @@ export function useProductRequests() {
     }
   };
 
-  return { requests, isLoading, createRequest, updateStatus };
+  return { requests, isLoading, createRequest, updateStatus, approveRequest: (id: string, providedBy?: 'empresa' | 'cliente') => updateStatus(id, 'approved', providedBy) };
 }
