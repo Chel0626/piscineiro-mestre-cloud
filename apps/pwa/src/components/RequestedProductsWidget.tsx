@@ -20,8 +20,9 @@ interface ProductRequest {
   clientId: string;
   clientName: string;
   clientAddress: string;
-  items: RequestItem[];
-  status: 'pending' | 'completed';
+  products: any[]; // JSONB
+  status: 'pending' | 'approved' | 'completed';
+  providedBy: 'empresa' | 'cliente';
   createdAt: any;
 }
 
@@ -39,7 +40,7 @@ export function RequestedProductsWidget() {
             .from('product_requests')
             .select('*')
             .eq('tenant_id', tenant.id)
-            .eq('status', 'pending')
+            .eq('status', 'approved') // Apenas aprovados
             .order('created_at', { ascending: false });
         
         if (data) {
@@ -48,10 +49,13 @@ export function RequestedProductsWidget() {
                 clientId: d.client_id,
                 clientName: d.client_name,
                 clientAddress: d.client_address,
-                items: d.items,
+                products: d.products || d.items || [],
                 status: d.status,
+                providedBy: d.provided_by || 'empresa',
                 createdAt: d.created_at
             })));
+        } else {
+            setRequests([]);
         }
         setLoading(false);
     };
@@ -87,13 +91,20 @@ export function RequestedProductsWidget() {
   if (loading) return null;
   if (requests.length === 0) return null;
 
+  // Ordenar: Empresa primeiro, depois Cliente
+  const sortedRequests = [...requests].sort((a, b) => {
+    if (a.providedBy === 'empresa' && b.providedBy === 'cliente') return -1;
+    if (a.providedBy === 'cliente' && b.providedBy === 'empresa') return 1;
+    return 0;
+  });
+
   return (
-    <Card className="mb-6 border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/10">
+    <Card className="mb-6 border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/10">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
-          <CardTitle className="text-lg flex items-center gap-2 text-orange-700 dark:text-orange-300">
+          <CardTitle className="text-lg flex items-center gap-2 text-blue-700 dark:text-blue-300">
             <ShoppingCart className="h-5 w-5" />
-            Produtos Solicitados ({requests.length})
+            Produtos para Entrega ({requests.length})
           </CardTitle>
           <Button variant="ghost" size="sm">
             {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -102,29 +113,61 @@ export function RequestedProductsWidget() {
       </CardHeader>
       {isOpen && (
         <CardContent className="space-y-4">
-          {requests.map(request => (
-            <div key={request.id} className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border border-orange-100 dark:border-orange-900/50">
+          {sortedRequests.map(request => (
+            <div 
+              key={request.id} 
+              className={`p-4 rounded-xl shadow-sm border ${
+                request.providedBy === 'empresa' 
+                  ? 'bg-white dark:bg-slate-900 border-blue-100 dark:border-blue-900/50 ring-1 ring-blue-100' 
+                  : 'bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/40'
+              }`}
+            >
               <div className="flex justify-between items-start mb-2">
                 <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                      request.providedBy === 'empresa'
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-amber-500 text-white border-amber-500'
+                    }`}>
+                      {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente Tem'}
+                    </span>
+                  </div>
                   <h3 className="font-bold text-gray-900 dark:text-gray-100">{request.clientName}</h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{request.clientAddress}</p>
                 </div>
                 <Button 
                   size="sm" 
-                  variant="outline" 
-                  className="text-green-600 hover:text-green-700 hover:bg-green-50 border-green-200"
+                  className={`${
+                    request.providedBy === 'empresa'
+                      ? 'bg-blue-600 hover:bg-blue-700'
+                      : 'bg-amber-600 hover:bg-amber-700'
+                  } whitespace-nowrap`}
                   onClick={() => handleMarkAsDone(request.id)}
                 >
-                  <CheckCircle className="h-4 w-4 mr-1" /> Concluir
+                  <CheckCircle className="h-4 w-4 mr-1" /> Finalizar
                 </Button>
               </div>
-              <div className="space-y-1">
-                {request.items.map((item, idx) => (
-                  <div key={idx} className="text-sm flex justify-between border-b border-dashed border-gray-100 last:border-0 py-1">
-                    <span>{item.name}</span>
-                    <span className="font-mono font-bold text-orange-600">{item.quantity} unidade{item.quantity > 1 ? 's' : ''}</span>
-                  </div>
-                ))}
+              <div className="space-y-1.5 mt-3">
+                {(request.products || []).map((item: any, idx: number) => {
+                  const name = typeof item === 'object' ? item.name : item;
+                  const qty = typeof item === 'object' ? item.quantity : null;
+                  
+                  return (
+                    <div key={idx} className={`text-sm flex justify-between p-2 rounded-lg ${
+                      request.providedBy === 'empresa' ? 'bg-blue-50/50 dark:bg-blue-900/20' : 'bg-white/60 dark:bg-black/20'
+                    }`}>
+                      <span className="font-medium text-slate-700 dark:text-slate-200">{name}</span>
+                      {qty !== null && (
+                        <span className={`font-black ${
+                          request.providedBy === 'empresa' ? 'text-blue-700' : 'text-amber-700'
+                        }`}>
+                          {qty} un
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}

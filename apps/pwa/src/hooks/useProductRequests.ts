@@ -5,13 +5,20 @@ import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 
+export interface ProductItem {
+  id: string;
+  name: string;
+  quantity: number;
+}
+
 export interface ProductRequest {
   id: string;
   clientId: string;
   clientName: string;
   clientPhone: string;
-  products: string[];
+  products: ProductItem[];
   status: 'pending' | 'approved' | 'rejected' | 'completed';
+  providedBy?: 'empresa' | 'cliente';
   requestDate: string;
   approvalDate?: string;
   completedAt?: string;
@@ -23,7 +30,7 @@ export interface ProductRequestInput {
   clientId: string;
   clientName: string;
   clientPhone: string;
-  products: string[];
+  products: ProductItem[];
   notes?: string;
 }
 
@@ -57,6 +64,7 @@ export function useProductRequests() {
             clientPhone: item.client_phone,
             products: item.products,
             status: item.status,
+            providedBy: item.provided_by,
             requestDate: item.created_at || item.request_date,
             approvalDate: item.approval_date,
             userId: item.user_id,
@@ -120,6 +128,7 @@ export function useProductRequests() {
         clientName: data.client_name,
         products: data.products || (data as any).items || [],
         status: data.status,
+        providedBy: data.provided_by,
         requestDate: data.created_at || data.request_date,
         userId: data.user_id,
         notes: data.notes
@@ -156,24 +165,47 @@ export function useProductRequests() {
       }
   };
 
-  const updateStatus = async (requestId: string, status: 'approved' | 'rejected') => {
+  const updateStatus = async (requestId: string, status: 'approved' | 'rejected' | 'completed', providedBy?: 'empresa' | 'cliente') => {
       try {
+          const updateData: any = { status };
+          
+          if (status === 'approved') {
+            updateData.approval_date = new Date().toISOString();
+            if (providedBy) updateData.provided_by = providedBy;
+          } else if (status === 'completed') {
+            updateData.completed_at = new Date().toISOString();
+          }
+
           const { error } = await supabase
             .from('product_requests')
-            .update({
-                status,
-                approval_date: new Date().toISOString()
-            })
+            .update(updateData)
             .eq('id', requestId);
 
           if (error) throw error;
           
-          toast.success(`Solicitação ${status === 'approved' ? 'aprovada' : 'rejeitada'}`);
+          toast.success(`Solicitação ${status === 'approved' ? 'aprovada' : status === 'completed' ? 'concluída' : 'rejeitada'}`);
+          return true;
       } catch (error) {
           console.error('Erro ao atualizar status:', error);
           toast.error('Erro ao atualizar status');
+          return false;
       }
   };
 
-  return { requests, isLoading, createRequest, updateStatus };
+  const pendingRequests = requests.filter(r => r.status === 'pending');
+  const approvedProducts = requests.filter(r => r.status === 'approved');
+
+  return { 
+    requests, 
+    pendingRequests,
+    approvedProducts,
+    isLoading, 
+    createRequest, 
+    createProductRequest: createRequest,
+    updateStatus,
+    approveRequest: (id: string, providedBy?: 'empresa' | 'cliente') => updateStatus(id, 'approved', providedBy),
+    rejectRequest: (id: string) => updateStatus(id, 'rejected'),
+    completeRequest: (id: string) => updateStatus(id, 'completed'),
+    getActiveRequestForClient
+  };
 }

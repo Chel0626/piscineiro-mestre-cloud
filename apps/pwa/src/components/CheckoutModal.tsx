@@ -92,7 +92,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
 
       // 2. Create or Update Product Request
       let createdProductRequest = false;
-      const prepareProductRequest = (products: string[]) => ({
+      const prepareProductRequest = (products: any[]) => ({
         tenant_id: (client as any)?.tenant_id || tenant?.id,
         client_id: clientId,
         user_id: user.id,
@@ -104,10 +104,14 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       });
 
       // Coletar todos os produtos (estruturados e notas manuais)
-      const productsToSave: string[] = [];
+      const productsToSave: any[] = [];
       
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
-        productsToSave.push(...structuredRequestedProducts.map((p: any) => `${p.name} (${p.quantity})`));
+        productsToSave.push(...structuredRequestedProducts.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          quantity: p.quantity
+        })));
       }
 
       // Adicionar observações extras se houver (filtramos o que já foi incluído via cards)
@@ -115,8 +119,21 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         const extraLines = data.productsToRequest.split('\n');
         extraLines.forEach(line => {
           const cleanLine = line.replace(/^[•\-\*\s]+/, '').trim();
-          if (cleanLine && !productsToSave.some(p => p.includes(cleanLine.split('(')[0].trim()))) {
-            productsToSave.push(cleanLine);
+          if (cleanLine) {
+            // Tentar extrair nome e quantidade se estiver no formato "Nome (Qtde)"
+            const match = cleanLine.match(/(.+?)\s*\((\d+)\)/);
+            const name = match ? match[1].trim() : cleanLine;
+            const qty = match ? parseInt(match[2], 10) : 1;
+            
+            // Verificamos se já não incluímos este produto via objeto estruturado (pelos cards)
+            // Usamos o nome para comparar se for um texto simples ou o ID se for um mapeado
+            if (!productsToSave.some(p => p.name === name || p.id === name)) {
+              productsToSave.push({
+                id: name,
+                name: name,
+                quantity: qty
+              });
+            }
           }
         });
       }
@@ -152,7 +169,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         }
       }
 
-      if (!createdProductRequest && (structuredRequestedProducts?.length > 0 || data.productsToRequest)) {
+      if (!createdProductRequest && ((structuredRequestedProducts && structuredRequestedProducts.length > 0) || data.productsToRequest)) {
         // Fallback se algo falhou silenciosamente
       }
 

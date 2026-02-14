@@ -30,7 +30,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { STANDARD_PRODUCTS } from '@/lib/products';
-import { ActionIcon } from '@/components/ui/action-icon';
 import { PhotoCapture } from './PhotoCapture';
 import { useProductRequests } from '@/hooks/useProductRequests';
 
@@ -52,6 +51,7 @@ const formSchema = z.object({
   productsUsed: z.string().optional(), // Ex: "Cloro 2kg, Algicida 100ml"
   checklist: z.string().optional(), // Ex: "Escovação, Aspirar, Retrolavagem"
   productsToRequest: z.string().optional(), // Ex: "Pastilha de Cloro (5), Algicida (2)"
+  other_products: z.string().optional(),
   description: z.string().optional(),
   departureTime: z.string().optional(),
 });
@@ -193,24 +193,38 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         setActiveProductRequestStatus(activeRequest.status as 'pending' | 'approved');
         
         // Unificar 'products' e 'items' para retrocompatibilidade
-        const productsList = (activeRequest.products || (activeRequest as any).items || []) as string[];
+        const productsList = (activeRequest.products || (activeRequest as any).items || []) as any[];
         console.log('📋 Lista de produtos bruta:', productsList);
 
         // Colocar os produtos no campo de texto também como fallback/visualização
-        form.setValue('productsToRequest', productsList.join('\n'));
+        const productsAsText = productsList.map(p => 
+          typeof p === 'object' ? `${p.name} (${p.quantity})` : p
+        ).join('\n');
+        
+        form.setValue('productsToRequest', productsAsText);
         
         // Parsear os produtos da requisição para o estado local
         const productsMap: Record<string, number> = {};
         const initialIds = new Set<string>();
 
-        productsList.forEach(line => {
-          console.log('🔍 Analisando linha:', line);
-          // Limpar bullet points, hífens ou estrelas do início da linha
-          const cleanLine = line.replace(/^[•\-\*\s]+/, '').trim();
+        productsList.forEach(item => {
+          console.log('🔍 Analisando item:', item);
           
-          const match = cleanLine.match(/(.+?)\s*\((\d+)\)/);
-          let rawName = match ? match[1] : cleanLine;
-          let qty = match ? parseInt(match[2], 10) : 1;
+          let rawName: string;
+          let qty: number;
+          let itemId: string | null = null;
+
+          if (typeof item === 'object' && item !== null) {
+            rawName = item.name || '';
+            qty = item.quantity || 1;
+            itemId = item.id || null;
+          } else {
+            // Legado: suporte a string pura "Nome (Qtd)"
+            const cleanLine = String(item).replace(/^[•\-\*\s]+/, '').trim();
+            const match = cleanLine.match(/(.+?)\s*\((\d+)\)/);
+            rawName = match ? match[1] : cleanLine;
+            qty = match ? parseInt(match[2], 10) : 1;
+          }
           
           const cleanedName = rawName.trim().toLowerCase();
           
@@ -243,21 +257,26 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
             'algicida de manutenção': 'algicida-manutencao',
           };
 
-          // Tentar pelo mapa de sinônimos primeiro
-          const targetId = synonymMap[cleanedName] || synonymMap[cleanedName.replace(/de /g, '').trim()];
-          let product = targetId ? productOptions.find(p => p.id === targetId) : null;
+          // Tentar pelo ID direto se existir no objeto
+          let product = itemId ? productOptions.find(p => p.id === itemId) : null;
+
+          // Se não achou por ID, tentar pelo mapa de sinônimos
+          if (!product) {
+            const targetId = synonymMap[cleanedName] || synonymMap[cleanedName.replace(/de /g, '').trim()];
+            product = targetId ? productOptions.find(p => p.id === targetId) : null;
+          }
           
-          // Se não achou por sinônimo, tenta pelo nome exato
+          // Se ainda não achou, tenta pelo nome exato
           if (!product) {
             product = productOptions.find(p => p.name.toLowerCase() === cleanedName);
           }
 
           if (product) {
-            productsMap[product.id] = qty;
+            productsMap[product.id] = (productsMap[product.id] || 0) + qty;
             initialIds.add(product.id);
             console.log(`✅ Produto mapeado: ${product.name} id=${product.id} qty=${qty}`);
           } else {
-             console.log(`ℹ️ Linha tratada apenas como texto (não mapeada): "${cleanLine}"`);
+             console.log(`ℹ️ Item tratado apenas como texto (não mapeado): "${rawName}"`);
           }
         });
         
@@ -926,7 +945,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                       placeholder="Ex: Precisa trocar areia do filtro, motobomba com barulho..."
                       className={cn(
                         "min-h-[100px] text-sm resize-none rounded-2xl border-2 transition-all duration-200",
-                        form.getValues('other_products') && initialProductRequestIds.size === 0 && !form.getValues('products')?.length
+                        form.getValues('other_products') && initialProductRequestIds.size === 0 && Object.keys(selectedProductsToRequest).length === 0
                           ? "border-blue-500/30 bg-blue-500/5 focus-visible:ring-blue-500"
                           : "bg-muted/30 focus-visible:ring-orange-500"
                       )}

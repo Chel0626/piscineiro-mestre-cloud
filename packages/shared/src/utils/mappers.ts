@@ -33,8 +33,7 @@ export const mapClientFromDB = (data: any): ClientFormData & { id: string; activ
 
 export const mapClientToDB = (data: ClientFormData, userId: string) => ({
   name: data.name,
-  user_id: userId,
-  worker_id: userId, // Garante que o worker_id seja preenchido para RLS
+  worker_id: data.workerId || null,
   address: data.address,
   neighborhood: data.neighborhood,
   phone: data.phone,

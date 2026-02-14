@@ -74,11 +74,15 @@ export default function ProdutosDoDiaPage() {
                   
                   <div className="mb-3">
                     <div className="flex flex-wrap gap-2">
-                      {request.products.map((product: string, index: number) => (
-                        <Badge key={index} variant="outline">
-                          {product}
-                        </Badge>
-                      ))}
+                      {request.products.map((product: any, index: number) => {
+                        const name = typeof product === 'object' ? product.name : product;
+                        const qty = typeof product === 'object' ? `(${product.quantity})` : '';
+                        return (
+                          <Badge key={index} variant="outline">
+                            {name} {qty}
+                          </Badge>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -123,11 +127,15 @@ export default function ProdutosDoDiaPage() {
                     <span className="text-sm text-gray-500">{request.clientPhone}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {request.products.map((product: string, index: number) => (
-                      <Badge key={index} variant="secondary">
-                        {product}
-                      </Badge>
-                    ))}
+                    {request.products.map((product: any, index: number) => {
+                      const name = typeof product === 'object' ? product.name : product;
+                      const qty = typeof product === 'object' ? `(${product.quantity})` : '';
+                      return (
+                        <Badge key={index} variant="secondary">
+                          {name} {qty}
+                        </Badge>
+                      );
+                    })}
                   </div>
                 </div>
               ))}

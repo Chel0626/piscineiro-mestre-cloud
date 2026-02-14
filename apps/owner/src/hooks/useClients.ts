@@ -128,10 +128,9 @@ export function useClients() {
             // Usa o mapeador compartilhado para garantir consistência
             const dbMappedData = mapClientToDB(data, user.id);
             
-            // Adiciona o tenant_id e garante a remoção do user_id (legado)
-            const { user_id, ...dataWithoutUserId } = dbMappedData as any;
+            // Adiciona o tenant_id
             const dbData = {
-                ...dataWithoutUserId,
+                ...dbMappedData,
                 tenant_id: tenant.id
             };
 

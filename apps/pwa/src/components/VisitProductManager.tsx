@@ -12,6 +12,7 @@ import { PlusCircle, MinusCircle, ShoppingCart, Mail, Package } from 'lucide-rea
 import { toast } from 'sonner';
 
 export interface ProductUsage {
+  id?: string;
   productName: string;
   quantity: number;
 }
@@ -48,8 +49,12 @@ export function VisitProductManager({
     setIsSubmitting(true);
 
     try {
-      // Converter para array de strings simples para salvar
-      const productsList = productsRequested.map(p => `${p.productName} (${p.quantity} unidades)`);
+      // Converter para array de objetos estruturados para salvar
+      const productsList = productsRequested.map(p => ({
+        id: p.id || p.productName,
+        name: p.productName,
+        quantity: p.quantity
+      }));
 
       // Salvar solicitação no histórico
       await createProductRequest({
