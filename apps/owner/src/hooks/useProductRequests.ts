@@ -9,8 +9,8 @@ export interface ProductRequest {
   clientId: string;
   clientName: string;
   clientPhone: string;
-  products: string[];
-  status: 'pending' | 'approved' | 'rejected';
+  products: any[];
+  status: 'pending' | 'approved' | 'rejected' | 'completed';
   requestDate: string;
   approvalDate?: string;
   userId: string;
@@ -21,7 +21,7 @@ export interface ProductRequestInput {
   clientId: string;
   clientName: string;
   clientPhone: string;
-  products: string[];
+  products: any[];
   notes?: string;
 }
 

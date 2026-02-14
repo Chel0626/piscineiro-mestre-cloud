@@ -27,9 +27,8 @@ interface ProductRequest {
   client_id: string;
   client_name: string;
   client_phone: string;
-  items: string[];
-  products?: string[]; // Adicionado para compatibilidade com o banco
-  status: 'pending' | 'approved' | 'rejected';
+  products: any[]; // Alterado para JSONB
+  status: 'pending' | 'approved' | 'rejected' | 'completed';
   created_at: string;
   request_date: string;
   user_id: string;
@@ -104,13 +103,15 @@ export default function ProductRequestsPage() {
     const cleanPhone = phone.replace(/\D/g, '');
     const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
     const clientName = request.client_name || request.clients?.name || 'Cliente';
-    const items = request.items || request.products || [];
+    const products = request.products || [];
 
     let message = `Olá, ${clientName}, espero encontrar-lhe bem!\n`;
     message += `Preciso dos seguintes produtos para a próxima manutenção:\n`;
     
-    items.forEach((product) => {
-      message += `- ${product}\n`;
+    products.forEach((product: any) => {
+      const name = typeof product === 'object' ? product.name : product;
+      const qty = typeof product === 'object' ? `(${product.quantity})` : '';
+      message += `- ${name} ${qty}\n`;
     });
     
     message += `\nPosso pegar ou você providencia?`;
@@ -212,15 +213,27 @@ export default function ProductRequestsPage() {
               <span className="text-sm font-medium text-slate-700">Produtos Solicitados</span>
             </div>
             <div className="space-y-1.5">
-              {(request.items || request.products || []).map((product, index) => (
-                <div 
-                  key={index} 
-                  className="flex items-center gap-2 bg-white rounded-md px-3 py-2 text-sm shadow-sm"
-                >
-                  <Package className="h-4 w-4 text-blue-500" />
-                  <span>{product}</span>
-                </div>
-              ))}
+              {(request.products || []).map((product: any, index: number) => {
+                const name = typeof product === 'object' ? product.name : product;
+                const qty = typeof product === 'object' ? product.quantity : null;
+                
+                return (
+                  <div 
+                    key={index} 
+                    className="flex items-center justify-between bg-white rounded-md px-3 py-2 text-sm shadow-sm"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Package className="h-4 w-4 text-blue-500" />
+                      <span>{name}</span>
+                    </div>
+                    {qty !== null && (
+                      <Badge variant="outline" className="font-bold border-blue-200 text-blue-700">
+                        {qty}
+                      </Badge>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
