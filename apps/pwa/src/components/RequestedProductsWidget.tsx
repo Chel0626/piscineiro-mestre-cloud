@@ -38,29 +38,40 @@ export function RequestedProductsWidget() {
     const fetchRequests = async () => {
         if (!tenant?.id) return;
         setLoading(true);
-        const { data, error } = await supabase
-            .from('product_requests')
-            .select('*')
-            .eq('tenant_id', tenant.id)
-            .eq('status', 'approved') // Apenas aprovados
-            .order('created_at', { ascending: false });
         
-        if (data) {
-            console.log('📦 Produtos aprovados encontrados para o widget:', data);
-            setRequests(data.map(d => ({
-                id: d.id,
-                clientId: d.client_id,
-                clientName: d.client_name,
-                clientAddress: d.client_address || '', // Garantir campo
-                products: d.products || d.items || [],
-                status: d.status,
-                providedBy: d.provided_by || 'empresa',
-                createdAt: d.created_at
-            })));
-        } else {
-            setRequests([]);
+        try {
+            // Buscamos os pedidos aprovados e trazemos os dados do cliente em conjunto
+            const { data, error } = await supabase
+                .from('product_requests')
+                .select('*, clients(address, neighborhood)') // Busca dados do cliente para o endereço
+                .eq('tenant_id', tenant.id)
+                .eq('status', 'approved')
+                .order('created_at', { ascending: false });
+            
+            if (error) throw error;
+
+            if (data) {
+                console.log('📦 Produtos aprovados encontrados:', data);
+                setRequests(data.map(d => ({
+                    id: d.id,
+                    clientId: d.client_id,
+                    clientName: d.client_name,
+                    // Prioriza o endereço salvo no pedido, senão pega do cadastro do cliente
+                    clientAddress: d.client_address || 
+                                  (d.clients ? `${d.clients.address}${d.clients.neighborhood ? ', ' + d.clients.neighborhood : ''}` : 'Endereço não informado'),
+                    products: d.products || d.items || [],
+                    status: d.status,
+                    providedBy: d.provided_by || 'empresa',
+                    createdAt: d.created_at
+                })));
+            } else {
+                setRequests([]);
+            }
+        } catch (err) {
+            console.error('Erro ao buscar produtos para o widget:', err);
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     };
 
     fetchRequests();
