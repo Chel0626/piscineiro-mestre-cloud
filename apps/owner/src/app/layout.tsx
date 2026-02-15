@@ -9,6 +9,13 @@ export const metadata: Metadata = {
   description: 'Gestão de equipe e gráficos para donos de empresas de piscina',
 };
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: 'cover',
+};
+
 import ClientProviders from '@/components/ClientProviders';
 import { ReactNode } from 'react';
 

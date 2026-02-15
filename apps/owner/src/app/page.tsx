@@ -62,7 +62,7 @@ export default function DashboardPage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50/50">
       <Header />
-      <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-7xl">
+      <main className="flex-1 p-3 sm:p-6 space-y-6 container mx-auto max-w-7xl">
         {/* KPI Cards */}
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <Card 

@@ -13,8 +13,8 @@ import { useState } from "react";
 export function PaymentNotifications() {
   const { clients, refreshClients } = useClients();
   const { getPaymentStatus, markAsPaid } = usePayments();
-  const [isOverdueOpen, setIsOverdueOpen] = useState(true);
-  const [isDueTodayOpen, setIsDueTodayOpen] = useState(true);
+  const [isOverdueOpen, setIsOverdueOpen] = useState(false);
+  const [isDueTodayOpen, setIsDueTodayOpen] = useState(false);
   const router = useRouter();
 
   const overdueClients = clients.filter(client => (client as any).active && getPaymentStatus(client) === 'overdue');

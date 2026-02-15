@@ -139,11 +139,11 @@ export function TeamList() {
                     {worker.profile?.name?.substring(0, 2).toUpperCase() || "F"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="ml-4 space-y-1">
-                  <p className="text-sm font-medium leading-none">
+                <div className="ml-4 space-y-1 min-w-0 flex-1">
+                  <p className="text-sm font-medium leading-none truncate">
                     {worker.profile?.name || "Sem nome"}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground truncate">
                     {worker.profile?.email || "Sem email"}
                   </p>
                 </div>
