@@ -114,16 +114,6 @@ export function Header() {
 
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <div className="flex items-center gap-2">
-              {(role === 'owner' || role === 'superadmin') && (
-                  <Button 
-                      variant="outline"
-                      onClick={toggleMode}
-                      className="gap-2 w-full sm:w-auto flex-1 sm:flex-none"
-                  >
-                      <Briefcase className="h-4 w-4" />
-                      <span>Modo Operacional</span>
-                  </Button>
-              )}
               <ThemeToggle />
             </div>
             
