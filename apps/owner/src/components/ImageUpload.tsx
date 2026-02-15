@@ -162,7 +162,7 @@ export function ImageUpload({ currentImageUrl, onUpload, type, tenantId }: Image
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-50">
+                <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground bg-background">
                   <Upload className="h-8 w-8 mb-2" />
                   <span className="text-sm">Clique para selecionar</span>
                 </div>
@@ -177,7 +177,7 @@ export function ImageUpload({ currentImageUrl, onUpload, type, tenantId }: Image
               />
             </div>
 
-            <p className="text-xs text-slate-500 text-center">
+            <p className="text-xs text-muted-foreground text-center">
               Formatos aceitos: JPG, PNG, GIF. Máximo 5MB.
             </p>
 

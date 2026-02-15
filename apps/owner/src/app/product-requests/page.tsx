@@ -226,7 +226,7 @@ export default function ProductRequestsPage() {
           {/* Products List - Visual like PWA */}
           <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-lg p-3">
             <div className="flex items-center gap-2 mb-2">
-              <ShoppingCart className="h-4 w-4 text-slate-600" />
+              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-medium text-slate-700">Produtos Solicitados</span>
             </div>
             <div className="space-y-1.5">
@@ -237,7 +237,7 @@ export default function ProductRequestsPage() {
                 return (
                   <div 
                     key={index} 
-                    className="flex items-center justify-between bg-white rounded-md px-3 py-2 text-sm shadow-sm"
+                    className="flex items-center justify-between bg-card rounded-md px-3 py-2 text-sm shadow-sm border"
                   >
                     <div className="flex items-center gap-2">
                       <Package className="h-4 w-4 text-blue-500" />
@@ -347,7 +347,7 @@ export default function ProductRequestsPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/50">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-7xl">
         <div className="flex items-center gap-4">
@@ -434,7 +434,7 @@ export default function ProductRequestsPage() {
                   <p className="col-span-full text-center py-8">Carregando solicitações...</p>
                 ) : completedRequests.length === 0 ? (
                   <Card className="col-span-full p-8 text-center text-muted-foreground">
-                    <Package className="h-12 w-12 mx-auto mb-4 text-slate-400" />
+                    <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                     <p>Nenhuma solicitação finalizada.</p>
                   </Card>
                 ) : (

@@ -134,7 +134,7 @@ export default function ClientDetailsPage() {
     );
 
     if (!client) return (
-        <div className="flex min-h-screen flex-col bg-slate-50/50">
+        <div className="flex min-h-screen flex-col bg-background">
             <Header />
             <main className="flex-1 p-6 container mx-auto max-w-7xl text-center">
                 <h2 className="text-2xl font-bold">Cliente não encontrado</h2>
@@ -144,7 +144,7 @@ export default function ClientDetailsPage() {
     );
 
     return (
-        <div className="flex min-h-screen flex-col bg-slate-50/50">
+        <div className="flex min-h-screen flex-col bg-background">
             <Header />
             <main className="flex-1 p-6 space-y-6 container mx-auto max-w-7xl">
                 <div className="flex items-center gap-4">
@@ -161,7 +161,7 @@ export default function ClientDetailsPage() {
                     {/* Card 1: Informações Pessoais */}
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base font-medium text-slate-900">Informações Pessoais</CardTitle>
+                            <CardTitle className="text-base font-medium text-foreground">Informações Pessoais</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex items-center gap-3">

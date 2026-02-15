@@ -70,7 +70,7 @@ export function ProductRequestsWidget() {
                   </Button>
                 </div>
               </div>
-              <div className="text-xs bg-slate-100 p-2 rounded">
+              <div className="text-xs bg-muted p-2 rounded">
                 {Array.isArray(request.products) 
                   ? request.products.map((p: any) => typeof p === 'object' ? `${p.name} (${p.quantity})` : p).join(', ') 
                   : ''}

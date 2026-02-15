@@ -59,7 +59,7 @@ export default function ClientesPage() {
     }
 
     return (
-        <div className="flex min-h-screen flex-col bg-slate-50/50">
+        <div className="flex min-h-screen flex-col bg-background">
             <Header />
             <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-7xl">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { ImageUpload } from "./ImageUpload";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Header() {
   const { tenant, role, refreshTenant } = useAuth();
@@ -81,7 +82,7 @@ export function Header() {
 
         {/* Logo */}
         <div className="absolute bottom-0 left-6 transform translate-y-1/2">
-          <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-white border-4 border-white shadow-lg flex items-center justify-center overflow-hidden relative group/logo">
+          <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-card border-4 border-card shadow-lg flex items-center justify-center overflow-hidden relative group/logo">
             {logoUrl ? (
               <img 
                 src={logoUrl} 
@@ -89,7 +90,7 @@ export function Header() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Building2 className="h-8 w-8 sm:h-10 sm:w-10 text-slate-400" />
+              <Building2 className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
             )}
             
             {/* Logo Upload Button */}
@@ -106,26 +107,30 @@ export function Header() {
       </div>
 
       {/* Actions Bar */}
-      <div className="px-4 sm:px-6 pt-12 sm:pt-14 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 text-slate-900">
+      <div className="px-4 sm:px-6 pt-12 sm:pt-14 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 text-foreground">
         <div className="mt-2 sm:mt-0 flex items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold">{tenant?.name || 'Minha Empresa'}</h1>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            {(role === 'owner' || role === 'superadmin') && (
-                <Button 
-                    variant="outline"
-                    onClick={toggleMode}
-                    className="gap-2 w-full sm:w-auto"
-                >
-                    <Briefcase className="h-4 w-4" />
-                    <span>Modo Operacional</span>
-                </Button>
-            )}            
+            <div className="flex items-center gap-2">
+              {(role === 'owner' || role === 'superadmin') && (
+                  <Button 
+                      variant="outline"
+                      onClick={toggleMode}
+                      className="gap-2 w-full sm:w-auto flex-1 sm:flex-none"
+                  >
+                      <Briefcase className="h-4 w-4" />
+                      <span>Modo Operacional</span>
+                  </Button>
+              )}
+              <ThemeToggle />
+            </div>
+            
             <Button 
                 variant="ghost"
                 onClick={handleLogout}
-                className="gap-2 w-full sm:w-auto text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="gap-2 w-full sm:w-auto text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
             >
                 <LogOut className="h-4 w-4" />
                 Sair

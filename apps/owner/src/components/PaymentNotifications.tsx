@@ -54,13 +54,13 @@ export function PaymentNotifications() {
     <div className="space-y-4">
       {/* Pagamentos Vencidos */}
       {overdueClients.length > 0 && (
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-900/50">
           <CardHeader 
-            className="pb-2 cursor-pointer hover:bg-red-100/50 transition-colors"
+            className="pb-2 cursor-pointer hover:bg-red-100/50 dark:hover:bg-red-900/10 transition-colors"
             onClick={() => setIsOverdueOpen(!isOverdueOpen)}
           >
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-red-800 flex items-center gap-2">
+              <CardTitle className="text-sm font-medium text-red-800 dark:text-red-400 flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
                 Pagamentos Vencidos ({overdueClients.length})
               </CardTitle>
@@ -77,7 +77,7 @@ export function PaymentNotifications() {
                 {overdueClients.map(client => (
                   <li 
                     key={client.id} 
-                    className="flex flex-col gap-3 p-3 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                    className="flex flex-col gap-3 p-3 bg-white dark:bg-card border border-red-200 dark:border-red-900/50 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
                   >
                     <div 
                       className="flex items-center gap-3 cursor-pointer"
@@ -85,8 +85,8 @@ export function PaymentNotifications() {
                     >
                       <User className="h-5 w-5 text-red-500 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-gray-900 truncate">{client.name}</p>
-                        <p className="text-xs text-red-600 font-medium">
+                        <p className="font-semibold text-foreground truncate">{client.name}</p>
+                        <p className="text-xs text-red-600 dark:text-red-400 font-medium">
                           Venceu dia {client.paymentDueDate}
                         </p>
                       </div>
@@ -128,13 +128,13 @@ export function PaymentNotifications() {
 
       {/* Vencimentos de Hoje */}
       {dueTodayClients.length > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
+        <Card className="border-orange-200 bg-orange-50 dark:bg-orange-950/20 dark:border-orange-900/50">
           <CardHeader 
-            className="pb-2 cursor-pointer hover:bg-orange-100/50 transition-colors"
+            className="pb-2 cursor-pointer hover:bg-orange-100/50 dark:hover:bg-orange-900/10 transition-colors"
             onClick={() => setIsDueTodayOpen(!isDueTodayOpen)}
           >
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-orange-800 flex items-center gap-2">
+              <CardTitle className="text-sm font-medium text-orange-800 dark:text-orange-400 flex items-center gap-2">
                 <Clock className="h-4 w-4" />
                 Vencimentos de Hoje ({dueTodayClients.length})
               </CardTitle>
@@ -151,7 +151,7 @@ export function PaymentNotifications() {
                 {dueTodayClients.map(client => (
                   <li 
                     key={client.id} 
-                    className="flex flex-col gap-3 p-3 bg-white border border-orange-200 rounded-lg hover:bg-orange-50 transition-colors"
+                    className="flex flex-col gap-3 p-3 bg-white dark:bg-card border border-orange-200 dark:border-orange-900/50 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900/10 transition-colors"
                   >
                     <div 
                       className="flex items-center gap-3 cursor-pointer"
@@ -159,8 +159,8 @@ export function PaymentNotifications() {
                     >
                       <User className="h-5 w-5 text-orange-500 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-gray-900 truncate">{client.name}</p>
-                        <p className="text-xs text-orange-600 font-medium">
+                        <p className="font-semibold text-foreground truncate">{client.name}</p>
+                        <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">
                           Vence hoje
                         </p>
                       </div>

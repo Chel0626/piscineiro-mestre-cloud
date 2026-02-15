@@ -129,16 +129,16 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="text-muted-foreground">Filtro:</div>
-          <div className="font-medium text-slate-900">{equipment.filter_model || '-'}</div>
+          <div className="font-medium text-foreground">{equipment.filter_model || '-'}</div>
           
           <div className="text-muted-foreground">Areia:</div>
-          <div className="font-medium text-slate-900">{equipment.filter_sand_kg ? `${Number(equipment.filter_sand_kg)}kg` : '-'}</div>
+          <div className="font-medium text-foreground">{equipment.filter_sand_kg ? `${Number(equipment.filter_sand_kg)}kg` : '-'}</div>
           
           <div className="text-muted-foreground">Última troca:</div>
-          <div className="font-medium text-slate-900">{equipment.last_sand_change ? format(new Date(equipment.last_sand_change), 'dd/MM/yyyy') : '-'}</div>
+          <div className="font-medium text-foreground">{equipment.last_sand_change ? format(new Date(equipment.last_sand_change), 'dd/MM/yyyy') : '-'}</div>
           
           <div className="text-muted-foreground">Próxima troca:</div>
-          <div className="font-bold text-slate-900">{equipment.next_sand_change ? format(new Date(equipment.next_sand_change), 'dd/MM/yyyy') : '-'}</div>
+          <div className="font-bold text-foreground">{equipment.next_sand_change ? format(new Date(equipment.next_sand_change), 'dd/MM/yyyy') : '-'}</div>
         </div>
 
         <div className="space-y-1">
@@ -167,7 +167,7 @@ export function EquipmentCard({ equipment, onSave, onRegisterMaintenance }: Equi
           </div>
           <ul className="space-y-2">
             {(equipment.maintenance_history || []).slice(0, 3).map((event, idx) => (
-              <li key={idx} className="text-sm bg-slate-50 border border-slate-100 p-2 rounded-md">
+              <li key={idx} className="text-sm bg-background border border-border p-2 rounded-md">
                 <div className="flex justify-between">
                   <span className="font-medium text-slate-800">{getMaintenanceLabel(event.type)}</span>
                   <span className="text-muted-foreground text-xs">{format(new Date(event.date), 'dd/MM/yyyy')}</span>

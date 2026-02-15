@@ -110,34 +110,34 @@ export function DailyRouteWidget() {
   const progress = stats.totalClients > 0 ? (stats.completedClients / stats.totalClients) * 100 : 0;
 
   if (loading) {
-    return <div className="animate-pulse h-32 bg-slate-100 rounded-lg"></div>;
+    return <div className="animate-pulse h-32 bg-muted rounded-lg"></div>;
   }
 
   return (
     <Card 
-      className="cursor-pointer hover:shadow-md transition-all border-slate-200 hover:border-blue-300"
+      className="cursor-pointer hover:shadow-md transition-all border-border hover:border-blue-300"
       onClick={() => router.push('/routes')}
     >
       <CardContent className="p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-100">
-              <Route className="h-5 w-5 text-blue-600" />
+            <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
+              <Route className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-900">Roteiros do Dia</h3>
-              <p className="text-xs text-slate-500">{todayName}</p>
+              <h3 className="font-semibold text-foreground">Roteiros do Dia</h3>
+              <p className="text-xs text-muted-foreground">{todayName}</p>
             </div>
           </div>
-          <ChevronRight className="h-5 w-5 text-slate-400" />
+          <ChevronRight className="h-5 w-5 text-muted-foreground" />
         </div>
 
         {stats.totalClients === 0 ? (
-          <p className="text-sm text-slate-500">Nenhuma visita agendada para hoje.</p>
+          <p className="text-sm text-muted-foreground">Nenhuma visita agendada para hoje.</p>
         ) : (
           <>
             {/* Progress Bar */}
-            <div className="h-2 bg-slate-200 rounded-full overflow-hidden mb-3">
+            <div className="h-2 bg-muted rounded-full overflow-hidden mb-3">
               <div 
                 className="h-full bg-green-500 transition-all duration-500"
                 style={{ width: `${progress}%` }}
@@ -147,30 +147,30 @@ export function DailyRouteWidget() {
             {/* Stats */}
             <div className="grid grid-cols-3 gap-4">
               <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-bold text-slate-900">
+                <div className="flex items-center justify-center gap-1 text-lg font-bold text-foreground">
                   <Users className="h-4 w-4 text-blue-500" />
                   {stats.totalClients}
                 </div>
-                <p className="text-xs text-slate-500">Total</p>
+                <p className="text-xs text-muted-foreground">Total</p>
               </div>
               <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-bold text-green-600">
+                <div className="flex items-center justify-center gap-1 text-lg font-bold text-green-600 dark:text-green-400">
                   <CheckCircle2 className="h-4 w-4" />
                   {stats.completedClients}
                 </div>
-                <p className="text-xs text-slate-500">Concluídas</p>
+                <p className="text-xs text-muted-foreground">Concluídas</p>
               </div>
               <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-bold text-orange-600">
+                <div className="flex items-center justify-center gap-1 text-lg font-bold text-orange-600 dark:text-orange-400">
                   <Clock className="h-4 w-4" />
                   {stats.pendingClients}
                 </div>
-                <p className="text-xs text-slate-500">Pendentes</p>
+                <p className="text-xs text-muted-foreground">Pendentes</p>
               </div>
             </div>
 
             {stats.workersWithClients > 0 && (
-              <p className="text-xs text-slate-500 mt-3 text-center">
+              <p className="text-xs text-muted-foreground mt-3 text-center">
                 {stats.workersWithClients} técnico{stats.workersWithClients > 1 ? 's' : ''} em rota hoje
               </p>
             )}

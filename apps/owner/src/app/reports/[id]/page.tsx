@@ -279,7 +279,7 @@ export default function ReportDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50/50">
+      <div className="flex min-h-screen flex-col bg-background">
         <Header />
         <main className="flex-1 p-6 container mx-auto max-w-4xl">
           <p>Carregando relatório...</p>
@@ -290,7 +290,7 @@ export default function ReportDetailPage() {
 
   if (!report) {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50/50">
+      <div className="flex min-h-screen flex-col bg-background">
         <Header />
         <main className="flex-1 p-6 container mx-auto max-w-4xl">
           <p>Relatório não encontrado.</p>
@@ -300,7 +300,7 @@ export default function ReportDetailPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/50">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-4xl">
         {/* Header */}
@@ -485,7 +485,7 @@ export default function ReportDetailPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
-              <User className="h-5 w-5 text-slate-600" />
+              <User className="h-5 w-5 text-muted-foreground" />
               Técnico Responsável
             </CardTitle>
           </CardHeader>

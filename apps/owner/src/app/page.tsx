@@ -60,7 +60,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/50">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1 p-3 sm:p-6 space-y-6 container mx-auto max-w-7xl">
         {/* KPI Cards */}
@@ -127,36 +127,36 @@ export default function DashboardPage() {
         </div>
 
         {/* Reports Access Card */}
-        <Card className="bg-blue-50 border-blue-200">
+        <Card className="bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-900/50">
           <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-lg sm:text-xl font-semibold text-blue-900 flex items-center gap-2">
-                <ClipboardList className="h-5 w-5 sm:h-6 sm:w-6 text-blue-700" />
+              <h3 className="text-lg sm:text-xl font-semibold text-blue-900 dark:text-blue-400 flex items-center gap-2">
+                <ClipboardList className="h-5 w-5 sm:h-6 sm:w-6 text-blue-700 dark:text-blue-300" />
                 Relatórios do Dia
               </h3>
-              <p className="text-sm sm:text-base text-blue-700">
+              <p className="text-sm sm:text-base text-blue-700 dark:text-blue-400/80">
                 Acompanhe e aprove os relatórios de visita enviados pelos técnicos.
               </p>
             </div>
-            <Button onClick={() => router.push('/reports')} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={() => router.push('/reports')} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white border-none">
               Acessar Relatórios
             </Button>
           </CardContent>
         </Card>
 
         {/* Product Requests Access Card */}
-        <Card className="bg-orange-50 border-orange-200">
+        <Card className="bg-orange-50 border-orange-200 dark:bg-orange-950/20 dark:border-orange-900/50">
           <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-lg sm:text-xl font-semibold text-orange-900 flex items-center gap-2">
-                <Package className="h-5 w-5 sm:h-6 sm:w-6 text-orange-700" />
+              <h3 className="text-lg sm:text-xl font-semibold text-orange-900 dark:text-orange-400 flex items-center gap-2">
+                <Package className="h-5 w-5 sm:h-6 sm:w-6 text-orange-700 dark:text-orange-300" />
                 Solicitações de Produtos
               </h3>
-              <p className="text-sm sm:text-base text-orange-700">
+              <p className="text-sm sm:text-base text-orange-700 dark:text-orange-400/80">
                 Gerencie as solicitações de produtos feitas pelos técnicos durante as visitas.
               </p>
             </div>
-            <Button onClick={() => router.push('/product-requests')} className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white">
+            <Button onClick={() => router.push('/product-requests')} className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white border-none">
               Ver Solicitações
             </Button>
           </CardContent>

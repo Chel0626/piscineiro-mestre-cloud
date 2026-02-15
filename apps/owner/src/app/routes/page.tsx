@@ -280,14 +280,14 @@ export default function RoutesPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50/50">
+      <div className="flex min-h-screen flex-col bg-background">
         <Header />
         <main className="flex-1 p-4 sm:p-6 container mx-auto max-w-7xl">
           <div className="animate-pulse space-y-6">
-            <div className="h-8 bg-slate-200 rounded w-48"></div>
+            <div className="h-8 bg-muted rounded w-48"></div>
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
               {[1, 2, 3].map(i => (
-                <div key={i} className="h-64 bg-slate-200 rounded-lg"></div>
+                <div key={i} className="h-64 bg-muted rounded-lg"></div>
               ))}
             </div>
           </div>
@@ -297,7 +297,7 @@ export default function RoutesPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/50">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
       <main className="flex-1 p-4 sm:p-6 container mx-auto max-w-7xl space-y-6">
         {/* Header */}
@@ -308,8 +308,8 @@ export default function RoutesPage() {
               Voltar
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">Roteiros do Dia</h1>
-              <p className="text-sm text-slate-500">{todayName}, {new Date().toLocaleDateString('pt-BR')}</p>
+              <h1 className="text-2xl font-bold text-foreground">Roteiros do Dia</h1>
+              <p className="text-sm text-muted-foreground">{todayName}, {new Date().toLocaleDateString('pt-BR')}</p>
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
@@ -327,7 +327,7 @@ export default function RoutesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">{totalClients}</p>
-                <p className="text-xs text-slate-500">Total de Visitas</p>
+                <p className="text-xs text-muted-foreground">Total de Visitas</p>
               </div>
             </CardContent>
           </Card>
@@ -338,7 +338,7 @@ export default function RoutesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-green-600">{completedClients}</p>
-                <p className="text-xs text-slate-500">Concluídas</p>
+                <p className="text-xs text-muted-foreground">Concluídas</p>
               </div>
             </CardContent>
           </Card>
@@ -349,7 +349,7 @@ export default function RoutesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-orange-600">{pendingClients}</p>
-                <p className="text-xs text-slate-500">Pendentes</p>
+                <p className="text-xs text-muted-foreground">Pendentes</p>
               </div>
             </CardContent>
           </Card>
@@ -357,11 +357,11 @@ export default function RoutesPage() {
 
         {/* Routes */}
         {routes.length === 0 ? (
-          <Card className="bg-slate-50">
+          <Card className="bg-background">
             <CardContent className="p-12 text-center">
               <Route className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-slate-900">Nenhum roteiro para hoje</h3>
-              <p className="text-sm text-slate-500 mt-1">
+              <h3 className="text-lg font-medium text-foreground">Nenhum roteiro para hoje</h3>
+              <p className="text-sm text-muted-foreground mt-1">
                 Não há clientes agendados para {todayName.toLowerCase()}.
               </p>
             </CardContent>
@@ -373,8 +373,8 @@ export default function RoutesPage() {
               const progress = route.clients.length > 0 ? (completedCount / route.clients.length) * 100 : 0;
               
               return (
-                <Card key={route.worker.id} className="overflow-hidden border-slate-200 shadow-sm">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                <Card key={route.worker.id} className="overflow-hidden border-border shadow-sm">
+                  <CardHeader className="bg-background border-b border-border pb-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
@@ -387,17 +387,17 @@ export default function RoutesPage() {
                           <CardTitle className="text-lg font-bold text-slate-800">
                             {route.worker.name}
                           </CardTitle>
-                          <p className="text-sm text-slate-500">
+                          <p className="text-sm text-muted-foreground">
                             {completedCount}/{route.clients.length} visitas concluídas
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-2xl font-bold text-slate-900">{Math.round(progress)}%</span>
+                        <span className="text-2xl font-bold text-foreground">{Math.round(progress)}%</span>
                       </div>
                     </div>
                     {/* Progress Bar */}
-                    <div className="mt-3 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
                       <div 
                         className="h-full bg-green-500 transition-all duration-500"
                         style={{ width: `${progress}%` }}
@@ -405,16 +405,16 @@ export default function RoutesPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="p-0 max-h-[400px] overflow-y-auto">
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-border">
                       {route.clients.map(({ client, status }) => (
-                        <div key={client.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                        <div key={client.id} className="p-4 flex items-center justify-between hover:bg-background transition-colors">
                           <div className="flex items-start gap-3 overflow-hidden">
                             <div className={`mt-1 h-3 w-3 rounded-full flex-shrink-0 ${status === 'completed' ? 'bg-green-500' : 'bg-slate-300'}`} />
                             <div className="min-w-0">
-                              <p className={`text-sm font-medium truncate ${status === 'completed' ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
+                              <p className={`text-sm font-medium truncate ${status === 'completed' ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
                                 {client.name}
                               </p>
-                              <div className="flex items-center gap-1 text-xs text-slate-500 truncate">
+                              <div className="flex items-center gap-1 text-xs text-muted-foreground truncate">
                                 <MapPin className="h-3 w-3" />
                                 {client.address ? `${client.address}, ${client.neighborhood || ''}` : client.neighborhood || 'Sem endereço'}
                               </div>
@@ -425,7 +425,7 @@ export default function RoutesPage() {
                             variant={status === 'completed' ? 'default' : 'outline'}
                             className={status === 'completed' 
                               ? 'bg-green-100 text-green-700 hover:bg-green-100 border-green-200 shadow-none' 
-                              : 'text-slate-500 border-slate-200 bg-white'
+                              : 'text-muted-foreground border-border dark:border-slate-800 bg-card'
                             }
                           >
                             {status === 'completed' ? (

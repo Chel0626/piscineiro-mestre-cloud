@@ -43,13 +43,13 @@ export function NotificationBell({ notifications, onMarkAsRead, onClearAll }: No
         </div>
         <div className="max-h-72 overflow-y-auto divide-y">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-sm text-slate-500">Nenhuma notificação</div>
+            <div className="p-4 text-center text-sm text-muted-foreground">Nenhuma notificação</div>
           ) : (
             notifications.map(n => (
-              <div key={n.id} className={`flex items-center justify-between px-4 py-3 ${n.read ? 'bg-slate-50' : 'bg-orange-50'}`}>
+              <div key={n.id} className={`flex items-center justify-between px-4 py-3 ${n.read ? 'bg-background' : 'bg-orange-50'}`}>
                 <div>
-                  <div className="font-medium text-slate-900 text-sm">{n.title}</div>
-                  <div className="text-xs text-slate-500">{n.date}</div>
+                  <div className="font-medium text-foreground text-sm">{n.title}</div>
+                  <div className="text-xs text-muted-foreground">{n.date}</div>
                 </div>
                 {!n.read && (
                   <Button variant="outline" size="sm" onClick={() => onMarkAsRead(n.id)}>

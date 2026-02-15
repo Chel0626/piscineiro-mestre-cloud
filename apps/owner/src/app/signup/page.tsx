@@ -73,7 +73,7 @@ export default function SignupPage() {
 
   if (step === 'selection') {
     return (
-      <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center">
+      <div className="min-h-screen bg-background py-12 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center">
         <div className="max-w-3xl w-full space-y-8">
           <div className="text-center">
             <h2 className="text-3xl font-extrabold text-gray-900">
@@ -142,7 +142,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <div className="flex items-center mb-2">

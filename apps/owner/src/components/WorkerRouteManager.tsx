@@ -251,7 +251,7 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
                                         <Badge 
                                             key={client.id} 
                                             variant="outline" 
-                                            className="border-orange-300 text-orange-700 bg-white cursor-pointer hover:bg-orange-100 group"
+                                            className="border-orange-300 dark:border-orange-800 text-orange-700 dark:text-orange-400 bg-card cursor-pointer hover:bg-orange-100 dark:hover:bg-orange-950/20 group"
                                         >
                                             {client.name}
                                             <button 
