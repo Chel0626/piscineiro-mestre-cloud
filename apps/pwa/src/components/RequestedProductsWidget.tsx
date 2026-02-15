@@ -154,7 +154,7 @@ export function RequestedProductsWidget() {
                         ? 'bg-blue-600 text-white border-blue-600'
                         : 'bg-amber-500 text-white border-amber-500'
                     }`}>
-                      {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente Tem'}
+                      {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente Trouxe'}
                     </span>
                   </div>
                   <h3 className="font-bold text-gray-900 dark:text-gray-100">{request.clientName}</h3>

@@ -298,7 +298,7 @@ export default function ProductRequestsPage() {
                     >
                       <div className="flex flex-col">
                         <span className="font-bold">🏠 Cliente</span>
-                        <span className="text-[10px] text-muted-foreground">Cliente já tem no local</span>
+                        <span className="text-[10px] text-muted-foreground">Cliente providenciará</span>
                       </div>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
