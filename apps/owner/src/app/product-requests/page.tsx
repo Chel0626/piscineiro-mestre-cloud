@@ -282,12 +282,24 @@ export default function ProductRequestsPage() {
                       <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar <ChevronDown className="ml-1 h-3 w-3" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => handleUpdateStatus(request.id, 'approved', 'empresa')}>
-                      Aprovar: Piscineiro Leva
+                  <DropdownMenuContent align="end" className="w-[200px] p-2">
+                    <DropdownMenuItem 
+                      onClick={() => handleUpdateStatus(request.id, 'approved', 'empresa')}
+                      className="cursor-pointer focus:bg-green-50 focus:text-green-700 py-2"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-bold">🏢 Empresa</span>
+                        <span className="text-[10px] text-muted-foreground">Piscineiro leva o produto</span>
+                      </div>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleUpdateStatus(request.id, 'approved', 'cliente')}>
-                      Aprovar: Cliente Providencia
+                    <DropdownMenuItem 
+                      onClick={() => handleUpdateStatus(request.id, 'approved', 'cliente')}
+                      className="cursor-pointer focus:bg-blue-50 focus:text-blue-700 py-2 mt-1"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-bold">🏠 Cliente</span>
+                        <span className="text-[10px] text-muted-foreground">Cliente já tem no local</span>
+                      </div>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
