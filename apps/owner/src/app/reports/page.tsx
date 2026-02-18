@@ -16,7 +16,7 @@ interface Report {
   id: string;
   client_id: string;
   worker_id: string;
-  status: 'pendente' | 'enviado';
+  status: 'pendente' | 'enviado' | 'finalizado';
   visit_date: string;
   details: {
     ph?: number;
@@ -66,7 +66,7 @@ export default function ReportsPage() {
         try {
           const { error } = await supabase
             .from('visits')
-            .update({ status: 'approved' })
+            .update({ status: 'finalized' })
             .in('id', sentIds);
           if (error) throw error;
           toast.success('Todos os relatórios enviados foram finalizados!');
@@ -138,7 +138,7 @@ export default function ReportsPage() {
         return {
           id: item.id,
           visit_date: item.date,
-          status: (item.status === 'pending_review' || !item.status) ? 'pendente' : (item.status === 'approved' ? 'enviado' : item.status), 
+          status: (item.status === 'pending_review' || !item.status) ? 'pendente' : (item.status === 'approved' ? 'enviado' : (item.status === 'finalized' ? 'finalizado' : item.status)), 
           details: {
             water_condition: item.water_condition,
             ph: item.ph,
@@ -272,7 +272,7 @@ export default function ReportsPage() {
     try {
       const { error } = await supabase
         .from('visits')
-        .update({ status: 'approved' })
+        .update({ status: 'finalized' })
         .eq('id', id)
         .select();
 

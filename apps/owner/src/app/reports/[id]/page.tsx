@@ -31,7 +31,7 @@ interface ReportDetails {
   id: string;
   client_id: string;
   worker_id: string;
-  status: 'pendente' | 'enviado';
+  status: 'pendente' | 'enviado' | 'finalizado';
   visit_date: string;
   photo_url?: string;
   details: {
@@ -105,7 +105,7 @@ export default function ReportDetailPage() {
         id: data.id,
         client_id: data.client_id,
         worker_id: data.user_id || '',
-        status: data.status === 'pending_review' ? 'pendente' : (data.status === 'approved' ? 'enviado' : data.status),
+        status: data.status === 'pending_review' ? 'pendente' : (data.status === 'approved' ? 'enviado' : (data.status === 'finalized' ? 'finalizado' : data.status)),
         visit_date: data.date,
         photo_url: data.photo_url,
         details: {
@@ -144,7 +144,7 @@ export default function ReportDetailPage() {
     try {
       const { error } = await supabase
         .from('visits')
-        .update({ status: 'enviado', updated_at: new Date().toISOString() })
+        .update({ status: 'approved', updated_at: new Date().toISOString() })
         .eq('id', reportId);
 
       if (error) throw error;
@@ -153,6 +153,22 @@ export default function ReportDetailPage() {
     } catch (error) {
       console.error('Erro ao aprovar relatório:', error);
       toast.error('Erro ao aprovar relatório');
+    }
+  };
+
+  const handleFinalize = async () => {
+    try {
+      const { error } = await supabase
+        .from('visits')
+        .update({ status: 'finalized', updated_at: new Date().toISOString() })
+        .eq('id', reportId);
+
+      if (error) throw error;
+      toast.success('Visita finalizada com sucesso!');
+      fetchReport();
+    } catch (error) {
+      console.error('Erro ao finalizar visita:', error);
+      toast.error('Erro ao finalizar visita');
     }
   };
 
@@ -505,14 +521,31 @@ export default function ReportDetailPage() {
               Aprovar Relatório
             </Button>
           )}
-          <Button 
-            variant="outline" 
-            className="flex-1 border-green-600 text-green-600 hover:bg-green-50"
-            onClick={handleSendWhatsApp}
-          >
-            <MessageCircle className="mr-2 h-4 w-4" />
-            Enviar por WhatsApp
-          </Button>
+          {report.status === 'enviado' && (
+            <Button 
+              className="flex-1 bg-gray-600 hover:bg-gray-700 text-white" 
+              onClick={handleFinalize}
+            >
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              Finalizar Visita
+            </Button>
+          )}
+          {report.status !== 'finalizado' && (
+            <Button 
+              variant="outline" 
+              className="flex-1 border-green-600 text-green-600 hover:bg-green-50"
+              onClick={handleSendWhatsApp}
+            >
+              <MessageCircle className="mr-2 h-4 w-4" />
+              Enviar por WhatsApp
+            </Button>
+          )}
+          {report.status === 'finalizado' && (
+            <div className="flex-1 bg-green-100 text-green-800 p-3 rounded-lg flex items-center justify-center gap-2 font-medium">
+              <CheckCircle2 className="h-5 w-5" />
+              Visita Finalizada
+            </div>
+          )}
         </div>
       </main>
     </div>

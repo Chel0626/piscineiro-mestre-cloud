@@ -170,30 +170,6 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/routes": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/routes",
-      "dataRoute": "/routes.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/signup": {
       "experimentalBypassFor": [
         {
@@ -217,13 +193,37 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
+    },
+    "/routes": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/routes",
+      "dataRoute": "/routes.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "4beb4baafa62dba6df74970e49887706",
-    "previewModeSigningKey": "f57256fe20051310afe10e48fbb9dfcda5e6d649345c10cab84a268a6a069675",
-    "previewModeEncryptionKey": "baee49dd2fc9cc022b6f28130941bec0fbd4daff3a9c9e06db4fcfcc79245b8b"
+    "previewModeId": "8d85998cb32438f417928ea8216b6cdd",
+    "previewModeSigningKey": "ac3d79cea7d9d59b6559eb5cc754d4d27e61c496d74731f32ec8a4b784565833",
+    "previewModeEncryptionKey": "30e8c4e7514dc43d443cf7211d2e3e5b0dc97ecd03d0e60fb0dc43c35574db75"
   }
 }
