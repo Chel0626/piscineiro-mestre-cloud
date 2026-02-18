@@ -26,30 +26,6 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/access-denied": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/access-denied",
-      "dataRoute": "/access-denied.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/clients": {
       "experimentalBypassFor": [
         {
@@ -170,6 +146,30 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/routes": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/routes",
+      "dataRoute": "/routes.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/signup": {
       "experimentalBypassFor": [
         {
@@ -194,7 +194,7 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/routes": {
+    "/access-denied": {
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -207,8 +207,8 @@
         }
       ],
       "initialRevalidateSeconds": false,
-      "srcRoute": "/routes",
-      "dataRoute": "/routes.rsc",
+      "srcRoute": "/access-denied",
+      "dataRoute": "/access-denied.rsc",
       "allowHeader": [
         "host",
         "x-matched-path",
@@ -222,8 +222,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "8d85998cb32438f417928ea8216b6cdd",
-    "previewModeSigningKey": "ac3d79cea7d9d59b6559eb5cc754d4d27e61c496d74731f32ec8a4b784565833",
-    "previewModeEncryptionKey": "30e8c4e7514dc43d443cf7211d2e3e5b0dc97ecd03d0e60fb0dc43c35574db75"
+    "previewModeId": "d8548295e28c95d23db82eaf4740bf6e",
+    "previewModeSigningKey": "467afa35cb7a39eba6817a8081a2791d6ea4edbdd4c8bd73aa1161b8183ecfa1",
+    "previewModeEncryptionKey": "efcac5969c134c4a039a5c4d460a5e3388da7109f2bc1a6443e68b3df3d3daa0"
   }
 }

@@ -42,9 +42,10 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
     'Sábado',
     'Domingo'
   ];
-    // Sugere a data prevista da próxima troca de areia
+    // Sugestões automáticas baseadas em mudanças no formulário
     React.useEffect(() => {
       const subscription = form.watch((value, { name }) => {
+        // Próxima troca de areia
         if (name === 'lastSandChange') {
           const lastSandChange = value.lastSandChange;
           if (lastSandChange) {
@@ -55,6 +56,20 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
               form.setValue('nextSandChange', suggested);
             }
           }
+        }
+        
+        // Frequência de visitas automática
+        if (name === 'visitDays') {
+          const selectedDaysCount = value.visitDays?.length || 0;
+          let frequency: 'weekly' | 'biweekly' | 'monthly' = 'weekly';
+          
+          if (selectedDaysCount === 2) {
+            frequency = 'biweekly';
+          } else if (selectedDaysCount >= 3) {
+            frequency = 'monthly';
+          }
+          
+          form.setValue('visitFrequency', frequency);
         }
       });
       return () => subscription.unsubscribe();
@@ -270,29 +285,8 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
             )}
           />
 
-                  {/* Frequência e dias da semana das visitas */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-4">
-                    <FormField
-                      control={form.control}
-                      name="visitFrequency"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium">Frequência das visitas</FormLabel>
-                          <FormControl>
-                            <Select value={field.value} onValueChange={field.onChange}>
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Selecione a frequência" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="weekly">1x por semana</SelectItem>
-                                <SelectItem value="biweekly">2x por semana</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  {/* Dias da semana das visitas */}
+                  <div className="mt-4">
                     <FormField
                       control={form.control}
                       name="visitDays"

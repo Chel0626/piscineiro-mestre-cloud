@@ -41,6 +41,25 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
     'Domingo'
   ];
 
+  // Auto-calculate visitFrequency based on number of selected visitDays
+  React.useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === 'visitDays') {
+        const selectedDaysCount = value.visitDays?.length || 0;
+        let frequency: 'weekly' | 'biweekly' | 'monthly' = 'weekly';
+        
+        if (selectedDaysCount === 2) {
+          frequency = 'biweekly';
+        } else if (selectedDaysCount >= 3) {
+          frequency = 'monthly';
+        }
+        
+        form.setValue('visitFrequency', frequency);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
+
   return (
     <Form {...form}>
       <form id="client-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4">
@@ -126,31 +145,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                     className="text-sm"
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <FormField
-            control={form.control}
-            name="visitFrequency"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Frequência de Visitas</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="Selecione a frequência" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="weekly">1x/semana</SelectItem>
-                    <SelectItem value="biweekly">2x/semana</SelectItem>
-                    <SelectItem value="monthly">4x/semana</SelectItem>
-                  </SelectContent>
-                </Select>
                 <FormMessage />
               </FormItem>
             )}

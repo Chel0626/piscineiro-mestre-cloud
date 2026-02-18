@@ -49,7 +49,7 @@ export function Header() {
   };
 
   return (
-    <header className="bg-background border-b mb-6">
+    <header className="bg-background border-b mb-6 relative">
       {/* Cover/Logo Area */}
       <div className="h-24 sm:h-32 relative group">
         {/* Cover Image or Gradient */}
