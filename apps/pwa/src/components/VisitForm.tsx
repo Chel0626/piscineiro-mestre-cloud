@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2, Camera, ChevronDown, MessageSquare } from 'lucide-react';
+import { Send, Clock, CheckSquare, ShoppingCart, Plus, Minus, ArrowRight, ArrowLeft, CheckCircle2, Camera, ChevronDown, MessageSquare, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -310,6 +310,29 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     checkActiveRequests();
   }, [clientId]);
 
+  // Monitorar Chlorine Type e Cloro para sugestão automática de Sal (Gerador)
+  const watchedChlorineType = form.watch('chlorineType');
+  const watchedCloro = form.watch('cloro');
+
+  useEffect(() => {
+    const volume = client?.poolVolume || 0;
+    if (watchedChlorineType === 'gerador' && watchedCloro === 0 && volume > 0) {
+      const saltQty = Math.ceil(4 * volume); // 4kg por m3
+      
+      // Se o sal ainda não estiver na solicitação com a quantidade calculada ou maior
+      if ((selectedProductsToRequest['sal'] || 0) < saltQty) {
+        setSelectedProductsToRequest(prev => {
+           // Só adiciona se não houver um pedido maior já
+           if ((prev['sal'] || 0) >= saltQty) return prev;
+           return {
+             ...prev,
+             'sal': saltQty
+           };
+        });
+      }
+    }
+  }, [watchedChlorineType, watchedCloro, client?.poolVolume]);
+
   // Função para calcular produtos
   const calcularProdutos = (
     waterCondition: string,
@@ -332,6 +355,11 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
       
       const isChlorineTreatment = chlorineType !== 'peroxido' && chlorineType !== 'gerador';
+
+      if (chlorineType === 'peroxido') {
+        const peroxidoNecessario = volume / 10; // 1L para cada 10m3
+        suggestions.push({ id: 'peroxido', name: 'Peróxido', quantity: Number(peroxidoNecessario.toFixed(1)), unit: 'l' });
+      }
 
       if (cloro === 0 && isChlorineTreatment) {
         if (chlorineType === 'multiacao') {
@@ -668,6 +696,17 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                   />
                 ))}
               </div>
+
+              {watchedChlorineType === 'gerador' && watchedCloro === 0 && (
+                <div className="bg-orange-50 dark:bg-orange-900/10 p-4 rounded-xl border-2 border-orange-200 dark:border-orange-800 animate-in fade-in slide-in-from-top-1">
+                  <h4 className="font-black text-orange-800 dark:text-orange-200 mb-2 text-xs uppercase tracking-wider flex items-center gap-2">
+                    <Info className="h-4 w-4" /> Recomendação de Sal
+                  </h4>
+                  <p className="text-sm text-orange-700 dark:text-orange-300">
+                    Cloro zerado com gerador detectado. <span className="font-bold">Sal para Gerador ({Math.ceil(4 * (client?.poolVolume || 0))}kg)</span> foi adicionado à lista de solicitações.
+                  </p>
+                </div>
+              )}
 
               {suggestedProducts.length > 0 && (
                 <div className="bg-green-50 dark:bg-green-900/10 p-4 rounded-xl border-2 border-green-200 dark:border-green-800">

@@ -25,6 +25,7 @@ export const STANDARD_PRODUCTS: ProductDefinition[] = [
   { id: 'anti-espuma', name: 'Anti-Espuma', unit: 'ml', category: 'quimico' },
   { id: 'peroxido', name: 'Peróxido', unit: 'l', category: 'quimico' },
   { id: 'tratamento-semanal', name: 'Tratamento Semanal', unit: 'unidades', category: 'quimico' },
+  { id: 'sal', name: 'Sal para Gerador de Cloro', unit: 'kg', category: 'quimico' },
 ];
 
 export function getProductById(id: string): ProductDefinition | undefined {

@@ -74,6 +74,8 @@ export const mapVisitToDB = (data: any, clientId: string, userId: string) => ({
   ph: data.ph,
   chlorine: data.chlorine,
   alkalinity: data.alkalinity,
+  chlorine_type: data.chlorineType,
+  water_condition: data.waterCondition,
   description: data.notes,
   products_used: data.productsUsed,
   image_url: data.imageUrl,
