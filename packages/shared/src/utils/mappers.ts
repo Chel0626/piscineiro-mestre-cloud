@@ -59,10 +59,12 @@ export const mapVisitFromDB = (data: any) => ({
   ph: Number(data.ph),
   cloro: Number(data.chlorine),
   alcalinidade: Number(data.alkalinity),
+  chlorineType: data.chlorine_type,
+  waterCondition: data.water_condition,
   notes: data.description,
   productsUsed: data.products_used,
   imageUrl: data.image_url,
-  timestamp: data.created_at,
+  timestamp: data.created_at || data.date,
 });
 
 export const mapVisitToDB = (data: any, clientId: string, userId: string) => ({

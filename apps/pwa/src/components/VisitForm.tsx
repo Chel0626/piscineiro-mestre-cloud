@@ -46,7 +46,7 @@ const formSchema = z.object({
   ph: z.coerce.number().min(0, { message: 'pH inválido.' }),
   cloro: z.coerce.number().min(0, { message: 'Cloro inválido.' }),
   alcalinidade: z.coerce.number().min(0, { message: 'Alcalinidade inválida.' }),
-  chlorineType: z.enum(['multiacao', 'estabilizado', 'hipoclorito'], { message: 'Selecione o tipo de cloro.' }),
+  chlorineType: z.enum(['multiacao', 'estabilizado', 'hipoclorito', 'peroxido', 'gerador'], { message: 'Selecione o tipo de tratamento.' }),
   daysUntilNext: z.coerce.number().min(1).max(30, { message: 'Dias até próxima manutenção deve ser entre 1 e 30.' }),
   productsUsed: z.string().optional(), // Ex: "Cloro 2kg, Algicida 100ml"
   checklist: z.string().optional(), // Ex: "Escovação, Aspirar, Retrolavagem"
@@ -90,6 +90,9 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const [initialProductRequestIds, setInitialProductRequestIds] = useState<Set<string>>(new Set());
   const [activeProductRequestId, setActiveProductRequestId] = useState<string | null>(null);
   const [activeProductRequestStatus, setActiveProductRequestStatus] = useState<'pending' | 'approved' | null>(null);
+  
+  // Peróxido counter state
+  const [peroxideCounter, setPeroxideCounter] = useState<{ days: number, date: string } | null>(null);
   
   // Opções de processos disponíveis
   const processOptions = [
@@ -146,6 +149,23 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         if (lastVisit.ph !== undefined) form.setValue('ph', lastVisit.ph);
         if (lastVisit.cloro !== undefined) form.setValue('cloro', lastVisit.cloro);
         if (lastVisit.alcalinidade !== undefined) form.setValue('alcalinidade', lastVisit.alcalinidade);
+        
+        // Pre-fill chlorineType from last visit if available
+        if (lastVisit.chlorineType) {
+          form.setValue('chlorineType', lastVisit.chlorineType as any);
+        }
+      }
+
+      // Calculate Peroxide days since last application (any previous visit with peroxido)
+      const lastPeroxideVisit = visits.find(v => v.chlorineType === 'peroxido');
+      if (lastPeroxideVisit) {
+        const lastDate = new Date(lastPeroxideVisit.timestamp);
+        const today = new Date();
+        const diffTime = Math.abs(today.getTime() - lastDate.getTime());
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        setPeroxideCounter({ days: diffDays, date: lastDate.toLocaleDateString('pt-BR') });
+      } else {
+        setPeroxideCounter(null);
       }
     }
   }, [visits, initialData, form]);
@@ -310,19 +330,23 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         const redutorNecessario = (15 * volume * diferencaPh) / 0.2;
         suggestions.push({ id: 'redutor-ph', name: 'Redutor de pH', quantity: Math.round(redutorNecessario), unit: 'ml' });
       }
-      if (cloro === 0) {
+      
+      const isChlorineTreatment = chlorineType !== 'peroxido' && chlorineType !== 'gerador';
+
+      if (cloro === 0 && isChlorineTreatment) {
         if (chlorineType === 'multiacao') {
           suggestions.push({ id: 'cloro-multiacao', name: 'Cloro Multiação', quantity: Math.round(30 * volume), unit: 'g' });
         } else if (chlorineType === 'estabilizado' || chlorineType === 'hipoclorito') {
           suggestions.push({ id: chlorineType === 'estabilizado' ? 'cloro-estabilizado' : 'hipoclorito', name: chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio', quantity: Math.round(15 * volume), unit: 'g' });
         }
-      } else if (cloro >= 1 && cloro <= 2) {
+      } else if (cloro >= 1 && cloro <= 2 && isChlorineTreatment) {
         if (chlorineType === 'multiacao') {
           suggestions.push({ id: 'cloro-multiacao', name: 'Cloro Multiação (Manutenção)', quantity: Math.round(volume * 2 * daysUntilNext), unit: 'g' });
         } else if (chlorineType === 'estabilizado' || chlorineType === 'hipoclorito') {
           suggestions.push({ id: chlorineType === 'estabilizado' ? 'cloro-estabilizado' : 'hipoclorito', name: `${chlorineType === 'estabilizado' ? 'Cloro Estabilizado' : 'Hipoclorito de Cálcio'} (Manutenção)`, quantity: Math.round(volume * 1 * daysUntilNext), unit: 'g' });
         }
       }
+      
       if (alcalinidade <= 70) {
         const aumentoDesejado = 100 - alcalinidade;
         const elevadorNecessario = (aumentoDesejado / 10) * 17 * volume;
@@ -332,7 +356,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       suggestions.push({ id: 'clarificante', name: waterCondition === 'cristalina' ? 'Clarificante' : 'Clarificante (Dosagem Reforçada)', quantity: Math.round(doseClarificante * volume), unit: 'ml' });
       suggestions.push({ id: 'algicida-manutencao', name: 'Algicida de Manutenção', quantity: Math.round(6 * volume), unit: 'ml' });
       const pastilhas = volume / 25;
-      if (pastilhas >= 0.5) {
+      if (pastilhas >= 0.5 && isChlorineTreatment) {
         suggestions.push({ id: 'pastilha-cloro', name: 'Pastilha de Cloro', quantity: Math.ceil(pastilhas), unit: pastilhas > 1 ? 'unidades' : 'unidade' });
       }
     }
@@ -527,23 +551,36 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 name="chlorineType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-lg font-bold">Tipo de Cloro</FormLabel>
+                    <FormLabel className="text-lg font-bold">Tipo de Tratamento</FormLabel>
                     <FormControl>
                       <div className="flex flex-col gap-2">
-                        {[
-                          { value: 'multiacao', label: 'Cloro Multiação' },
-                          { value: 'estabilizado', label: 'Cloro Estabilizado' },
-                          { value: 'hipoclorito', label: 'Hipoclorito de Cálcio' }
-                        ].map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => field.onChange(opt.value)}
-                            className={`p-3 rounded-lg border-2 text-left text-sm font-medium transition-all ${field.value === opt.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' : 'border-muted bg-background'}`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            { value: 'multiacao', label: 'Cloro Multiação' },
+                            { value: 'estabilizado', label: 'Cloro Estabilizado' },
+                            { value: 'hipoclorito', label: 'Hipoclorito' },
+                            { value: 'gerador', label: 'Gerador Cloro' },
+                            { value: 'peroxido', label: 'Peróxido' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => field.onChange(opt.value)}
+                              className={`p-3 rounded-lg border-2 text-center text-sm font-medium transition-all ${field.value === opt.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' : 'border-muted bg-background'}`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                        
+                        {field.value === 'peroxido' && peroxideCounter && (
+                          <div className="mt-2 p-3 bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800 rounded-lg animate-in fade-in slide-in-from-top-1">
+                            <p className="text-xs text-purple-700 dark:text-purple-300 font-medium flex items-center gap-2">
+                              <Clock className="h-4 w-4" />
+                              Há {peroxideCounter.days} dias da última aplicação ({peroxideCounter.date})
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </FormControl>
                   </FormItem>
