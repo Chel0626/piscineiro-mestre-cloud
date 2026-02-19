@@ -179,7 +179,8 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         .from('clients')
         .update({
           last_visit_date: today,
-          visit_status: 'completed'
+          visit_status: 'completed',
+          chlorine_type: data.chlorineType // Update treatment type persistently
         })
         .eq('id', clientId);
 
