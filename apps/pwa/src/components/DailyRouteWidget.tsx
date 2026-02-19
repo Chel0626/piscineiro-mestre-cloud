@@ -90,14 +90,14 @@ function SortableClientCard({
       ref={setNodeRef}
       style={style}
       className={`flex flex-col rounded-lg transition-all overflow-hidden border ${
-        client.isServiceAvulso
+        isCompleted
+          ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700'
+          : client.isServiceAvulso
           ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-300 dark:border-orange-700'
           : client.isTemporary
           ? 'bg-purple-50 dark:bg-purple-900/20 border-purple-300 dark:border-purple-700'
           : client.isRescheduled
           ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700'
-          : isCompleted
-          ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700'
           : 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
       }`}
     >
@@ -286,32 +286,28 @@ export function DailyRouteWidget() {
       if (!user || !tenant || clients.length === 0) return;
 
       const now = Date.now();
-      const currentDate = new Date().toISOString().split('T')[0];
+      const currentDate = format(new Date(), 'yyyy-MM-dd');
       const CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
       
-      // Verifica se mudou de dia - se sim, força reload
       const dayChanged = lastLoadDateRef.current !== currentDate;
       
-      // Só recarrega se:
-      // 1. Forçado manualmente (forceReload)
-      // 2. Mudou de dia
-      // 3. Passou o tempo de cache
       if (!forceReload && !dayChanged && (now - lastLoadTimeRef.current < CACHE_DURATION)) {
-        return; // Usa dados em cache
+        return; 
       }
 
+      const todayStart = startOfDay(new Date()).toISOString();
+      const todayEnd = endOfDay(new Date()).toISOString();
+
       const visitedIds = new Set<string>();
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
 
       try {
-        // Usar tabela 'visits' em vez da view 'client_visits' (que não tem user_id)
         const { data: visits, error } = await supabase
           .from('visits')
           .select('client_id')
           .eq('tenant_id', tenant.id)
           .eq('user_id', user.id)
-          .gte('date', `${todayStr}T00:00:00`)
-          .lte('date', `${todayStr}T23:59:59`);
+          .gte('date', todayStart)
+          .lte('date', todayEnd);
 
         if (error) {
           console.error('Erro ao buscar visitas:', error);
@@ -320,8 +316,8 @@ export function DailyRouteWidget() {
         }
 
         setVisitedToday(visitedIds);
-        lastLoadTimeRef.current = now; // Atualiza timestamp do cache
-        lastLoadDateRef.current = currentDate; // Atualiza data do cache
+        lastLoadTimeRef.current = now;
+        lastLoadDateRef.current = currentDate;
       } catch (err) {
         console.error('Erro ao carregar visitas:', err);
       }
@@ -336,16 +332,16 @@ export function DailyRouteWidget() {
   useEffect(() => {
     if (!user || !tenant) return;
     
-    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    const todayStart = startOfDay(new Date()).toISOString();
+    const todayEnd = endOfDay(new Date()).toISOString();
     
     const fetchServices = async () => {
       const { data, error } = await supabase
         .from('ad_hoc_clients')
         .select('*')
         .eq('tenant_id', tenant.id)
-        .contains('details', { status: 'scheduled' })
-        .gte('service_date', `${todayStr}T00:00:00`)
-        .lte('service_date', `${todayStr}T23:59:59`);
+        .gte('service_date', todayStart)
+        .lte('service_date', todayEnd);
 
       if (error) {
         console.error("Erro ao buscar serviços avulsos:", error);
@@ -361,9 +357,23 @@ export function DailyRouteWidget() {
           phone: item.phone || '',
           neighborhood: '',
           isServiceAvulso: true,
+          status: item.details?.status || 'scheduled',
           serviceType: item.service_type === 'technical' ? 'Técnico' : (item.service_type === 'cleaning' ? 'Limpeza' : 'Serviço Avulso')
         })) as unknown as DailyClient[];
         setScheduledServices(services);
+        
+        // Também atualizar o status de visitados para os avulsos concluídos
+        const completedAvulsoIds = data
+          .filter(item => item.details?.status === 'completed')
+          .map(item => item.id);
+          
+        if (completedAvulsoIds.length > 0) {
+          setVisitedToday(prev => {
+            const next = new Set(prev);
+            completedAvulsoIds.forEach(id => next.add(id));
+            return next;
+          });
+        }
       }
     };
 
@@ -389,7 +399,8 @@ export function DailyRouteWidget() {
     // Recarregar dados
     if (user && tenant && clients.length > 0) {
       const visitedIds = new Set<string>();
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      const todayStart = startOfDay(new Date()).toISOString();
+      const todayEnd = endOfDay(new Date()).toISOString();
 
       try {
         // Usar tabela 'visits' em vez da view 'client_visits' (que não tem user_id)
@@ -398,8 +409,8 @@ export function DailyRouteWidget() {
           .select('client_id')
           .eq('tenant_id', tenant.id)
           .eq('user_id', user.id)
-          .gte('date', `${todayStr}T00:00:00`)
-          .lte('date', `${todayStr}T23:59:59`);
+          .gte('date', todayStart)
+          .lte('date', todayEnd);
 
         if (error) {
           console.error('Erro ao buscar visitas:', error);
@@ -407,9 +418,23 @@ export function DailyRouteWidget() {
           visits.forEach(v => visitedIds.add(v.client_id));
         }
 
+        // Também buscar avulsos concluídos
+        const { data: avulsos } = await supabase
+          .from('ad_hoc_clients')
+          .select('id')
+          .eq('tenant_id', tenant.id)
+          .eq('user_id', user.id)
+          .eq('details->>status', 'completed')
+          .gte('service_date', todayStart)
+          .lte('service_date', todayEnd);
+          
+        if (avulsos) {
+          avulsos.forEach(a => visitedIds.add(a.id));
+        }
+
         setVisitedToday(visitedIds);
         lastLoadTimeRef.current = Date.now();
-        lastLoadDateRef.current = todayStr;
+        lastLoadDateRef.current = format(new Date(), 'yyyy-MM-dd');
       } catch (err) {
         console.error('Erro ao carregar visitas:', err);
       }
@@ -813,11 +838,17 @@ export function DailyRouteWidget() {
         onSuccess={(photoUrl) => {
           // Adicionar cliente à lista de visitados quando finalizar com sucesso
           if (selectedClientId) {
-            setVisitedToday(prev => new Set(prev).add(selectedClientId));
-            lastLoadTimeRef.current = 0; // Invalida cache para próxima carga
+            console.log('✅ Checkout concluído com sucesso para:', selectedClientId);
+            setVisitedToday(prev => {
+              const next = new Set(prev);
+              next.add(selectedClientId);
+              return next;
+            });
+            lastLoadTimeRef.current = 0; // Invalida cache para próxima carga automática
             
-            // Forçar atualização do dashboard para mostrar as notificações
-            handleRefresh();
+            // NÃO chamamos handleRefresh aqui para evitar race condition que sobrescreve
+            // o estado local setVisitedToday com dados do banco que podem ainda estar indexando.
+            // O estado local já garante que o cliente suma de "Pendentes" e vá para "Concluídos".
           }
         }}
       />

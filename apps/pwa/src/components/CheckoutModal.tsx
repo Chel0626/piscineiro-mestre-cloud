@@ -191,9 +191,11 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       if (onSuccess) {
         onSuccess(photoUrl);
       }
+      return photoUrl; // Retorna para quem chamou (ex: VisitForm)
     } catch (error: any) {
       console.error('Erro ao salvar visita:', error);
       toast.error(error.message || 'Não foi possível realizar o check-out.');
+      return null;
     } finally {
       setIsSubmitting(false);
     }

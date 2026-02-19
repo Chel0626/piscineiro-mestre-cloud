@@ -63,7 +63,7 @@ interface VisitFormData extends z.infer<typeof formSchema> {
 export type { VisitFormData };
 
 interface VisitFormProps {
-  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null, existingRequestId?: string | null) => void;
+  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null, existingRequestId?: string | null) => Promise<string | null | void>;
   isLoading: boolean;
   clientId: string;
   initialData?: Partial<VisitFormData>;
@@ -534,7 +534,13 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         };
       });
 
-    await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob, activeProductRequestId);
+    const photoUrl = await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob, activeProductRequestId);
+    
+    // Atualizar o formulário com a URL final se recebida
+    if (photoUrl && typeof photoUrl === 'string') {
+      form.setValue('photo_url', photoUrl);
+    }
+    
     setStep(6); // Success step
   };
 
