@@ -19,7 +19,7 @@ interface CheckoutModalProps {
 
 export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
   const { client, isLoading } = useClientDetails(clientId);
-  const { tenant } = useAuth();
+  const { tenant, role } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({ visit: true });
   const [visitData, setVisitData] = useState<VisitFormData | null>(null);
@@ -31,7 +31,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     }));
   };
 
-  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null, existingProductRequestId?: string | null) => {
+  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null, existingProductRequestId?: string | null, providedBy: 'empresa' | 'cliente' = 'empresa') => {
     if (!clientId || !client) return;
     setIsSubmitting(true);
     try {
@@ -98,7 +98,8 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         user_id: user.id,
         client_name: client.name,
         products: products,
-        status: 'pending',
+        status: (role === 'solo' || role === 'owner') ? 'approved' : 'pending',
+        provided_by: providedBy,
         request_date: new Date().toISOString(),
         visit_id: visit.id
       });
