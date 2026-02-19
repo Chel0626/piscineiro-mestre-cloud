@@ -450,6 +450,12 @@ export function DailyRouteWidget() {
 
       // Calcular clientes que deveriam estar no roteiro de hoje
       const originalClients = clients.filter(client => {
+        // Se houver um workerId definido, o cliente só aparece para esse worker específico
+        // Se não houver workerId, o cliente aparece para o dono/solo (fluxo atual)
+        if (role === 'worker' && client.workerId !== user.id) {
+          return false;
+        }
+
         if (client.visitDays) {
           return client.visitDays.includes(getCurrentDayName());
         }
