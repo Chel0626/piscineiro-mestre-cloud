@@ -21,7 +21,9 @@ export default function DashboardPage() {
         {/* Roteiro e Vencimentos de Hoje */}
         <DailyRouteWidget />
         
-        <RequestedProductsWidget />
+        <RoleGuard allowedRoles={['solo', 'owner', 'worker']}>
+          <RequestedProductsWidget />
+        </RoleGuard>
 
         <RoleGuard allowedRoles={['solo', 'owner']}>
           <PaymentsDueWidget />

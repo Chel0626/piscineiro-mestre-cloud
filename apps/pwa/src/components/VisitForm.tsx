@@ -56,7 +56,9 @@ const formSchema = z.object({
   departureTime: z.string().optional(),
 });
 
-type VisitFormData = z.infer<typeof formSchema>;
+interface VisitFormData extends z.infer<typeof formSchema> {
+  photo_url?: string | null;
+}
 
 export type { VisitFormData };
 
@@ -484,6 +486,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     if (data.productsUsed) message += `\n🧪 Produtos Utilizados:\n${data.productsUsed}\n`;
     if (data.productsToRequest) message += `\n📦 Solicitação de Produtos:\n${data.productsToRequest}\n`;
     if (data.description) message += `\n📝 Obs:\n${data.description}\n`;
+    if (data.photo_url) message += `\n📸 Foto da Piscina:\n${data.photo_url}\n`;
     message += `\n✅ Visita concluída!\n`;
     message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
     

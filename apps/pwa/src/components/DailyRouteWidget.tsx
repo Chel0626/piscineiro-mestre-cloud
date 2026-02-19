@@ -810,11 +810,14 @@ export function DailyRouteWidget() {
         isOpen={checkoutModalOpen}
         onClose={() => setCheckoutModalOpen(false)}
         clientId={selectedClientId}
-        onSuccess={() => {
+        onSuccess={(photoUrl) => {
           // Adicionar cliente à lista de visitados quando finalizar com sucesso
           if (selectedClientId) {
             setVisitedToday(prev => new Set(prev).add(selectedClientId));
             lastLoadTimeRef.current = 0; // Invalida cache para próxima carga
+            
+            // Forçar atualização do dashboard para mostrar as notificações
+            handleRefresh();
           }
         }}
       />

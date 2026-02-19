@@ -14,7 +14,7 @@ interface CheckoutModalProps {
   clientId: string;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (photoUrl?: string | null) => void;
 }
 
 export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
@@ -183,10 +183,13 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         })
         .eq('id', clientId);
 
-      setVisitData(data);
+      setVisitData({
+        ...data,
+        photo_url: photoUrl
+      } as any);
       toast.success('Check-out realizado com sucesso!');
       if (onSuccess) {
-        onSuccess();
+        onSuccess(photoUrl);
       }
     } catch (error: any) {
       console.error('Erro ao salvar visita:', error);
