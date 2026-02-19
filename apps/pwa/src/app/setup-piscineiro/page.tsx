@@ -61,7 +61,7 @@ export default function PiscineiroSetupPage() {
           id: user.id,
           name: `${profile.nome} ${profile.sobrenome}`.trim(),
           email: user.email,
-          account_type: 'owner',
+          account_type: user.user_metadata?.account_type || 'owner',
           company_name: profile.empresa || null,
           updated_at: new Date().toISOString()
       };

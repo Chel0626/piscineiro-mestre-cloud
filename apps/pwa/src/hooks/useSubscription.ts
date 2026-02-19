@@ -39,13 +39,13 @@ export function useSubscription(): SubscriptionState {
       return;
     }
 
-    // Workers não precisam de assinatura individual (dependem do Owner)
-    if (role === 'worker') {
+    // Workers e Solos (temporário) não precisam de assinatura individual
+    if (role === 'worker' || role === 'solo') {
       setState({
         hasActiveSubscription: true,
-        isPro: true, // Workers geralmente operam sob o plano do Owner
+        isPro: true,
         isLoading: false,
-        planId: 'worker_access',
+        planId: role === 'worker' ? 'worker_access' : 'solo_unlimited',
         status: 'active'
       });
       return;

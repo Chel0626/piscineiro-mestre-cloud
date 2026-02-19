@@ -43,9 +43,20 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
         setRole(memberData.role as AppRole);
         setTenant(memberData.tenants as unknown as Tenant);
       } else {
-        // Fallback: se não tiver tenant, talvez criar um ou deixar null
-        console.log('Usuário sem tenant associado.');
-        setRole(null);
+        // Fallback: se não tiver tenant (ex: erro no trigger), tenta ver pelo account_type no profile
+        console.log('Usuário sem tenant associado, tentando fallback do profile...');
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('account_type')
+          .eq('id', userId)
+          .single();
+        
+        if (profileData?.account_type) {
+           console.log('Fallback role encontrado:', profileData.account_type);
+           setRole(profileData.account_type as AppRole);
+        } else {
+           setRole(null);
+        }
         setTenant(null);
       }
     } catch (error) {
