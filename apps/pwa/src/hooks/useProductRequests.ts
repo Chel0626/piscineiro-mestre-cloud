@@ -35,7 +35,7 @@ export interface ProductRequestInput {
 }
 
 export function useProductRequests() {
-  const { user, tenant } = useAuth();
+  const { user, tenant, role } = useAuth();
   const [requests, setRequests] = useState<ProductRequest[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -46,11 +46,17 @@ export function useProductRequests() {
             return;
         }
 
-        const { data, error } = await supabase
+        let query = supabase
             .from('product_requests')
             .select('*')
-            .eq('tenant_id', tenant.id)
-            .order('created_at', { ascending: false });
+            .eq('tenant_id', tenant.id);
+
+        // Se for funcionário, vê apenas suas próprias solicitações no histórico/lista
+        if (role === 'worker') {
+            query = query.eq('user_id', user.id);
+        }
+
+        const { data, error } = await query.order('created_at', { ascending: false });
 
         if (error) {
             console.error('Error fetching requests:', error);

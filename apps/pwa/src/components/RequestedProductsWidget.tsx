@@ -47,17 +47,23 @@ export function RequestedProductsWidget() {
     if (!user || !tenant) return;
 
     const fetchRequests = async () => {
-        if (!tenant?.id) return;
+        if (!tenant?.id || !user?.id) return;
         setLoading(true);
         
         try {
             // Buscamos os pedidos aprovados e trazemos os dados do cliente em conjunto
-            const { data, error } = await supabase
+            let query = supabase
                 .from('product_requests')
                 .select('*, clients(address, neighborhood)') // Busca dados do cliente para o endereço
                 .eq('tenant_id', tenant.id)
-                .eq('status', 'approved')
-                .order('created_at', { ascending: false });
+                .eq('status', 'approved');
+
+            // Se for funcionário, vê apenas suas próprias solicitações aprovadas
+            if (role === 'worker') {
+              query = query.eq('user_id', user.id);
+            }
+                
+            const { data, error } = await query.order('created_at', { ascending: false });
             
             if (error) throw error;
 
