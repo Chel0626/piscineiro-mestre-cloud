@@ -5,8 +5,17 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, ChevronDown, ChevronUp, CheckCircle } from 'lucide-react';
+import { ShoppingCart, ChevronDown, ChevronUp, CheckCircle, PackageSearch, User, Scissors } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 interface RequestItem {
   id: string;
@@ -27,10 +36,12 @@ interface ProductRequest {
 }
 
 export function RequestedProductsWidget() {
-  const { user, tenant } = useAuth();
+  const { user, tenant, role } = useAuth();
   const [requests, setRequests] = useState<ProductRequest[]>([]);
   const [isOpen, setIsOpen] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [isUpdatingProvider, setIsUpdatingProvider] = useState(false);
+  const [selectedRequestForProvider, setSelectedRequestForProvider] = useState<ProductRequest | null>(null);
 
   useEffect(() => {
     if (!user || !tenant) return;
@@ -61,7 +72,7 @@ export function RequestedProductsWidget() {
                                   (d.clients ? `${d.clients.address}${d.clients.neighborhood ? ', ' + d.clients.neighborhood : ''}` : 'Endereço não informado'),
                     products: d.products || d.items || [],
                     status: d.status,
-                    providedBy: d.provided_by || 'empresa',
+                    providedBy: d.provided_by || null as any, // Not set yet for some
                     createdAt: d.created_at
                 })));
             } else {
@@ -112,11 +123,35 @@ export function RequestedProductsWidget() {
     }
   };
 
+  const handleUpdateProvider = async (requestId: string, provider: 'empresa' | 'cliente') => {
+    setIsUpdatingProvider(true);
+    try {
+      const { error } = await supabase
+        .from('product_requests')
+        .update({ provided_by: provider })
+        .eq('id', requestId);
+      
+      if (error) throw error;
+      
+      toast.success(`Definido: ${provider === 'empresa' ? 'Piscineiro Leva' : 'Cliente providencia'}`);
+      setSelectedRequestForProvider(null);
+      // O fetch da subscription cuidará da atualização da lista, ou podemos atualizar localmente
+      setRequests(prev => prev.map(r => r.id === requestId ? { ...r, providedBy: provider } : r));
+    } catch (error) {
+      console.error('Erro ao atualizar provedor:', error);
+      toast.error('Erro ao definir quem providenciará os produtos.');
+    } finally {
+      setIsUpdatingProvider(false);
+    }
+  };
+
   if (loading) return null;
   if (requests.length === 0) return null;
 
-  // Ordenar: Empresa primeiro, depois Cliente
+  // Ordenar: Aguardando definição primeiro, depois por tipo
   const sortedRequests = [...requests].sort((a, b) => {
+    if (!a.providedBy && b.providedBy) return -1;
+    if (a.providedBy && !b.providedBy) return 1;
     if (a.providedBy === 'empresa' && b.providedBy === 'cliente') return -1;
     if (a.providedBy === 'cliente' && b.providedBy === 'empresa') return 1;
     return 0;
@@ -140,52 +175,82 @@ export function RequestedProductsWidget() {
           {sortedRequests.map(request => (
             <div 
               key={request.id} 
-              className={`p-4 rounded-xl shadow-sm border ${
-                request.providedBy === 'empresa' 
-                  ? 'bg-white dark:bg-slate-900 border-blue-100 dark:border-blue-900/50 ring-1 ring-blue-100' 
-                  : 'bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/40'
-              }`}
+              className={cn(
+                "p-4 rounded-xl shadow-sm border transition-all",
+                !request.providedBy 
+                  ? "bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 border-dashed"
+                  : request.providedBy === 'empresa' 
+                    ? "bg-white dark:bg-slate-900 border-blue-100 dark:border-blue-900/50 ring-1 ring-blue-100" 
+                    : "bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/40"
+              )}
             >
               <div className="flex justify-between items-start mb-2">
-                <div>
+                <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
-                      request.providedBy === 'empresa'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-amber-500 text-white border-amber-500'
-                    }`}>
-                      {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente Trouxe'}
-                    </span>
+                    {!request.providedBy ? (
+                      <button 
+                        onClick={() => setSelectedRequestForProvider(request)}
+                        className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-400 flex items-center gap-1 animate-pulse"
+                      >
+                         <PackageSearch className="h-3 w-3" /> Definir quem leva
+                      </button>
+                    ) : (
+                      <button 
+                         onClick={() => role === 'solo' && setSelectedRequestForProvider(request)}
+                         className={cn(
+                        "text-[10px] font-black uppercase px-2 py-0.5 rounded-full border cursor-pointer",
+                        request.providedBy === 'empresa'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-amber-500 text-white border-amber-500'
+                      )}>
+                        {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente providencia'}
+                      </button>
+                    )}
                   </div>
                   <h3 className="font-bold text-gray-900 dark:text-gray-100">{request.clientName}</h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{request.clientAddress}</p>
                 </div>
-                <Button 
-                  size="sm" 
-                  className={`${
-                    request.providedBy === 'empresa'
-                      ? 'bg-blue-600 hover:bg-blue-700'
-                      : 'bg-amber-600 hover:bg-amber-700'
-                  } whitespace-nowrap`}
-                  onClick={() => handleMarkAsDone(request.id)}
-                >
-                  <CheckCircle className="h-4 w-4 mr-1" /> Finalizar
-                </Button>
+                
+                <div className="flex flex-col gap-2 items-end">
+                  <Button 
+                    size="sm" 
+                    disabled={!request.providedBy}
+                    className={cn(
+                      "whitespace-nowrap transition-all",
+                      !request.providedBy 
+                        ? "bg-slate-200 text-slate-400"
+                        : request.providedBy === 'empresa'
+                          ? 'bg-blue-600 hover:bg-blue-700'
+                          : 'bg-amber-600 hover:bg-amber-700'
+                    )}
+                    onClick={() => handleMarkAsDone(request.id)}
+                  >
+                    <CheckCircle className="h-4 w-4 mr-1" /> Finalizar
+                  </Button>
+                </div>
               </div>
+              
+              {/* Lista de Produtos */}
               <div className="space-y-1.5 mt-3">
                 {(request.products || []).map((item: any, idx: number) => {
                   const name = typeof item === 'object' ? item.name : item;
                   const qty = typeof item === 'object' ? item.quantity : null;
                   
                   return (
-                    <div key={idx} className={`text-sm flex justify-between p-2 rounded-lg ${
-                      request.providedBy === 'empresa' ? 'bg-blue-50/50 dark:bg-blue-900/20' : 'bg-white/60 dark:bg-black/20'
-                    }`}>
+                    <div key={idx} className={cn(
+                      "text-sm flex justify-between p-2 rounded-lg",
+                      !request.providedBy 
+                        ? "bg-slate-100/50 dark:bg-slate-900/50"
+                        : request.providedBy === 'empresa' ? 'bg-blue-50/50 dark:bg-blue-900/20' : 'bg-white/60 dark:bg-black/20'
+                    )}>
                       <span className="font-medium text-slate-700 dark:text-slate-200">{name}</span>
                       {qty !== null && (
-                        <span className={`font-black ${
-                          request.providedBy === 'empresa' ? 'text-blue-700' : 'text-amber-700'
-                        }`}>
+                        <span className={cn(
+                          "font-black",
+                          !request.providedBy
+                            ? "text-slate-500"
+                            : request.providedBy === 'empresa' ? 'text-blue-700' : 'text-amber-700'
+                        )}>
                           {qty} un
                         </span>
                       )}
@@ -197,6 +262,48 @@ export function RequestedProductsWidget() {
           ))}
         </CardContent>
       )}
+
+      {/* Modal de Seleção para Solo */}
+      <Dialog 
+        open={!!selectedRequestForProvider} 
+        onOpenChange={(open) => !open && setSelectedRequestForProvider(null)}
+      >
+        <DialogContent className="sm:max-w-[400px] rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-center text-xl font-black text-blue-700 dark:text-blue-400">
+              QUEM PROVIDENCIA?
+            </DialogTitle>
+            <DialogDescription className="text-center">
+              Defina quem levará os produtos para o cliente <strong>{selectedRequestForProvider?.clientName}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-3 py-4">
+            <Button
+              className="h-20 flex flex-col items-center justify-center gap-1 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white"
+              onClick={() => selectedRequestForProvider && handleUpdateProvider(selectedRequestForProvider.id, 'empresa')}
+              disabled={isUpdatingProvider}
+            >
+              <User className="h-6 w-6" />
+              <div className="flex flex-col">
+                <span className="font-black text-sm uppercase">Piscineiro Leva</span>
+                <span className="text-[10px] font-medium opacity-80">(Eu levo e entrego)</span>
+              </div>
+            </Button>
+            
+            <Button
+              className="h-20 flex flex-col items-center justify-center gap-1 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white"
+              onClick={() => selectedRequestForProvider && handleUpdateProvider(selectedRequestForProvider.id, 'cliente')}
+              disabled={isUpdatingProvider}
+            >
+              <ShoppingCart className="h-6 w-6" />
+              <div className="flex flex-col">
+                <span className="font-black text-sm uppercase">Cliente providencia</span>
+                <span className="text-[10px] font-medium opacity-80">(Cliente já tem ou comprou)</span>
+              </div>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

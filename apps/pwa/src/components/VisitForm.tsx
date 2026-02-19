@@ -61,7 +61,7 @@ type VisitFormData = z.infer<typeof formSchema>;
 export type { VisitFormData };
 
 interface VisitFormProps {
-  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null, existingRequestId?: string | null, providedBy?: 'empresa' | 'cliente') => void;
+  onSubmit: (data: VisitFormData, structuredProducts?: ProductSuggestion[], structuredRequestedProducts?: ProductSuggestion[], photoBlob?: Blob | null, existingRequestId?: string | null) => void;
   isLoading: boolean;
   clientId: string;
   initialData?: Partial<VisitFormData>;
@@ -87,7 +87,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   
   // Estado para Produtos a Solicitar (agora integrado ao passo 4)
   const [selectedProductsToRequest, setSelectedProductsToRequest] = useState<Record<string, number>>({});
-  const [providedBy, setProvidedBy] = useState<'empresa' | 'cliente'>('empresa');
   const [initialProductRequestIds, setInitialProductRequestIds] = useState<Set<string>>(new Set());
   const [activeProductRequestId, setActiveProductRequestId] = useState<string | null>(null);
   const [activeProductRequestStatus, setActiveProductRequestStatus] = useState<'pending' | 'approved' | null>(null);
@@ -212,11 +211,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       if (activeRequest) {
         setActiveProductRequestId(activeRequest.id);
         setActiveProductRequestStatus(activeRequest.status as 'pending' | 'approved');
-        
-        // Se já existe uma solicitação, respeitamos quem foi definido como provedor
-        if (activeRequest.provided_by) {
-          setProvidedBy(activeRequest.provided_by as 'empresa' | 'cliente');
-        }
         
         // Unificar 'products' e 'items' para retrocompatibilidade
         const productsList = (activeRequest.products || (activeRequest as any).items || []) as any[];
@@ -537,7 +531,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         };
       });
 
-    await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob, activeProductRequestId, providedBy);
+    await onSubmit(data, structuredProducts, structuredRequestedProducts, photoBlob, activeProductRequestId);
     setStep(6); // Success step
   };
 
@@ -824,40 +818,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               <CardDescription>O que está faltando no cliente?</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 max-h-[60vh] overflow-y-auto pb-6 text-slate-900 dark:text-slate-100">
-              {/* Seletor de Quem Providencia */}
-              {(role === 'solo' || role === 'owner') && (
-                <div className="space-y-2 p-3 bg-blue-50/50 dark:bg-blue-900/10 border-2 border-blue-100 dark:border-blue-900/40 rounded-2xl">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-700 dark:text-blue-400">Quem providenciará os itens solicitados?</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant={providedBy === 'empresa' ? 'default' : 'outline'}
-                      className={cn(
-                        "h-10 text-[10px] font-black uppercase rounded-xl",
-                        providedBy === 'empresa' ? "bg-blue-600 hover:bg-blue-700 text-white" : "border-2 border-blue-200"
-                      )}
-                      onClick={() => setProvidedBy('empresa')}
-                    >
-                      Piscineiro Leva
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={providedBy === 'cliente' ? 'default' : 'outline'}
-                      className={cn(
-                        "h-10 text-[10px] font-black uppercase rounded-xl",
-                        providedBy === 'cliente' ? "bg-amber-600 hover:bg-amber-700 text-white" : "border-2 border-amber-200"
-                      )}
-                      onClick={() => setProvidedBy('cliente')}
-                    >
-                      Cliente providencia
-                    </Button>
-                  </div>
-                  <p className="text-[9px] text-muted-foreground italic text-center leading-tight">
-                    * Isso define a cor do card no painel "Produtos para Entrega".
-                  </p>
-                </div>
-              )}
-
               {/* Grade de Produtos Prioritários */}
               <div className="space-y-3">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/70">Produtos Frequentes</h4>

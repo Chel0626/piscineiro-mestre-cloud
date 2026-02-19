@@ -31,7 +31,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     }));
   };
 
-  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null, existingProductRequestId?: string | null, providedBy: 'empresa' | 'cliente' = 'empresa') => {
+  const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null, existingProductRequestId?: string | null) => {
     if (!clientId || !client) return;
     setIsSubmitting(true);
     try {
@@ -99,7 +99,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         client_name: client.name,
         products: products,
         status: (role === 'solo' || role === 'owner') ? 'approved' : 'pending',
-        provided_by: providedBy,
         request_date: new Date().toISOString(),
         visit_id: visit.id
       });
