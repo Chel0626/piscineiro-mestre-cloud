@@ -45,19 +45,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
     // Sugestões automáticas baseadas em mudanças no formulário
     React.useEffect(() => {
       const subscription = form.watch((value, { name }) => {
-        // Próxima troca de areia
-        if (name === 'lastSandChange') {
-          const lastSandChange = value.lastSandChange;
-          if (lastSandChange) {
-            const lastDate = new Date(lastSandChange);
-            if (!isNaN(lastDate.getTime())) {
-              lastDate.setMonth(lastDate.getMonth() + 18);
-              const suggested = format(lastDate, 'yyyy-MM-dd');
-              form.setValue('nextSandChange', suggested);
-            }
-          }
-        }
-        
         // Frequência de visitas automática
         if (name === 'visitDays') {
           const selectedDaysCount = value.visitDays?.length || 0;
@@ -143,72 +130,7 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
           )}
         />
         
-        {/* Campos do filtro */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <FormField
-            control={form.control}
-            name="filterModel"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Modelo do filtro <span className="text-gray-500">(Opcional)</span></FormLabel>
-                <FormControl>
-                  <Input placeholder="Ex: Jacuzzi, Nautilus..." {...field} className="text-sm" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="filterSandKg"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Carga de areia (kg) <span className="text-gray-500">(Opcional)</span></FormLabel>
-                <FormControl>
-                  <Input 
-                    type="number" 
-                    placeholder="Ex: 50" 
-                    {...field} 
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      // Se estiver vazio, passa undefined para o formulário
-                      // Se tiver valor, converte para número
-                      field.onChange(val === '' ? undefined : Number(val));
-                    }}
-                    value={field.value ?? ''} // Se for undefined/null, mostra string vazia
-                    className="text-sm" 
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="lastSandChange"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Data da última troca de areia <span className="text-gray-500">(Opcional)</span></FormLabel>
-                <FormControl>
-                  <Input type="date" {...field} className="text-sm" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="nextSandChange"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Data prevista da próxima troca <span className="text-gray-500">(Opcional)</span></FormLabel>
-                <FormControl>
-                  <Input type="date" {...field} className="text-sm" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <FormField
             control={form.control}
             name="poolVolume"
@@ -229,19 +151,9 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="contractStartDate"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Início do Contrato</FormLabel>
-                <FormControl>
-                  <Input type="date" {...field} className="text-sm" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <FormField
             control={form.control}
             name="paymentDueDate"
@@ -284,42 +196,42 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
               </FormItem>
             )}
           />
+        </div>
 
-                  {/* Dias da semana das visitas */}
-                  <div className="mt-4">
-                    <FormField
-                      control={form.control}
-                      name="visitDays"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium">Dia(s) da semana das visitas</FormLabel>
-                          <FormControl>
-                            <div className="space-y-2">
-                              {daysOfWeek.map((day) => (
-                                <div key={day} className="flex items-center space-x-2">
-                                  <Checkbox
-                                    id={day}
-                                    checked={field.value?.includes(day) || false}
-                                    onCheckedChange={(checked) => {
-                                      if (checked) {
-                                        field.onChange([...(field.value || []), day]);
-                                      } else {
-                                        field.onChange(field.value?.filter((d: string) => d !== day) || []);
-                                      }
-                                    }}
-                                  />
-                                  <Label htmlFor={day} className="text-sm">{day}</Label>
-                                </div>
-                              ))}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+        {/* Dias da semana das visitas */}
+        <div className="mt-4">
+          <FormField
+            control={form.control}
+            name="visitDays"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium">Dia(s) da semana das visitas</FormLabel>
+                <FormControl>
+                  <div className="grid grid-cols-2 gap-2">
+                    {daysOfWeek.map((day) => (
+                      <div key={day} className="flex items-center space-x-2 bg-muted/50 p-2 rounded-md">
+                        <Checkbox
+                          id={day}
+                          checked={field.value?.includes(day) || false}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              field.onChange([...(field.value || []), day]);
+                            } else {
+                              field.onChange(field.value?.filter((d: string) => d !== day) || []);
+                            }
+                          }}
+                        />
+                        <Label htmlFor={day} className="text-sm cursor-pointer flex-1 py-1">{day}</Label>
+                      </div>
+                    ))}
                   </div>
-                </div>
-              </form>
-            </Form>
-          );
-        }
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </form>
+    </Form>
+  );
+}
