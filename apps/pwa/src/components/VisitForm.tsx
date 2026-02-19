@@ -318,18 +318,27 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
 
   useEffect(() => {
     const volume = client?.poolVolume || 0;
-    if (watchedChlorineType === 'gerador' && watchedCloro === 0 && volume > 0) {
-      const saltQty = Math.ceil(4 * volume); // 4kg por m3
-      
-      // Se o sal ainda não estiver na solicitação com a quantidade calculada ou maior
-      if ((selectedProductsToRequest['sal'] || 0) < saltQty) {
+    if (watchedChlorineType === 'gerador' && volume > 0) {
+      if (watchedCloro === 0) {
+        const saltQty = Math.ceil(4 * volume); // 4kg por m3
+        
+        // Se o sal ainda não estiver na solicitação com a quantidade calculada ou maior
+        if ((selectedProductsToRequest['sal'] || 0) < saltQty) {
+          setSelectedProductsToRequest(prev => {
+             // Só adiciona se não houver um pedido maior já
+             if ((prev['sal'] || 0) >= saltQty) return prev;
+             return {
+               ...prev,
+               'sal': saltQty
+             };
+          });
+        }
+      } else if (watchedCloro > 0) {
+        // Se o cloro for maior que zero e o tipo for gerador, remove o sal automaticamente
         setSelectedProductsToRequest(prev => {
-           // Só adiciona se não houver um pedido maior já
-           if ((prev['sal'] || 0) >= saltQty) return prev;
-           return {
-             ...prev,
-             'sal': saltQty
-           };
+          if (!prev['sal']) return prev;
+          const { sal, ...rest } = prev;
+          return rest;
         });
       }
     }
