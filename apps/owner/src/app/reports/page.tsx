@@ -43,49 +43,18 @@ interface Report {
 }
 
 export default function ReportsPage() {
-        // Aprovar todos os relatórios pendentes de uma vez
-        const handleApproveAll = async () => {
-          const pendingIds = reports.filter(r => r.status === 'pendente').map(r => r.id);
-          if (pendingIds.length === 0) return;
-          try {
-            const { error } = await supabase
-              .from('visits')
-              .update({ status: 'approved' })
-              .in('id', pendingIds);
-            if (error) throw error;
-            toast.success('Todos os relatórios pendentes foram aprovados!');
-            fetchReports();
-          } catch (error) {
-            toast.error('Erro ao aprovar todos os relatórios pendentes');
-          }
-        };
-      // Finalizar todos os relatórios enviados de uma vez
-      const handleCompleteAll = async () => {
-        const sentIds = reports.filter(r => r.status === 'enviado').map(r => r.id);
-        if (sentIds.length === 0) return;
-        try {
-          const { error } = await supabase
-            .from('visits')
-            .update({ status: 'finalized' })
-            .in('id', sentIds);
-          if (error) throw error;
-          toast.success('Todos os relatórios enviados foram finalizados!');
-          fetchReports();
-        } catch (error) {
-          toast.error('Erro ao finalizar todos os relatórios enviados');
-        }
-      };
-    // Logar o usuário autenticado para depuração de permissões
-    useEffect(() => {
-      supabase.auth.getUser().then((res) => {
-        console.log('Usuário autenticado Supabase:', res?.data?.user?.id || res);
-      });
-    }, []);
   const router = useRouter();
   const { tenant } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>('pending');
+
+  // Logar o usuário autenticado para depuração de permissões
+  useEffect(() => {
+    supabase.auth.getUser().then((res) => {
+      console.log('Usuário autenticado Supabase:', res?.data?.user?.id || res);
+    });
+  }, []);
 
   const fetchReports = async () => {
     if (!tenant) return;
@@ -118,20 +87,12 @@ export default function ReportsPage() {
         .order('date', { ascending: false });
 
       if (error) {
-        console.error('ERRO AO BUSCAR RELATÓRIOS:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
+        console.error('ERRO AO BUSCAR RELATÓRIOS:', error);
         throw error;
       }
 
-      console.log(`Relatórios buscados para o tenant ${tenant.id}:`, data?.length || 0);
-
       // Mapear para o formato da interface
       const formattedReports = data?.map((item: any) => {
-        // Tratar o retorno do join que pode vir como objeto único ou array dependendo da config do Supabase
         const profileData = Array.isArray(item.profiles) ? item.profiles[0] : item.profiles;
         const clientData = Array.isArray(item.clients) ? item.clients[0] : item.clients;
 
@@ -168,25 +129,67 @@ export default function ReportsPage() {
 
       setReports(formattedReports);
     } catch (error) {
-      // Mostra o erro real no console
-      if (error instanceof Error) {
-        console.error('Erro ao buscar relatórios:', error.message, error);
-      } else {
-        console.error('Erro ao buscar relatórios:', error);
-      }
+      console.error('Erro ao buscar relatórios:', error);
       toast.error('Erro ao carregar relatórios');
     } finally {
       setLoading(false);
     }
   };
 
+  // Aprovar todos os relatórios pendentes de uma vez
+  const handleApproveAll = async () => {
+    const pendingIds = reports.filter(r => r.status === 'pendente').map(r => r.id);
+    if (pendingIds.length === 0 || !tenant) return;
+    
+    try {
+      const { error } = await supabase
+        .from('visits')
+        .update({ status: 'approved' })
+        .in('id', pendingIds)
+        .eq('tenant_id', tenant.id);
+        
+      if (error) throw error;
+      
+      toast.success('Todos os relatórios pendentes foram aprovados!');
+      await fetchReports();
+    } catch (error) {
+      console.error('Erro ao aprovar todos os relatórios:', error);
+      toast.error('Erro ao aprovar todos os relatórios pendentes');
+    }
+  };
+
+  // Finalizar todos os relatórios enviados de uma vez
+  const handleCompleteAll = async () => {
+    const sentIds = reports.filter(r => r.status === 'enviado').map(r => r.id);
+    if (sentIds.length === 0 || !tenant) return;
+    
+    try {
+      const { error } = await supabase
+        .from('visits')
+        .update({ status: 'finalized' })
+        .in('id', sentIds)
+        .eq('tenant_id', tenant.id);
+        
+      if (error) throw error;
+      
+      toast.success('Todos os relatórios enviados foram finalizados!');
+      await fetchReports();
+    } catch (error) {
+      console.error('Erro ao finalizar todos os relatórios:', error);
+      toast.error('Erro ao finalizar todos os relatórios enviados');
+    }
+  };
+
   const handleApprove = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!tenant) return;
+    
     try {
       const { data, error, status, statusText } = await supabase
         .from('visits')
         .update({ status: 'approved' })
         .eq('id', id)
+        .eq('tenant_id', tenant.id)
         .select();
 
       if (error) {
@@ -269,16 +272,18 @@ export default function ReportsPage() {
   // Função para concluir sem WhatsApp
   const handleComplete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!tenant) return;
+    
     try {
       const { error } = await supabase
         .from('visits')
         .update({ status: 'finalized' })
         .eq('id', id)
-        .select();
+        .eq('tenant_id', tenant.id);
 
       if (error) throw error;
       toast.success('Relatório finalizado!');
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error('Erro ao finalizar relatório:', error);
       toast.error('Erro ao finalizar relatório');
@@ -295,13 +300,15 @@ export default function ReportsPage() {
 
     // Atualiza status para 'approved' antes de abrir o WhatsApp
     try {
+      if (!tenant) return;
+      
       const { error } = await supabase
         .from('visits')
         .update({ status: 'approved' })
         .eq('id', report.id)
-        .select();
+        .eq('tenant_id', tenant.id);
       if (error) throw error;
-      fetchReports();
+      await fetchReports();
     } catch (err) {
       toast.error('Erro ao atualizar status para enviado');
       return;

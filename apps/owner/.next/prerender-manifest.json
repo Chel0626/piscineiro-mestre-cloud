@@ -26,6 +26,30 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/access-denied": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/access-denied",
+      "dataRoute": "/access-denied.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/clients": {
       "experimentalBypassFor": [
         {
@@ -193,37 +217,13 @@
         "x-next-revalidated-tags",
         "x-next-revalidate-tag-token"
       ]
-    },
-    "/access-denied": {
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/access-denied",
-      "dataRoute": "/access-denied.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
     }
   },
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "d8548295e28c95d23db82eaf4740bf6e",
-    "previewModeSigningKey": "467afa35cb7a39eba6817a8081a2791d6ea4edbdd4c8bd73aa1161b8183ecfa1",
-    "previewModeEncryptionKey": "efcac5969c134c4a039a5c4d460a5e3388da7109f2bc1a6443e68b3df3d3daa0"
+    "previewModeId": "dbcac9acda137ae67cda3fa4eb29209e",
+    "previewModeSigningKey": "0b270ee5a6d4150c02bbf3cc963674781a7b975d41ec2f29eaf7b016548a1e30",
+    "previewModeEncryptionKey": "745df470d127dd11d4c058defd009a095bdbc47c65ecddd0e049c9049f5265af"
   }
 }
