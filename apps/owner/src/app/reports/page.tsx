@@ -158,7 +158,7 @@ export default function ReportsPage() {
     }
   };
 
-  // Finalizar todos os relatórios enviados de uma vez
+  // Finalizar (Limpar) todos os relatórios enviados de uma vez
   const handleCompleteAll = async () => {
     const sentIds = reports.filter(r => r.status === 'enviado').map(r => r.id);
     if (sentIds.length === 0 || !tenant) return;
@@ -172,11 +172,11 @@ export default function ReportsPage() {
         
       if (error) throw error;
       
-      toast.success('Todos os relatórios enviados foram finalizados!');
+      toast.success('Todos os relatórios enviados foram arquivados!');
       await fetchReports();
     } catch (error) {
-      console.error('Erro ao finalizar todos os relatórios:', error);
-      toast.error('Erro ao finalizar todos os relatórios enviados');
+      console.error('Erro ao arquivar todos os relatórios:', error);
+      toast.error('Erro ao limpar os relatórios enviados');
     }
   };
 
@@ -506,7 +506,7 @@ export default function ReportsPage() {
             className="w-full bg-gray-600 hover:bg-gray-700 text-white"
             onClick={(e) => handleComplete(report.id, e)}
           >
-            <CheckCircle2 className="mr-1 h-3 w-3" /> Finalizar Visita
+            <CheckCircle2 className="mr-1 h-3 w-3" /> Limpar (Marcar como Concluído)
           </Button>
         ) : null}
       </CardFooter>
@@ -572,7 +572,7 @@ export default function ReportsPage() {
               {sentReports.length > 0 && (
                 <div className="flex justify-end mb-2">
                   <Button size="sm" className="bg-gray-700 hover:bg-gray-800 text-white" onClick={handleCompleteAll}>
-                    <CheckCircle2 className="mr-1 h-4 w-4" /> Finalizar Todos
+                    <CheckCircle2 className="mr-1 h-4 w-4" /> Limpar Todos
                   </Button>
                 </div>
               )}
