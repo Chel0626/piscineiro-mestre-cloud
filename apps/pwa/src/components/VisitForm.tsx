@@ -406,6 +406,11 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
       const doseClarificante = (waterCondition === 'turva' || waterCondition === 'leitosa') ? 6 : 1.5;
       suggestions.push({ id: 'clarificante', name: waterCondition === 'cristalina' ? 'Clarificante' : 'Clarificante (Dosagem Reforçada)', quantity: Math.round(doseClarificante * volume), unit: 'ml' });
+      
+      // Sugestão de Clarificante em Gel (1 goma para cada 30 m³)
+      const doseGel = Math.ceil(volume / 30);
+      suggestions.push({ id: 'clarificante-gel', name: 'Clarificante em Gel', quantity: doseGel, unit: doseGel > 1 ? 'gomas' : 'goma' });
+      
       suggestions.push({ id: 'algicida-manutencao', name: 'Algicida de Manutenção', quantity: Math.round(6 * volume), unit: 'ml' });
       const pastilhas = volume / 25;
       if (pastilhas >= 0.5 && isChlorineTreatment) {
