@@ -545,6 +545,11 @@ export function DailyRouteWidget() {
   // Obter clientes do dia
   const allDailyClients: DailyClient[] = (() => {
     const originalClients = clients.filter(client => {
+      // Se houver um workerId definido, o cliente só aparece para esse worker específico no PWA
+      if (role === 'worker' && client.workerId !== user?.id) {
+        return false;
+      }
+
       if (client.visitDays) {
         return client.visitDays.includes(today);
       }
