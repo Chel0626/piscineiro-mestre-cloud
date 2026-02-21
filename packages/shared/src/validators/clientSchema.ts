@@ -49,6 +49,9 @@ export const clientFormSchema = z.object({
   
   // Worker assignment
   workerId: z.string().optional().nullable(),
+  
+  // Treatment Type (Persistent)
+  chlorineType: z.enum(['multiacao', 'estabilizado', 'hipoclorito', 'peroxido', 'gerador']).optional().nullable(),
 });
 
 // Schema para compatibilidade com dados antigos (migração)

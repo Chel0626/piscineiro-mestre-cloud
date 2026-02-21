@@ -28,6 +28,8 @@ export const mapClientFromDB = (data: any): ClientFormData & { id: string; activ
     active: data.active !== false, // Default to true if not specified
     lastPaymentDate: data.last_payment_date || undefined,
     paymentStatus: data.payment_status || undefined,
+    chlorineType: data.chlorine_type || undefined,
+    workerId: data.worker_id || undefined,
   };
 };
 
@@ -51,6 +53,7 @@ export const mapClientToDB = (data: ClientFormData, userId: string) => ({
   payment_due_date: data.paymentDueDate,
   type: data.type,
   coordinates: data.coordinates,
+  chlorine_type: data.chlorineType || null,
 });
 
 export const mapVisitFromDB = (data: any) => ({
