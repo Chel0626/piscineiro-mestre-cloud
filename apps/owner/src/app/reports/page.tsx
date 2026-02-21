@@ -138,10 +138,25 @@ export default function ReportsPage() {
 
   // Aprovar todos os relatórios pendentes de uma vez
   const handleApproveAll = async () => {
-    const pendingIds = reports.filter(r => r.status === 'pendente').map(r => r.id);
-    if (pendingIds.length === 0 || !tenant) return;
+    if (!tenant) return;
     
     try {
+      setLoading(true);
+      // Busca os IDs que estão pendentes (status null ou pending_review)
+      const { data: pendingData } = await supabase
+        .from('visits')
+        .select('id')
+        .eq('tenant_id', tenant.id)
+        .or('status.eq.pending_review,status.is.null');
+
+      const pendingIds = pendingData?.map(r => r.id) || [];
+      
+      if (pendingIds.length === 0) {
+        toast.info('Não há relatórios pendentes para aprovar');
+        setLoading(false);
+        return;
+      }
+
       const { error } = await supabase
         .from('visits')
         .update({ status: 'approved' })
@@ -155,28 +170,38 @@ export default function ReportsPage() {
     } catch (error) {
       console.error('Erro ao aprovar todos os relatórios:', error);
       toast.error('Erro ao aprovar todos os relatórios pendentes');
+    } finally {
+      setLoading(false);
     }
   };
 
   // Finalizar (Limpar) todos os relatórios enviados de uma vez
   const handleCompleteAll = async () => {
-    const sentIds = reports.filter(r => r.status === 'enviado').map(r => r.id);
-    if (sentIds.length === 0 || !tenant) return;
+    if (!tenant) return;
     
     try {
-      const { error } = await supabase
+      setLoading(true);
+      const { data: updatedData, error } = await supabase
         .from('visits')
         .update({ status: 'finalized' })
-        .in('id', sentIds)
-        .eq('tenant_id', tenant.id);
+        .eq('status', 'approved')
+        .eq('tenant_id', tenant.id)
+        .select();
         
       if (error) throw error;
       
-      toast.success('Todos os relatórios enviados foram arquivados!');
+      if (!updatedData || updatedData.length === 0) {
+        toast.info('Não há relatórios enviados para limpar');
+      } else {
+        toast.success(`${updatedData.length} relatórios foram arquivados com sucesso!`);
+      }
+      
       await fetchReports();
     } catch (error) {
       console.error('Erro ao arquivar todos os relatórios:', error);
       toast.error('Erro ao limpar os relatórios enviados');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -185,26 +210,12 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
-      const { data, error, status, statusText } = await supabase
+      setLoading(true);
+      const { data, error } = await supabase
         .from('visits')
         .update({ status: 'approved' })
         .eq('id', id)
         .eq('tenant_id', tenant.id)
-        .select();
-
-      if (error) {
-        console.error('Erro ao aprovar relatório (Supabase):', error, { data, status, statusText });
-        throw error;
-      }
-      if (!data || data.length === 0) {
-        console.error('Nenhum relatório atualizado. Verifique se o id existe.', { id });
-        toast.error('Nenhum relatório atualizado. Verifique se o id existe.');
-        return;
-      }
-
-      // Buscar o relatório completo com join em clients
-      const { data: fullData, error: fetchError } = await supabase
-        .from('visits')
         .select(`
           id, 
           date, 
@@ -220,23 +231,24 @@ export default function ReportsPage() {
           photo_url,
           clients(name, phone)
         `)
-        .eq('id', id)
         .single();
 
-      if (fetchError || !fullData) {
-        toast.error('Relatório aprovado, mas não foi possível buscar dados do cliente para WhatsApp.');
-        fetchReports();
+      if (error || !data) {
+        console.error('Erro ao aprovar relatório (Supabase):', error);
+        toast.error('Erro ao aprovar relatório. Verifique se você tem permissão.');
         return;
       }
 
-      const clients = (fullData as any).clients;
-      const phone = Array.isArray(clients) ? clients[0]?.phone : clients?.phone;
+      const fullData = data as any;
+      const client = Array.isArray(fullData.clients) ? fullData.clients[0] : fullData.clients;
+      const phone = client?.phone;
+
       if (phone) {
         const cleanPhone = phone.replace(/\D/g, '');
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
         
-        // Montar mensagem identica ao PWA solo
-        let message = `\u{1F3CA} Relatório da Manutenção - ${clients?.name || 'Cliente'}\n`;
+        // Montar mensagem para o WhatsApp
+        let message = `\u{1F3CA} Relatório da Manutenção - ${client?.name || 'Cliente'}\n`;
         message += `\n\u{1F4C5} Data: ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
         if (fullData.departure_time) message += `\u{23F0} *Saída:* ${fullData.departure_time}\n`;
         
@@ -253,7 +265,7 @@ export default function ReportsPage() {
         if (fullData.photo_url) message += `\n\u{1F4F8} Foto da Piscina:\n${fullData.photo_url}\n`;
         
         message += `\n\u{2705} Visita concluída!\n`;
-        message += `\n\u{1F3CA} _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
+        message += `\n\u{1F3CA} _Relatório enviado via Piscineiro Mestre_\n`;
 
         const encodedMessage = encodeURIComponent(message);
         const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
@@ -262,10 +274,12 @@ export default function ReportsPage() {
         toast.error('Relatório aprovado, mas cliente não possui telefone cadastrado.');
       }
       toast.success('Relatório aprovado e WhatsApp aberto!');
-      fetchReports();
+      await fetchReports();
     } catch (error) {
       console.error('Erro ao aprovar relatório (catch):', error);
       toast.error('Erro ao aprovar relatório');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -275,6 +289,7 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
+      setLoading(true);
       const { error } = await supabase
         .from('visits')
         .update({ status: 'finalized' })
@@ -282,11 +297,13 @@ export default function ReportsPage() {
         .eq('tenant_id', tenant.id);
 
       if (error) throw error;
-      toast.success('Relatório finalizado!');
+      toast.success('Relatório arquivado com sucesso!');
       await fetchReports();
     } catch (error) {
       console.error('Erro ao finalizar relatório:', error);
       toast.error('Erro ao finalizar relatório');
+    } finally {
+      setLoading(false);
     }
   };
 

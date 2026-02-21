@@ -64,7 +64,7 @@ export default function DashboardPage() {
       <Header />
       <main className="flex-1 p-3 sm:p-6 space-y-6 container mx-auto max-w-7xl">
         {/* KPI Cards */}
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           <Card 
             className="cursor-pointer hover:bg-muted/50 transition-colors"
             onClick={() => router.push('/clients')}
@@ -93,20 +93,6 @@ export default function DashboardPage() {
               <div className="text-2xl font-bold">{formatCurrency(totalMensal)}</div>
               <p className="text-xs text-muted-foreground">
                 Previsão mensal
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Receita Avulsa (Mês)
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(recebimentosAvulsos)}</div>
-              <p className="text-xs text-muted-foreground">
-                Serviços extras
               </p>
             </CardContent>
           </Card>

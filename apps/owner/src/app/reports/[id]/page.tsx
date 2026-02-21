@@ -142,33 +142,39 @@ export default function ReportDetailPage() {
 
   const handleApprove = async () => {
     try {
+      setLoading(true);
       const { error } = await supabase
         .from('visits')
         .update({ status: 'approved', updated_at: new Date().toISOString() })
         .eq('id', reportId);
 
       if (error) throw error;
-      toast.success('Relatório aprovado com sucesso!');
-      fetchReport();
+      toast.success('Relatório aprovado e enviado!');
+      await fetchReport();
     } catch (error) {
       console.error('Erro ao aprovar relatório:', error);
       toast.error('Erro ao aprovar relatório');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleFinalize = async () => {
     try {
+      setLoading(true);
       const { error } = await supabase
         .from('visits')
         .update({ status: 'finalized', updated_at: new Date().toISOString() })
         .eq('id', reportId);
 
       if (error) throw error;
-      toast.success('Visita finalizada com sucesso!');
-      fetchReport();
+      toast.success('Relatório arquivado com sucesso!');
+      await fetchReport();
     } catch (error) {
       console.error('Erro ao finalizar visita:', error);
-      toast.error('Erro ao finalizar visita');
+      toast.error('Erro ao arquivar o relatório');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -527,7 +533,7 @@ export default function ReportDetailPage() {
               onClick={handleFinalize}
             >
               <CheckCircle2 className="mr-2 h-4 w-4" />
-              Finalizar Visita
+              Limpar (Arquivar Relatório)
             </Button>
           )}
           {report.status !== 'finalizado' && (
