@@ -1,6 +1,7 @@
 {
-  "/api/workers/route": "app/api/workers/route.js",
   "/_not-found/page": "app/_not-found/page.js",
+  "/api/workers/route": "app/api/workers/route.js",
+  "/access-denied/page": "app/access-denied/page.js",
   "/clients/[id]/page": "app/clients/[id]/page.js",
   "/clients/page": "app/clients/page.js",
   "/login/page": "app/login/page.js",
@@ -10,6 +11,5 @@
   "/reports/page": "app/reports/page.js",
   "/routes/page": "app/routes/page.js",
   "/signup/page": "app/signup/page.js",
-  "/team/[id]/page": "app/team/[id]/page.js",
-  "/access-denied/page": "app/access-denied/page.js"
+  "/team/[id]/page": "app/team/[id]/page.js"
 }

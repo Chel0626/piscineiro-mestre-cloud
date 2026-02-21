@@ -77,7 +77,7 @@ export function PaymentNotifications() {
                 {overdueClients.map(client => (
                   <li 
                     key={client.id} 
-                    className="flex flex-col gap-3 p-3 bg-white dark:bg-card border border-red-200 dark:border-red-900/50 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
+                    className="flex flex-col gap-3 p-3 bg-card border border-red-200 dark:border-red-900/50 rounded-lg hover:bg-red-50/50 dark:hover:bg-red-900/10 transition-colors"
                   >
                     <div 
                       className="flex items-center gap-3 cursor-pointer"
@@ -85,12 +85,12 @@ export function PaymentNotifications() {
                     >
                       <User className="h-5 w-5 text-red-500 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-foreground truncate">{client.name}</p>
-                        <p className="text-xs text-red-600 dark:text-red-400 font-medium">
+                        <p className="font-bold text-slate-900 dark:text-slate-100 truncate">{client.name}</p>
+                        <p className="text-xs text-red-600 dark:text-red-400 font-semibold italic">
                           Venceu dia {client.paymentDueDate}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1 text-red-600 font-semibold">
+                      <div className="flex items-center gap-1 text-red-600 font-black">
                         <DollarSign className="h-4 w-4" />
                         <span>{client.serviceValue?.toFixed(2)}</span>
                       </div>
@@ -151,7 +151,7 @@ export function PaymentNotifications() {
                 {dueTodayClients.map(client => (
                   <li 
                     key={client.id} 
-                    className="flex flex-col gap-3 p-3 bg-white dark:bg-card border border-orange-200 dark:border-orange-900/50 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900/10 transition-colors"
+                    className="flex flex-col gap-3 p-3 bg-card border border-orange-200 dark:border-orange-900/50 rounded-lg hover:bg-orange-50/50 dark:hover:bg-orange-900/10 transition-colors"
                   >
                     <div 
                       className="flex items-center gap-3 cursor-pointer"
@@ -159,12 +159,12 @@ export function PaymentNotifications() {
                     >
                       <User className="h-5 w-5 text-orange-500 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-foreground truncate">{client.name}</p>
-                        <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">
+                        <p className="font-bold text-slate-900 dark:text-slate-100 truncate">{client.name}</p>
+                        <p className="text-xs text-orange-600 dark:text-orange-400 font-semibold italic">
                           Vence hoje
                         </p>
                       </div>
-                      <div className="flex items-center gap-1 text-orange-600 font-semibold">
+                      <div className="flex items-center gap-1 text-orange-600 font-black">
                         <DollarSign className="h-4 w-4" />
                         <span>{client.serviceValue?.toFixed(2)}</span>
                       </div>
