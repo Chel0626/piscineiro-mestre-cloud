@@ -51,14 +51,14 @@ export function RequestedProductsWidget() {
         setLoading(true);
         
         try {
-            // Buscamos os pedidos aprovados e trazemos os dados do cliente em conjunto
+            // Buscamos os pedidos pendentes ou aprovados
             let query = supabase
                 .from('product_requests')
                 .select('*, clients(address, neighborhood)') // Busca dados do cliente para o endereço
                 .eq('tenant_id', tenant.id)
-                .eq('status', 'approved');
+                .in('status', ['pending', 'approved']);
 
-            // Se for funcionário, vê apenas suas próprias solicitações aprovadas
+            // Se for funcionário, vê apenas suas próprias solicitações pendentes ou aprovadas
             if (role === 'worker') {
               query = query.eq('user_id', user.id);
             }
@@ -132,17 +132,25 @@ export function RequestedProductsWidget() {
   const handleUpdateProvider = async (requestId: string, provider: 'empresa' | 'cliente') => {
     setIsUpdatingProvider(true);
     try {
+      // Se era pendente, aprovamos automaticamente ao escolher o provedor
+      const isPending = requests.find(r => r.id === requestId)?.status === 'pending';
+      const updateData: any = { provided_by: provider };
+      
+      if (isPending) {
+        updateData.status = 'approved';
+      }
+
       const { error } = await supabase
         .from('product_requests')
-        .update({ provided_by: provider })
+        .update(updateData)
         .eq('id', requestId);
       
       if (error) throw error;
       
-      toast.success(`Definido: ${provider === 'empresa' ? 'Piscineiro Leva' : 'Cliente providencia'}`);
+      toast.success(isPending ? 'Solicitação aprovada e definida!' : `Definido: ${provider === 'empresa' ? 'Piscineiro Leva' : 'Cliente providencia'}`);
       setSelectedRequestForProvider(null);
       // O fetch da subscription cuidará da atualização da lista, ou podemos atualizar localmente
-      setRequests(prev => prev.map(r => r.id === requestId ? { ...r, providedBy: provider } : r));
+      setRequests(prev => prev.map(r => r.id === requestId ? { ...r, providedBy: provider, status: isPending ? 'approved' : r.status } : r));
     } catch (error) {
       console.error('Erro ao atualizar provedor:', error);
       toast.error('Erro ao definir quem providenciará os produtos.');
@@ -154,13 +162,21 @@ export function RequestedProductsWidget() {
   if (loading) return null;
   if (requests.length === 0) return null;
 
-  // Ordenar: Aguardando definição primeiro, depois por tipo
+  // Ordenar conforme solicitado pelo usuário:
+  // 1. Piscineiro Leva (Blue)
+  // 2. Pendentes (Yellow)
+  // 3. Cliente Providencia (Amber/Other)
   const sortedRequests = [...requests].sort((a, b) => {
-    if (!a.providedBy && b.providedBy) return -1;
-    if (a.providedBy && !b.providedBy) return 1;
-    if (a.providedBy === 'empresa' && b.providedBy === 'cliente') return -1;
-    if (a.providedBy === 'cliente' && b.providedBy === 'empresa') return 1;
-    return 0;
+    const getCategoryRank = (req: ProductRequest) => {
+      // Prioridade 1: Piscineiro Leva (Aprovado e Empresa)
+      if (req.status === 'approved' && req.providedBy === 'empresa') return 1;
+      // Prioridade 2: Pendentes (Status pending ou Aprovado sem definição)
+      if (req.status === 'pending' || (req.status === 'approved' && !req.providedBy)) return 2;
+      // Prioridade 3: Cliente (Aprovado e Cliente)
+      if (req.status === 'approved' && req.providedBy === 'cliente') return 3;
+      return 4;
+    };
+    return getCategoryRank(a) - getCategoryRank(b);
   });
 
   return (
@@ -169,7 +185,7 @@ export function RequestedProductsWidget() {
         <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
           <CardTitle className="text-lg flex items-center gap-2 text-blue-700 dark:text-blue-300">
             <ShoppingCart className="h-5 w-5" />
-            Produtos para Entrega ({requests.length})
+            Solicitações de Produtos ({requests.length})
           </CardTitle>
           <Button variant="ghost" size="sm">
             {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -178,94 +194,107 @@ export function RequestedProductsWidget() {
       </CardHeader>
       {isOpen && (
         <CardContent className="space-y-4">
-          {sortedRequests.map(request => (
-            <div 
-              key={request.id} 
-              className={cn(
-                "p-4 rounded-xl shadow-sm border transition-all",
-                !request.providedBy 
-                  ? "bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 border-dashed"
-                  : request.providedBy === 'empresa' 
-                    ? "bg-white dark:bg-slate-900 border-blue-100 dark:border-blue-900/50 ring-1 ring-blue-100" 
-                    : "bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-900/40"
-              )}
-            >
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    {!request.providedBy ? (
-                      <button 
-                        onClick={() => setSelectedRequestForProvider(request)}
-                        className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-400 flex items-center gap-1 animate-pulse"
-                      >
-                         <PackageSearch className="h-3 w-3" /> Definir quem leva
-                      </button>
-                    ) : (
-                      <button 
-                         onClick={() => role === 'solo' && setSelectedRequestForProvider(request)}
-                         className={cn(
-                        "text-[10px] font-black uppercase px-2 py-0.5 rounded-full border cursor-pointer",
-                        request.providedBy === 'empresa'
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-amber-500 text-white border-amber-500'
-                      )}>
-                        {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente providencia'}
-                      </button>
-                    )}
-                  </div>
-                  <h3 className="font-bold text-gray-900 dark:text-gray-100">{request.clientName}</h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{request.clientAddress}</p>
-                </div>
-                
-                <div className="flex flex-col gap-2 items-end">
-                  <Button 
-                    size="sm" 
-                    disabled={!request.providedBy}
-                    className={cn(
-                      "whitespace-nowrap transition-all",
-                      !request.providedBy 
-                        ? "bg-slate-200 text-slate-400"
-                        : request.providedBy === 'empresa'
-                          ? 'bg-blue-600 hover:bg-blue-700'
-                          : 'bg-amber-600 hover:bg-amber-700'
-                    )}
-                    onClick={() => handleMarkAsDone(request.id)}
-                  >
-                    <CheckCircle className="h-4 w-4 mr-1" /> Finalizar
-                  </Button>
-                </div>
-              </div>
-              
-              {/* Lista de Produtos */}
-              <div className="space-y-1.5 mt-3">
-                {(request.products || []).map((item: any, idx: number) => {
-                  const name = typeof item === 'object' ? item.name : item;
-                  const qty = typeof item === 'object' ? item.quantity : null;
-                  
-                  return (
-                    <div key={idx} className={cn(
-                      "text-sm flex justify-between p-2 rounded-lg",
-                      !request.providedBy 
-                        ? "bg-slate-100/50 dark:bg-slate-900/50"
-                        : request.providedBy === 'empresa' ? 'bg-blue-50/50 dark:bg-blue-900/20' : 'bg-white/60 dark:bg-black/20'
-                    )}>
-                      <span className="font-medium text-slate-700 dark:text-slate-200">{name}</span>
-                      {qty !== null && (
-                        <span className={cn(
-                          "font-black",
-                          !request.providedBy
-                            ? "text-slate-500"
-                            : request.providedBy === 'empresa' ? 'text-blue-700' : 'text-amber-700'
+          {sortedRequests.map(request => {
+            const isWorkerLeads = request.status === 'approved' && request.providedBy === 'empresa';
+            const isPending = request.status === 'pending' || (request.status === 'approved' && !request.providedBy);
+            const isClientLeads = request.status === 'approved' && request.providedBy === 'cliente';
+
+            return (
+              <div 
+                key={request.id} 
+                className={cn(
+                  "p-4 rounded-xl shadow-sm border transition-all",
+                  isPending 
+                    ? "bg-yellow-50/80 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-900/50 border-dashed"
+                    : isWorkerLeads 
+                      ? "bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50 ring-1 ring-blue-200/50" 
+                      : "bg-green-50/80 dark:bg-green-950/10 border-green-200 dark:border-green-900/50"
+                )}
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      {request.status === 'pending' ? (
+                        <button 
+                          onClick={() => setSelectedRequestForProvider(request)}
+                          className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-yellow-200 text-yellow-800 dark:bg-yellow-800/40 dark:text-yellow-400 hover:bg-yellow-300 dark:hover:bg-yellow-700/60 flex items-center gap-1 animate-pulse border border-yellow-300 dark:border-yellow-700"
+                        >
+                           <PackageSearch className="h-3 w-3" /> Aprovar e Definir
+                        </button>
+                      ) : !request.providedBy ? (
+                        <button 
+                          onClick={() => setSelectedRequestForProvider(request)}
+                          className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-400 flex items-center gap-1 animate-pulse"
+                        >
+                           <PackageSearch className="h-3 w-3" /> Definir quem leva
+                        </button>
+                      ) : (
+                        <button 
+                           onClick={() => setSelectedRequestForProvider(request)}
+                           className={cn(
+                          "text-[10px] font-black uppercase px-2 py-0.5 rounded-full border cursor-pointer",
+                          isWorkerLeads
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-green-600 text-white border-green-600'
                         )}>
-                          {qty} un
-                        </span>
+                          {request.providedBy === 'empresa' ? 'Piscineiro Leva' : 'Cliente providencia'}
+                        </button>
                       )}
                     </div>
-                  );
-                })}
+                    <h3 className="font-bold text-gray-900 dark:text-gray-100">{request.clientName}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{request.clientAddress}</p>
+                  </div>
+                  
+                  <div className="flex flex-col gap-2 items-end">
+                    <Button 
+                      size="sm" 
+                      disabled={isPending}
+                      className={cn(
+                        "whitespace-nowrap transition-all",
+                        isPending 
+                          ? "bg-slate-200 text-slate-400"
+                          : isWorkerLeads
+                            ? 'bg-blue-600 hover:bg-blue-700'
+                            : 'bg-green-600 hover:bg-green-700'
+                      )}
+                      onClick={() => handleMarkAsDone(request.id)}
+                    >
+                      <CheckCircle className="h-4 w-4 mr-1" /> Finalizar
+                    </Button>
+                  </div>
+                </div>
+                
+                {/* Lista de Produtos */}
+                <div className="space-y-1.5 mt-3">
+                  {(request.products || []).map((item: any, idx: number) => {
+                    const name = typeof item === 'object' ? item.name : item;
+                    const qty = typeof item === 'object' ? item.quantity : null;
+                    
+                    return (
+                      <div key={idx} className={cn(
+                        "text-sm flex justify-between p-2 rounded-lg",
+                        isPending 
+                          ? "bg-yellow-100/30 dark:bg-yellow-900/30"
+                          : isWorkerLeads ? 'bg-blue-100/40 dark:bg-blue-900/40' : 'bg-green-100/40 dark:bg-green-900/20'
+                      )}>
+                        <span className="font-medium text-slate-700 dark:text-slate-200">{name}</span>
+                        {qty !== null && (
+                          <span className={cn(
+                            "font-black",
+                            isPending
+                              ? "text-yellow-700 dark:text-yellow-400"
+                              : isWorkerLeads ? 'text-blue-700' : 'text-green-700'
+                          )}>
+                            {qty} un
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </CardContent>
       )}
 
