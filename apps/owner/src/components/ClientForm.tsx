@@ -258,31 +258,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                 )}
             />
         </div>
-
-        <FormField
-          control={form.control}
-          name="chlorineType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-sm font-medium">Método de Tratamento</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
-                <FormControl>
-                  <SelectTrigger className="text-sm">
-                    <SelectValue placeholder="Selecione o método" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="multiacao">Cloro Multiação</SelectItem>
-                  <SelectItem value="estabilizado">Cloro Estabilizado</SelectItem>
-                  <SelectItem value="hipoclorito">Hipoclorito</SelectItem>
-                  <SelectItem value="gerador">Gerador de Cloro</SelectItem>
-                  <SelectItem value="peroxido">Peróxido</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
       </form>
     </Form>
   );

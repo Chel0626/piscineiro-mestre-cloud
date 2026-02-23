@@ -70,7 +70,6 @@ export function useClients() {
             nextSandChange: '',
             contractStartDate: new Date().toISOString().split('T')[0],
             type: 'monthly',
-            chlorineType: 'multiacao',
         });
         setIsFormOpen(true);
     };
@@ -98,7 +97,6 @@ export function useClients() {
             nextSandChange: mappedClient.nextSandChange || '',
             contractStartDate: mappedClient.contractStartDate || '',
             type: mappedClient.type || 'monthly',
-            chlorineType: mappedClient.chlorineType || 'multiacao',
         });
         setIsFormOpen(true);
     };
