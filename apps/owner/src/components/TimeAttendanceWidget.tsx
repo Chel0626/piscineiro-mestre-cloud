@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Clock, MapPin, Loader2, RefreshCw } from "lucide-react";
+import { Clock, MapPin, Loader2, RefreshCw, Navigation } from "lucide-react";
 import { toast } from 'sonner';
 
 interface TimeEntry {
@@ -21,6 +21,48 @@ interface TimeEntry {
   profiles: {
     name: string;
   } | null;
+}
+
+function ReverseGeocode({ lat, lng }: { lat: number; lng: number }) {
+  const [address, setAddress] = useState<string>('Buscando endereço...');
+
+  useEffect(() => {
+    const getAddress = async () => {
+      try {
+        // Usando Nominatim (OpenStreetMap) para geocodificação reversa gratuita
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+          {
+            headers: {
+              'Accept-Language': 'pt-BR',
+              'User-Agent': 'PiscineiroApp/1.0'
+            }
+          }
+        );
+        const data = await response.json();
+        if (data && data.display_name) {
+          // Pegamos as partes mais relevantes (Rua, Número, Bairro/Cidade)
+          const parts = data.display_name.split(',');
+          const simplifiedAddress = parts.slice(0, 4).join(', ');
+          setAddress(simplifiedAddress);
+        } else {
+          setAddress('Localização aproximada');
+        }
+      } catch (error) {
+        setAddress('Localização indisponível');
+      }
+    };
+    getAddress();
+  }, [lat, lng]);
+
+  return (
+    <div className="flex flex-col items-end">
+      <span className="text-[10px] text-muted-foreground max-w-[180px] leading-tight mb-0.5 text-right flex items-center justify-end gap-1" title={address}>
+        <Navigation className="h-2.5 w-2.5 flex-shrink-0 text-indigo-400" />
+        {address}
+      </span>
+    </div>
+  );
 }
 
 export function TimeAttendanceWidget() {
@@ -148,17 +190,20 @@ export function TimeAttendanceWidget() {
                     </TableCell>
                     <TableCell className="text-right">
                       {entry.latitude && entry.longitude ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openInGoogleMaps(entry.latitude!, entry.longitude!)}
-                          className="h-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-900/30"
-                        >
-                          <MapPin className="h-4 w-4 mr-1" />
-                          Ver Mapa
-                        </Button>
+                        <div className="flex flex-col items-end gap-1">
+                          <ReverseGeocode lat={entry.latitude} lng={entry.longitude} />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openInGoogleMaps(entry.latitude!, entry.longitude!)}
+                            className="h-6 text-[10px] px-1 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-900/30"
+                          >
+                            <MapPin className="h-3 w-3 mr-1" />
+                            Ver no Maps
+                          </Button>
+                        </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground italic">Não disponível</span>
+                        <span className="text-xs text-muted-foreground italic">GPS Inativo</span>
                       )}
                     </TableCell>
                   </TableRow>
