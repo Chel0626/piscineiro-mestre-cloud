@@ -12,6 +12,7 @@ import { useProductRequests } from "@/hooks/useProductRequests";
 import { useVisitProductRequests } from "@/hooks/useVisitProductRequests";
 import { PaymentNotifications } from "@/components/PaymentNotifications";
 import { DailyRouteWidget } from "@/components/DailyRouteWidget";
+import { TimeAttendanceWidget } from "@/components/TimeAttendanceWidget";
 import { Header } from "@/components/Header";
 
 export default function DashboardPage() {
@@ -147,6 +148,9 @@ export default function DashboardPage() {
             </Button>
           </CardContent>
         </Card>
+
+        {/* Time Attendance Widget */}
+        <TimeAttendanceWidget />
 
         {/* Daily Routes Widget */}
         <DailyRouteWidget />

@@ -1,0 +1,173 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { format, startOfDay, endOfDay } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Clock, MapPin, Loader2, RefreshCw } from "lucide-react";
+import { toast } from 'sonner';
+
+interface TimeEntry {
+  id: string;
+  user_id: string;
+  type: 'clock_in' | 'clock_out';
+  timestamp: string;
+  latitude: number | null;
+  longitude: number | null;
+  profiles: {
+    name: string;
+  } | null;
+}
+
+export function TimeAttendanceWidget() {
+  const [entries, setEntries] = useState<TimeEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchEntries = async () => {
+    setRefreshing(true);
+    try {
+      const todayStart = startOfDay(new Date()).toISOString();
+      const todayEnd = endOfDay(new Date()).toISOString();
+
+      const { data, error } = await supabase
+        .from('time_entries')
+        .select(`
+          id, 
+          user_id, 
+          type, 
+          timestamp, 
+          latitude, 
+          longitude,
+          profiles:user_id (name)
+        `)
+        .gte('timestamp', todayStart)
+        .lte('timestamp', todayEnd)
+        .order('timestamp', { ascending: false });
+
+      if (error) throw error;
+      setEntries(data as any[] || []);
+    } catch (error) {
+      console.error("Erro ao carregar ponto:", error);
+      toast.error("Não foi possível carregar a folha de ponto.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEntries();
+    
+    // Inscrição em tempo real para novos pontos
+    const channel = supabase
+      .channel('time_entries_changes')
+      .on('postgres_changes', { 
+        event: 'INSERT', 
+        schema: 'public', 
+        table: 'time_entries' 
+      }, () => {
+        fetchEntries();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const openInGoogleMaps = (lat: number, lng: number) => {
+    window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center p-12">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-indigo-100 dark:border-indigo-900/30">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+        <div className="flex items-center gap-2">
+          <Clock className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+          <CardTitle className="text-lg font-bold">Registro de Ponto - Hoje</CardTitle>
+        </div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={fetchEntries} 
+          disabled={refreshing}
+          className="h-8 px-2"
+        >
+          <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+        </Button>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead className="font-bold">Colaborador</TableHead>
+                <TableHead className="font-bold">Evento</TableHead>
+                <TableHead className="font-bold text-center">Horário</TableHead>
+                <TableHead className="font-bold text-right">Localização</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {entries.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground italic">
+                    Nenhum registro de ponto até agora.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                entries.map((entry) => (
+                  <TableRow key={entry.id} className="hover:bg-indigo-50/50 dark:hover:bg-indigo-900/10">
+                    <TableCell className="font-medium">
+                      {entry.profiles?.name || '---'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge 
+                        variant={entry.type === 'clock_in' ? 'default' : 'secondary'}
+                        className={entry.type === 'clock_in' ? 'bg-emerald-600' : 'bg-slate-500'}
+                      >
+                        {entry.type === 'clock_in' ? 'INÍCIO' : 'FIM'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center font-bold">
+                      {format(new Date(entry.timestamp), 'HH:mm:ss', { locale: ptBR })}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {entry.latitude && entry.longitude ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openInGoogleMaps(entry.latitude!, entry.longitude!)}
+                          className="h-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-900/30"
+                        >
+                          <MapPin className="h-4 w-4 mr-1" />
+                          Ver Mapa
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground italic">Não disponível</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

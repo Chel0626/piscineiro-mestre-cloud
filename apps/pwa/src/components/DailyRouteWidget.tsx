@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
+import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench, MapPin as MapPinIcon, Clock } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -16,6 +16,7 @@ import { DayReschedule } from '@/components/DayReschedule';
 import { useAppTemporaryReschedule } from '@/hooks/useAppTemporaryReschedule';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 import {
   DndContext,
   closestCenter,
@@ -270,6 +271,88 @@ export function DailyRouteWidget() {
   const [temporaryClients, setTemporaryClients] = useState<Set<string>>(new Set());
   const [scheduledServices, setScheduledServices] = useState<DailyClient[]>([]);
   
+  // Point Tracking state
+  const [isClockedIn, setIsClockedIn] = useState(false);
+  const [lastEntry, setLastEntry] = useState<any>(null);
+  const [isClocking, setIsClocking] = useState(false);
+
+  // Carregar status do ponto
+  useEffect(() => {
+    const checkClockStatus = async () => {
+      if (!user) return;
+      
+      try {
+        const { data, error } = await supabase
+          .from('time_entries')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('timestamp', { ascending: false })
+          .limit(1);
+
+        if (data && data.length > 0) {
+          const last = data[0];
+          setLastEntry(last);
+          setIsClockedIn(last.type === 'clock_in');
+        }
+      } catch (err) {
+        console.error("Erro ao carregar status do ponto:", err);
+      }
+    };
+    checkClockStatus();
+  }, [user]);
+
+  const handleClockToggle = async () => {
+    if (isClocking) return;
+    setIsClocking(true);
+    
+    if (!navigator.geolocation) {
+      toast.error("Geolocalização não suportada.");
+      setIsClocking(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const { latitude, longitude, accuracy } = position.coords;
+          const newType = isClockedIn ? 'clock_out' : 'clock_in';
+          
+          const { data, error } = await supabase
+            .from('time_entries')
+            .insert({
+              user_id: user.id,
+              tenant_id: tenant?.id,
+              type: newType,
+              latitude,
+              longitude,
+              accuracy,
+              timestamp: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+          if (error) throw error;
+
+          setIsClockedIn(newType === 'clock_in');
+          setLastEntry(data);
+          toast.success(newType === 'clock_in' ? "Ponto batido! Bom trabalho." : "Ponto encerrado. Até logo!");
+        } catch (error) {
+          console.error(error);
+          toast.error("Erro ao registrar ponto.");
+        } finally {
+          setIsClocking(false);
+        }
+      },
+      (error) => {
+        let msg = "Erro ao obter localização.";
+        if (error.code === 1) msg = "Permissão de localização negada. Por favor, habilite o GPS.";
+        toast.error(msg);
+        setIsClocking(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
   // Drag & drop
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -746,6 +829,51 @@ export function DailyRouteWidget() {
 
         {isExpanded && (
           <CardContent>
+            {/* Registro de Ponto */}
+            <div className="mb-6 p-4 bg-blue-50 dark:bg-indigo-900/10 rounded-xl border border-blue-200 dark:border-indigo-800/40 flex items-center justify-between gap-3">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold text-blue-800/70 dark:text-indigo-400 uppercase tracking-widest mb-1">
+                  Ponto Mobile
+                </span>
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${isClockedIn ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse' : 'bg-slate-400'}`} />
+                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {isClockedIn ? 'TRABALHANDO' : 'FORA DE SERVIÇO'}
+                  </span>
+                </div>
+                {lastEntry && (
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                    {lastEntry.type === 'clock_in' ? 'Início' : 'Fim'}: {new Date(lastEntry.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                )}
+              </div>
+              
+              <Button
+                variant={isClockedIn ? "destructive" : "default"}
+                size="sm"
+                onClick={handleClockToggle}
+                disabled={isClocking}
+                className={cn(
+                  "h-10 px-5 shadow-md font-bold transition-all active:scale-95",
+                  !isClockedIn && "bg-indigo-600 hover:bg-indigo-700 text-white border-b-4 border-indigo-800"
+                )}
+              >
+                {isClocking ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : isClockedIn ? (
+                  <>
+                    <Clock className="mr-2 h-4 w-4" />
+                    ENCERRAR
+                  </>
+                ) : (
+                  <>
+                    <MapPinIcon className="mr-2 h-4 w-4" />
+                    BATER PONTO
+                  </>
+                )}
+              </Button>
+            </div>
+
             {/* Botão Roteiro Temporário - apenas para Owner e Solo */}
             {canReschedule && (
               <div className="mb-6">
