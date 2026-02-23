@@ -156,9 +156,9 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       const lastVisit = visits[0];
       
       if (isDefaultValues) {
-        if (lastVisit.ph !== undefined) form.setValue('ph', lastVisit.ph);
-        if (lastVisit.cloro !== undefined) form.setValue('cloro', lastVisit.cloro);
-        if (lastVisit.alcalinidade !== undefined) form.setValue('alcalinidade', lastVisit.alcalinidade);
+        if (lastVisit.ph !== undefined && lastVisit.ph !== null) form.setValue('ph', lastVisit.ph);
+        if (lastVisit.cloro !== undefined && lastVisit.cloro !== null) form.setValue('cloro', lastVisit.cloro);
+        if (lastVisit.alcalinidade !== undefined && lastVisit.alcalinidade !== null) form.setValue('alcalinidade', lastVisit.alcalinidade);
         
         // Se ainda não estiver setado via registro do cliente, usa o histórico
         if (form.getValues('chlorineType') === 'multiacao' && lastVisit.chlorineType) {
@@ -167,7 +167,10 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
 
       // Calculate Peroxide days since last application (any previous visit with peroxido)
-      const lastPeroxideVisit = visits.find(v => v.chlorineType === 'peroxido');
+      // Buscamos a visita MAIS RECENTE que usou peróxido (excluindo a atual se for edição)
+      const otherVisits = initialData ? visits.filter(v => (v as any).id !== (initialData as any).id) : visits;
+      const lastPeroxideVisit = otherVisits.find(v => v.chlorineType === 'peroxido');
+      
       if (lastPeroxideVisit) {
         // Normalizamos as datas para meio-dia para evitar problemas de fuso horário/horário de verão no cálculo de dias
         const lastDate = new Date(lastPeroxideVisit.timestamp);
@@ -176,9 +179,17 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         const today = new Date();
         today.setHours(12, 0, 0, 0);
         
-        const diffTime = Math.abs(today.getTime() - lastDate.getTime());
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        setPeroxideCounter({ days: diffDays, date: new Date(lastPeroxideVisit.timestamp).toLocaleDateString('pt-BR') });
+        const diffTime = today.getTime() - lastDate.getTime();
+        const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+        
+        let dateLabel = new Date(lastPeroxideVisit.timestamp).toLocaleDateString('pt-BR');
+        if (diffDays === 0) {
+            dateLabel = 'Hoje';
+        } else if (diffDays === 1) {
+            dateLabel = 'Ontem';
+        }
+
+        setPeroxideCounter({ days: diffDays, date: dateLabel });
       } else {
         setPeroxideCounter(null);
       }

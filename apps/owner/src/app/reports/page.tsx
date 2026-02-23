@@ -60,7 +60,7 @@ export default function ReportsPage() {
     if (!tenant) return;
     
     try {
-      // Buscar dados da tabela 'visits' e fazer join com 'clients' e 'profiles'
+      // Buscar todos os relatórios (filtraremos os arquivados via código para evitar erros de ENUM no DB)
       const { data, error } = await supabase
         .from('visits')
         .select(`
@@ -177,29 +177,36 @@ export default function ReportsPage() {
 
   // Finalizar (Limpar) todos os relatórios enviados de uma vez
   const handleCompleteAll = async () => {
-    if (!tenant) return;
+    const sentReportsToArchive = reports.filter(r => r.status === 'enviado');
+    const sentIds = sentReportsToArchive.map(r => r.id);
+    
+    if (sentIds.length === 0 || !tenant) return;
     
     try {
       setLoading(true);
-      const { data: updatedData, error } = await supabase
+      
+      // 1. Atualiza no banco de dados
+      const { error } = await supabase
         .from('visits')
         .update({ status: 'finalized' })
-        .eq('status', 'approved')
-        .eq('tenant_id', tenant.id)
-        .select();
+        .in('id', sentIds);
         
-      if (error) throw error;
-      
-      if (!updatedData || updatedData.length === 0) {
-        toast.info('Não há relatórios enviados para limpar');
-      } else {
-        toast.success(`${updatedData.length} relatórios foram arquivados com sucesso!`);
+      if (error) {
+        console.error('Erro Supabase ao arquivar:', error);
+        throw error;
       }
+
+      // 2. Atualiza o estado local IMEDIATAMENTE para remover da tela
+      // Isso evita o efeito de "voltar" caso o banco demore milissegundos a mais
+      setReports(prev => prev.filter(r => !sentIds.includes(r.id)));
       
+      toast.success(`${sentIds.length} relatórios foram arquivados com sucesso!`);
+      
+      // 3. Recarrega para garantir sincronia com os contadores da tela
       await fetchReports();
     } catch (error) {
       console.error('Erro ao arquivar todos os relatórios:', error);
-      toast.error('Erro ao limpar os relatórios enviados');
+      toast.error('Erro ao limpar os relatórios. Verifique as permissões do sistema.');
     } finally {
       setLoading(false);
     }
@@ -293,11 +300,15 @@ export default function ReportsPage() {
       const { error } = await supabase
         .from('visits')
         .update({ status: 'finalized' })
-        .eq('id', id)
-        .eq('tenant_id', tenant.id);
+        .eq('id', id);
 
       if (error) throw error;
+
       toast.success('Relatório arquivado com sucesso!');
+      
+      // Atualiza localmente
+      setReports(prev => prev.filter(r => r.id !== id));
+      
       await fetchReports();
     } catch (error) {
       console.error('Erro ao finalizar relatório:', error);

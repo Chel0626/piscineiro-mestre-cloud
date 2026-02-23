@@ -13,12 +13,21 @@ export interface FinancialData {
   service_value: number;
   payment_due_date: number;
   last_adjustment_date?: string;
+  chlorine_type?: string;
 }
 
 interface FinancialCardProps {
   data: FinancialData;
   onSave: (data: Partial<FinancialData>) => Promise<void>;
 }
+
+const TREATMENT_METHODS: Record<string, string> = {
+  'multiacao': 'Cloro Multiação',
+  'estabilizado': 'Cloro Estabilizado',
+  'hipoclorito': 'Hipoclorito',
+  'gerador': 'Gerador de Cloro',
+  'peroxido': 'Peróxido'
+};
 
 export function FinancialCard({ data, onSave }: FinancialCardProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -27,7 +36,8 @@ export function FinancialCard({ data, onSave }: FinancialCardProps) {
   const [editData, setEditData] = useState<Partial<FinancialData>>({
     contract_start_date: data.contract_start_date,
     service_value: data.service_value,
-    payment_due_date: data.payment_due_date
+    payment_due_date: data.payment_due_date,
+    chlorine_type: data.chlorine_type
   });
 
   const [inflationRate, setInflationRate] = useState(4.5);
@@ -85,6 +95,12 @@ export function FinancialCard({ data, onSave }: FinancialCardProps) {
               Dia de Vencimento
             </div>
             <div className="font-medium">Todo dia {data.payment_due_date || '-'}</div>
+          </div>
+          <div className="space-y-1 mt-2">
+            <div className="flex items-center text-xs text-muted-foreground">
+              Tratamento
+            </div>
+            <div className="font-medium">{TREATMENT_METHODS[data.chlorine_type || 'multiacao']}</div>
           </div>
         </div>
 
@@ -148,6 +164,18 @@ export function FinancialCard({ data, onSave }: FinancialCardProps) {
                 value={editData.payment_due_date || ''}
                 onChange={(e) => setEditData({ ...editData, payment_due_date: Number(e.target.value) })}
               />
+            </div>
+            <div className="grid gap-2">
+              <Label>Método de Tratamento</Label>
+              <select 
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={editData.chlorine_type || 'multiacao'}
+                onChange={e => setEditData({...editData, chlorine_type: e.target.value})}
+              >
+                {Object.entries(TREATMENT_METHODS).map(([val, label]) => (
+                  <option key={val} value={val}>{label}</option>
+                ))}
+              </select>
             </div>
           </div>
           <DialogFooter>

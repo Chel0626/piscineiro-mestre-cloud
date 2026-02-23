@@ -18,8 +18,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Search, Plus, Trash2, MapPin, Calendar, Users } from "lucide-react";
+import { Search, Plus, Trash2, MapPin, Calendar, Users, CheckSquare, Square, Check } from "lucide-react";
 import { toast } from 'sonner';
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from '@/lib/utils';
 
 interface WorkerRouteManagerProps {
     workerId: string;
@@ -61,6 +63,8 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
     const [loading, setLoading] = useState(true);
     const [openCombobox, setOpenCombobox] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedClientIds, setSelectedClientIds] = useState<Set<string>>(new Set());
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const fetchClients = async () => {
         setLoading(true);
@@ -98,6 +102,55 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
             c.neighborhood?.toLowerCase().includes(term)
         );
     }, [availableClients, searchTerm]);
+
+    const toggleClientSelection = (clientId: string) => {
+        const newSelected = new Set(selectedClientIds);
+        if (newSelected.has(clientId)) {
+            newSelected.delete(clientId);
+        } else {
+            newSelected.add(clientId);
+        }
+        setSelectedClientIds(newSelected);
+    };
+
+    const toggleSelectAll = () => {
+        const allFilteredSelected = filteredAvailableClients.every(c => selectedClientIds.has(c.id));
+        
+        const next = new Set(selectedClientIds);
+        if (allFilteredSelected) {
+            // Unselect all in current list
+            filteredAvailableClients.forEach(c => next.delete(c.id));
+        } else {
+            // Select all in current list
+            filteredAvailableClients.forEach(c => next.add(c.id));
+        }
+        setSelectedClientIds(next);
+    };
+
+    const handleBulkAssign = async () => {
+        if (selectedClientIds.size === 0) return;
+        
+        setIsSubmitting(true);
+        try {
+            const clientIds = Array.from(selectedClientIds);
+            const { error } = await supabase
+                .from('clients')
+                .update({ worker_id: workerId })
+                .in('id', clientIds);
+
+            if (error) throw error;
+            
+            toast.success(`${clientIds.length} clientes adicionados ao roteiro`);
+            setSelectedClientIds(new Set());
+            setOpenCombobox(false);
+            fetchClients();
+        } catch (error) {
+            console.error(error);
+            toast.error('Erro ao atribuir clientes');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     const handleAssignClient = async (clientId: string) => {
         try {
@@ -195,40 +248,86 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
                             Adicionar Cliente
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-0" align="end">
-                        <div className="p-2">
-                            <div className="flex items-center border rounded-md px-3">
+                    <PopoverContent className="w-[350px] p-0" align="end">
+                        <div className="p-3 border-b bg-muted/20">
+                            <div className="flex items-center border bg-background rounded-md px-3 mb-3">
                                 <Search className="h-4 w-4 text-muted-foreground" />
                                 <Input 
                                     placeholder="Buscar cliente..." 
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                    className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 h-9"
                                 />
                             </div>
+                            
+                            {filteredAvailableClients.length > 0 && (
+                                <div className="flex items-center justify-between px-1">
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox 
+                                            id="select-all" 
+                                            checked={filteredAvailableClients.length > 0 && filteredAvailableClients.every(c => selectedClientIds.has(c.id))}
+                                            onCheckedChange={toggleSelectAll}
+                                        />
+                                        <label htmlFor="select-all" className="text-xs font-semibold cursor-pointer">
+                                            Selecionar Todos ({filteredAvailableClients.length})
+                                        </label>
+                                    </div>
+                                    
+                                    {selectedClientIds.size > 0 && (
+                                        <Button 
+                                            size="sm" 
+                                            onClick={handleBulkAssign}
+                                            disabled={isSubmitting}
+                                            className="h-8 px-3"
+                                        >
+                                            Adicionar ({selectedClientIds.size})
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
                         </div>
-                        <div className="max-h-[300px] overflow-y-auto">
+
+                        <div className="max-h-[300px] overflow-y-auto p-2">
                             {filteredAvailableClients.length === 0 ? (
-                                <p className="text-sm text-muted-foreground text-center py-4">
-                                    Nenhum cliente disponível.
+                                <p className="text-xs text-muted-foreground text-center py-8">
+                                    Nenhum cliente disponível para atribuição.
                                 </p>
                             ) : (
-                                <div className="p-2 pt-0">
-                                    <p className="text-xs font-medium text-muted-foreground px-2 py-1">
-                                        Clientes Disponíveis ({filteredAvailableClients.length})
-                                    </p>
-                                    {filteredAvailableClients.map((client) => (
-                                        <button
-                                            key={client.id}
-                                            onClick={() => handleAssignClient(client.id)}
-                                            className="w-full text-left px-2 py-2 rounded-md hover:bg-accent transition-colors cursor-pointer"
-                                        >
-                                            <div className="flex flex-col">
-                                                <span className="text-sm font-medium">{client.name}</span>
-                                                <span className="text-xs text-muted-foreground">{client.neighborhood}</span>
+                                <div className="space-y-1">
+                                    {filteredAvailableClients.map((client) => {
+                                        const isSelected = selectedClientIds.has(client.id);
+                                        return (
+                                            <div
+                                                key={client.id}
+                                                className={cn(
+                                                    "flex items-center gap-3 w-full text-left px-3 py-2 rounded-md transition-colors cursor-pointer group",
+                                                    isSelected ? "bg-primary/5 border-primary/20" : "hover:bg-accent"
+                                                )}
+                                                onClick={() => toggleClientSelection(client.id)}
+                                            >
+                                                <Checkbox 
+                                                    checked={isSelected}
+                                                    onCheckedChange={() => toggleClientSelection(client.id)}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                />
+                                                <div className="flex flex-col flex-1 min-w-0">
+                                                    <span className="text-sm font-medium truncate">{client.name}</span>
+                                                    <span className="text-[10px] text-muted-foreground truncate uppercase font-bold tracking-wider">
+                                                        {client.neighborhood || 'Sem Bairro'} • {client.visitFrequency === 'biweekly' ? 'Quinzenal' : 'Semanal'}
+                                                    </span>
+                                                </div>
+                                                <div 
+                                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-primary/10 rounded-full text-primary"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleAssignClient(client.id);
+                                                    }}
+                                                >
+                                                    <Plus className="h-4 w-4" />
+                                                </div>
                                             </div>
-                                        </button>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>

@@ -8,6 +8,14 @@ interface FinancialCardProps {
   onSave: (financial: Financial) => void;
 }
 
+const TREATMENT_METHODS: Record<string, string> = {
+  'multiacao': 'Cloro Multiação',
+  'estabilizado': 'Cloro Estabilizado',
+  'hipoclorito': 'Hipoclorito',
+  'gerador': 'Gerador de Cloro',
+  'peroxido': 'Peróxido'
+};
+
 export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjustContract, onDeleteHistoryItem, onSave }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<Financial>(financial);
@@ -39,6 +47,18 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
             >
               <option value="weekly">1x por semana</option>
               <option value="biweekly">2x por semana</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Método de Tratamento</label>
+            <select
+              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2"
+              value={editData.chlorine_type || 'multiacao'}
+              onChange={(e) => setEditData({ ...editData, chlorine_type: e.target.value })}
+            >
+              {Object.entries(TREATMENT_METHODS).map(([val, label]) => (
+                <option key={val} value={val}>{label}</option>
+              ))}
             </select>
           </div>
           <div>
@@ -119,6 +139,7 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
       <div className="font-semibold mb-2 dark:text-white">Contrato Atual</div>
       <div className="text-2xl font-bold text-green-700 dark:text-green-400">R$ {financial.current_value.toFixed(2)}</div>
       <div className="dark:text-gray-300">Frequência: {financial.frequency === 'weekly' ? '1x por semana' : '2x por semana'}</div>
+      <div className="dark:text-gray-300">Método: {TREATMENT_METHODS[financial.chlorine_type || 'multiacao']}</div>
       <div className="dark:text-gray-300">Dia(s) da visita: {financial.visit_days && financial.visit_days.length > 0 ? financial.visit_days.join(', ') : financial.visit_day}</div>
       <div className="dark:text-gray-300">Vigente desde: {financial.active_since}</div>
       <button className="mt-2 px-3 py-1 bg-yellow-600 hover:bg-yellow-700 text-white rounded" onClick={onAdjustContract}>

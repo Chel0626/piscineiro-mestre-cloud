@@ -90,6 +90,12 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
 
       if (visitError) throw visitError;
 
+      // Update Client's current treatment method if changed during visit
+      await supabase
+        .from('clients')
+        .update({ chlorine_type: data.chlorineType })
+        .eq('id', clientId);
+
       // 2. Create or Update Product Request
       let createdProductRequest = false;
       const prepareProductRequest = (products: any[]) => ({
