@@ -90,12 +90,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
 
       if (visitError) throw visitError;
 
-      // Update Client's current treatment method if changed during visit
-      await supabase
-        .from('clients')
-        .update({ chlorine_type: data.chlorineType })
-        .eq('id', clientId);
-
       // 2. Create or Update Product Request
       let createdProductRequest = false;
       const prepareProductRequest = (products: any[]) => ({
@@ -181,13 +175,37 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
 
       // 3. Update Client
       const today = new Date().toISOString().split('T')[0];
+      const clientUpdate: any = {
+        last_visit_date: today,
+        visit_status: 'completed',
+        chlorine_type: data.chlorineType
+      };
+
+      // Gerenciar ciclo de Peróxido
+      if (data.chlorineType === 'peroxido') {
+        const currentStartDate = (client as any).peroxideStartDate;
+        
+        // Se não houver data de início OU a data for muito antiga (mais de 21 dias), 
+        // assumimos que é uma nova aplicação e iniciamos um novo ciclo.
+        if (!currentStartDate) {
+           clientUpdate.peroxide_start_date = today;
+        } else {
+           const startDate = new Date(currentStartDate);
+           const diffTime = new Date().getTime() - startDate.getTime();
+           const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+           
+           if (diffDays > 21) {
+             clientUpdate.peroxide_start_date = today;
+           }
+        }
+      } else {
+        // Se mudou de tratamento, limpa a data de início do peróxido para um futuro novo ciclo
+        clientUpdate.peroxide_start_date = null;
+      }
+
       await supabase
         .from('clients')
-        .update({
-          last_visit_date: today,
-          visit_status: 'completed',
-          chlorine_type: data.chlorineType // Update treatment type persistently
-        })
+        .update(clientUpdate)
         .eq('id', clientId);
 
       setVisitData({

@@ -134,67 +134,73 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     },
   });
 
-  // Carregar dados da última visita ou do cadastro do cliente para inicializar parâmetros
-  useEffect(() => {
-    // Só atualizamos os valores se o form ainda estiver com os valores padrão para não sobrescrever o que o usuário já digitou
-    const currentValues = form.getValues();
-    const isDefaultValues = 
-      currentValues.ph === 7.4 && 
-      currentValues.cloro === 0 && 
-      currentValues.alcalinidade === 100;
+    // Carregar dados da última visita ou do cadastro do cliente para inicializar parâmetros
+    useEffect(() => {
+      // Só atualizamos os valores se o form ainda estiver com os valores padrão para não sobrescrever o que o usuário já digitou
+      const currentValues = form.getValues();
+      const isDefaultValues = 
+        currentValues.ph === 7.4 && 
+        currentValues.cloro === 0 && 
+        currentValues.alcalinidade === 100;
 
-    // 1. Tentar cadastro do cliente (mais robusto/persistente)
-    if (client && !initialData) {
-      // Se o tipo de tratamento atual for o padrão ('multiacao') e o cliente tiver um tipo diferente salvo
-      if (currentValues.chlorineType === 'multiacao' && client.chlorineType && client.chlorineType !== 'multiacao') {
-        form.setValue('chlorineType', client.chlorineType as any);
-      }
-    }
-
-    // 2. Tentar histórico de visitas como fallback ou para parâmetros dinâmicos
-    if (visits && visits.length > 0 && !initialData) {
-      const lastVisit = visits[0];
-      
-      if (isDefaultValues) {
-        if (lastVisit.ph !== undefined && lastVisit.ph !== null) form.setValue('ph', lastVisit.ph);
-        if (lastVisit.cloro !== undefined && lastVisit.cloro !== null) form.setValue('cloro', lastVisit.cloro);
-        if (lastVisit.alcalinidade !== undefined && lastVisit.alcalinidade !== null) form.setValue('alcalinidade', lastVisit.alcalinidade);
-        
-        // Se ainda não estiver setado via registro do cliente, usa o histórico
-        if (form.getValues('chlorineType') === 'multiacao' && lastVisit.chlorineType) {
-          form.setValue('chlorineType', lastVisit.chlorineType as any);
+      // 1. Tentar cadastro do cliente (mais robusto/persistente)
+      if (client && !initialData) {
+        // Se o tipo de tratamento atual for o padrão ('multiacao') e o cliente tiver um tipo diferente salvo
+        if (currentValues.chlorineType === 'multiacao' && client.chlorineType && client.chlorineType !== 'multiacao') {
+          form.setValue('chlorineType', client.chlorineType as any);
         }
       }
 
-      // Calculate Peroxide days since last application (any previous visit with peroxido)
-      // Buscamos a visita MAIS RECENTE que usou peróxido (excluindo a atual se for edição)
-      const otherVisits = initialData ? visits.filter(v => (v as any).id !== (initialData as any).id) : visits;
-      const lastPeroxideVisit = otherVisits.find(v => v.chlorineType === 'peroxido');
-      
-      if (lastPeroxideVisit) {
-        // Normalizamos as datas para meio-dia para evitar problemas de fuso horário/horário de verão no cálculo de dias
-        const lastDate = new Date(lastPeroxideVisit.timestamp);
-        lastDate.setHours(12, 0, 0, 0);
-        
-        const today = new Date();
-        today.setHours(12, 0, 0, 0);
-        
-        const diffTime = today.getTime() - lastDate.getTime();
-        const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-        
-        let dateLabel = new Date(lastPeroxideVisit.timestamp).toLocaleDateString('pt-BR');
-        if (diffDays === 0) {
-            dateLabel = 'Hoje';
-        } else if (diffDays === 1) {
-            dateLabel = 'Ontem';
+      // Cálculo do contador de Peróxido (Prioridade para peroxideStartDate do cliente)
+      if (client) {
+        let peroxideBaseDate: string | null = (client as any).peroxideStartDate || null;
+
+        // Se não houver data no cadastro, tentamos buscar no histórico de visitas
+        if (!peroxideBaseDate && visits && visits.length > 0) {
+          const otherVisits = initialData ? visits.filter(v => (v as any).id !== (initialData as any).id) : visits;
+          const lastPeroxideVisit = otherVisits.find(v => v.chlorineType === 'peroxido');
+          if (lastPeroxideVisit) {
+            peroxideBaseDate = lastPeroxideVisit.timestamp;
+          }
         }
 
-        setPeroxideCounter({ days: diffDays, date: dateLabel });
-      } else {
-        setPeroxideCounter(null);
+        if (peroxideBaseDate) {
+          const lastDate = new Date(peroxideBaseDate);
+          lastDate.setHours(12, 0, 0, 0);
+          
+          const today = new Date();
+          today.setHours(12, 0, 0, 0);
+          
+          const diffTime = today.getTime() - lastDate.getTime();
+          const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+          
+          let dateLabel = new Date(peroxideBaseDate).toLocaleDateString('pt-BR');
+          if (diffDays === 0) dateLabel = 'Hoje';
+          else if (diffDays === 1) dateLabel = 'Ontem';
+
+          // O "Dia" do tratamento é diffDays + 1 (Se aplicou hoje, é dia 1)
+          setPeroxideCounter({ days: diffDays + 1, date: dateLabel });
+        } else {
+          setPeroxideCounter(null);
+        }
       }
-    }
-  }, [visits, client, initialData, form]);
+
+      // 2. Tentar histórico de visitas como fallback para parâmetros químicos
+      if (visits && visits.length > 0 && !initialData) {
+        const lastVisit = visits[0];
+        
+        if (isDefaultValues) {
+          if (lastVisit.ph !== undefined && lastVisit.ph !== null) form.setValue('ph', lastVisit.ph);
+          if (lastVisit.cloro !== undefined && lastVisit.cloro !== null) form.setValue('cloro', lastVisit.cloro);
+          if (lastVisit.alcalinidade !== undefined && lastVisit.alcalinidade !== null) form.setValue('alcalinidade', lastVisit.alcalinidade);
+          
+          // Se ainda não estiver setado via registro do cliente, usa o histórico
+          if (form.getValues('chlorineType') === 'multiacao' && lastVisit.chlorineType) {
+            form.setValue('chlorineType', lastVisit.chlorineType as any);
+          }
+        }
+      }
+    }, [visits, client, initialData, form]);
 
   // Carregar processos selecionados do checklist inicial
   useEffect(() => {
@@ -641,9 +647,20 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               key={opt.value}
                               type="button"
                               onClick={() => field.onChange(opt.value)}
-                              className={`p-3 rounded-lg border-2 text-center text-sm font-medium transition-all ${field.value === opt.value ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' : 'border-muted bg-background'}`}
+                              className={`
+                                relative p-3 rounded-lg border-2 text-center text-sm font-bold transition-all h-16 flex items-center justify-center overflow-hidden
+                                ${field.value === opt.value 
+                                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 shadow-sm' 
+                                  : 'border-muted bg-background text-muted-foreground'
+                                }
+                              `}
                             >
-                              {opt.label}
+                              <span>{opt.label}</span>
+                              {opt.value === 'peroxido' && peroxideCounter && (
+                                <div className="absolute top-0 right-0 p-1 bg-purple-600 text-white text-[9px] font-black rounded-bl-md shadow-sm">
+                                  DIA {peroxideCounter.days}
+                                </div>
+                              )}
                             </button>
                           ))}
                         </div>
@@ -652,7 +669,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                           <div className="mt-2 p-3 bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800 rounded-lg animate-in fade-in slide-in-from-top-1">
                             <p className="text-xs text-purple-700 dark:text-purple-300 font-medium flex items-center gap-2">
                               <Clock className="h-4 w-4" />
-                              Há {peroxideCounter.days} dias da última aplicação ({peroxideCounter.date})
+                              Contagem: Dia {peroxideCounter.days} (desde {peroxideCounter.date})
                             </p>
                           </div>
                         )}
