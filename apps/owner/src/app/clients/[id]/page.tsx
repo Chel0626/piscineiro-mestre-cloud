@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +24,9 @@ interface Visit {
 export default function ClientDetailsPage() {
     const params = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const clientId = params.id as string;
+    const shouldEdit = searchParams.get('edit') === 'true';
     
     const [client, setClient] = useState<any>(null);
     const [visits, setVisits] = useState<Visit[]>([]);
@@ -39,6 +41,12 @@ export default function ClientDetailsPage() {
         isFormOpen,
         isSubmitting
     } = useClients();
+
+    useEffect(() => {
+        if (client && shouldEdit && !isFormOpen) {
+            openFormToEdit(client);
+        }
+    }, [client, shouldEdit]);
 
     useEffect(() => {
         async function fetchClientDetails() {

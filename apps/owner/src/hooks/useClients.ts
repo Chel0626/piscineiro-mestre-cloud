@@ -48,6 +48,8 @@ export function useClients() {
             nextSandChange: '',
             contractStartDate: '',
             type: 'monthly',
+            workerId: undefined,
+            chlorineType: undefined,
         },
     });
 
@@ -70,6 +72,8 @@ export function useClients() {
             nextSandChange: '',
             contractStartDate: new Date().toISOString().split('T')[0],
             type: 'monthly',
+            workerId: undefined,
+            chlorineType: undefined,
         });
         setIsFormOpen(true);
     };
@@ -97,6 +101,8 @@ export function useClients() {
             nextSandChange: mappedClient.nextSandChange || '',
             contractStartDate: mappedClient.contractStartDate || '',
             type: mappedClient.type || 'monthly',
+            workerId: mappedClient.workerId || undefined,
+            chlorineType: mappedClient.chlorineType || undefined,
         });
         setIsFormOpen(true);
     };

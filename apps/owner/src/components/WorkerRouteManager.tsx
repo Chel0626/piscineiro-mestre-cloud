@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ClientFormData } from '@piscineiro/shared';
 import { Card, CardContent } from '@/components/ui/card';
@@ -59,6 +60,7 @@ const DAY_MAP: Record<string, string> = {
 };
 
 export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerProps) {
+    const router = useRouter();
     const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(true);
     const [openCombobox, setOpenCombobox] = useState(false);
@@ -400,14 +402,15 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
                                                 {dayClients.map((client, index) => (
                                                     <div 
                                                         key={client.id} 
-                                                        className="flex items-center justify-between p-3 rounded-lg border bg-background hover:bg-muted/30 transition-colors group"
+                                                        className="flex items-center justify-between p-3 rounded-lg border bg-background hover:bg-muted/30 transition-colors group cursor-pointer"
+                                                        onClick={() => router.push(`/clients/${client.id}?edit=true`)}
                                                     >
                                                         <div className="flex items-center gap-3">
                                                             <div className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-medium">
                                                                 {index + 1}
                                                             </div>
                                                             <div>
-                                                                <p className="font-medium text-sm">{client.name}</p>
+                                                                <p className="font-medium text-sm group-hover:text-primary transition-colors">{client.name}</p>
                                                                 <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                                                     <MapPin className="h-3 w-3" />
                                                                     <span>{client.neighborhood || 'Sem bairro'}</span>
@@ -418,7 +421,10 @@ export function WorkerRouteManager({ workerId, tenantId }: WorkerRouteManagerPro
                                                             variant="ghost"
                                                             size="icon"
                                                             className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-600 hover:bg-red-50"
-                                                            onClick={() => handleRemoveClient(client.id)}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleRemoveClient(client.id);
+                                                            }}
                                                             title="Remover do roteiro"
                                                         >
                                                             <Trash2 className="h-4 w-4" />
