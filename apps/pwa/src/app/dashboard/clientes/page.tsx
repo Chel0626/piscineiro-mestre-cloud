@@ -62,11 +62,6 @@ export default function ClientesPage() {
     const [historyModalOpen, setHistoryModalOpen] = useState(false);
     const [selectedHistoryGroupKey, setSelectedHistoryGroupKey] = useState<string | null>(null);
 
-    // Se for worker, não renderiza nada (será redirecionado)
-    if (role === 'worker') {
-        return null;
-    }
-
     // Filtrar clientes baseado na busca
     const filteredClients = useMemo(() => {
         if (!searchTerm.trim()) return clients;
