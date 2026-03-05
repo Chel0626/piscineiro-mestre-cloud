@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Financial, PriceHistory } from './ClientDashboard';
+import { useAuth } from '@/context/AuthContext';
 
 interface FinancialCardProps {
   financial: Financial;
@@ -19,6 +20,8 @@ const TREATMENT_METHODS: Record<string, string> = {
 export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjustContract, onDeleteHistoryItem, onSave }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<Financial>(financial);
+  const { role } = useAuth();
+  const isWorker = role === 'worker';
 
   // Inverter para mostrar o mais recente primeiro, mas manter o índice original para deleção
   const historyWithIndex = financial.reajusteHistory?.map((item, index) => ({ ...item, originalIndex: index })).reverse() || [];
@@ -142,9 +145,11 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
       <div className="dark:text-gray-300">Método: {TREATMENT_METHODS[financial.chlorine_type || 'multiacao']}</div>
       <div className="dark:text-gray-300">Dia(s) da visita: {financial.visit_days && financial.visit_days.length > 0 ? financial.visit_days.join(', ') : financial.visit_day}</div>
       <div className="dark:text-gray-300">Vigente desde: {financial.active_since}</div>
-      <button className="mt-2 px-3 py-1 bg-yellow-600 hover:bg-yellow-700 text-white rounded" onClick={onAdjustContract}>
-        Reajustar Valor
-      </button>
+      {!isWorker && (
+        <button className="mt-2 px-3 py-1 bg-yellow-600 hover:bg-yellow-700 text-white rounded" onClick={onAdjustContract}>
+          Reajustar Valor
+        </button>
+      )}
       <div className="mt-4">
         <div className="font-semibold mb-1 dark:text-white">Histórico de Preços</div>
         <ul className="text-sm max-h-32 overflow-y-auto">
@@ -160,7 +165,7 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
                 </div>
                 {h.reason && <div className="text-xs text-gray-500 dark:text-gray-400">{h.reason}</div>}
               </div>
-              {onDeleteHistoryItem && (
+              {onDeleteHistoryItem && !isWorker && (
                 <button 
                   onClick={() => onDeleteHistoryItem(h.originalIndex)}
                   className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 p-1"

@@ -359,7 +359,7 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
           <HydraulicRepairHistoryCard clientId={client.id} />
         ) : (
           <>
-            <RoleGuard allowedRoles={['owner', 'solo']}>
+            <RoleGuard allowedRoles={['owner', 'solo', 'worker']}>
               <FinancialCard 
                 financial={clientData.financial} 
                 onAdjustContract={() => setShowAdjustModal(true)} 
