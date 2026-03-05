@@ -28,11 +28,9 @@ export default function ClientesPage() {
     const [isClientesFixosExpanded, setIsClientesFixosExpanded] = useState(true);
     const [isClientesAvulsosExpanded, setIsClientesAvulsosExpanded] = useState(false);
     
-    // Redireciona Worker para dashboard - Workers não têm acesso à página de clientes
+    // Removido o redirecionamento de Worker - Agora eles podem acessar para editar perfis
     useEffect(() => {
-        if (!authContextLoading && role === 'worker') {
-            router.replace('/dashboard');
-        }
+        // Apenas para logs ou futura lógica se necessário
     }, [role, authContextLoading, router]);
 
     // Toda a lógica agora vem do nosso hook customizado.
@@ -183,6 +181,9 @@ export default function ClientesPage() {
         }
     };
 
+    // Renderização condicional baseada no papel de worker
+    const isWorker = role === 'worker';
+
     return (
         <div className="w-full max-w-full p-2 sm:p-4 overflow-hidden">
             {/* Header responsivo */}
@@ -267,7 +268,9 @@ export default function ClientesPage() {
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
                                                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleRowClick(client.id); }}>Ver Detalhes</DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600 dark:text-red-400">Excluir</DropdownMenuItem>
+                                                            {!isWorker && (
+                                                                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600 dark:text-red-400">Excluir</DropdownMenuItem>
+                                                            )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </TableCell>
@@ -314,9 +317,11 @@ export default function ClientesPage() {
                                                         <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleCardClick(client.id); }}>
                                                             Ver Detalhes
                                                         </DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600 dark:text-red-400">
-                                                            Excluir
-                                                        </DropdownMenuItem>
+                                                        {!isWorker && (
+                                                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openAlert(client.id); }} className="text-red-600 dark:text-red-400">
+                                                                Excluir
+                                                            </DropdownMenuItem>
+                                                        )}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </div>
@@ -396,10 +401,12 @@ export default function ClientesPage() {
                                                                 <Edit className="mr-2 h-4 w-4" />
                                                                 Ver Detalhes
                                                             </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => openAvulsoAlert(group.key)} className="text-red-600">
-                                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                                Excluir Todos
-                                                            </DropdownMenuItem>
+                                                            {!isWorker && (
+                                                                <DropdownMenuItem onClick={() => openAvulsoAlert(group.key)} className="text-red-600">
+                                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                                    Excluir Todos
+                                                                </DropdownMenuItem>
+                                                            )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </div>

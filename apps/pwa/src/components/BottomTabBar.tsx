@@ -19,7 +19,7 @@ export function BottomTabBar({ onMenuClick }: BottomTabBarProps) {
   
   const isWorker = role === 'worker';
 
-  // Items de navegação - Clientes só aparece para solo/owner
+  // Items de navegação
   const navigationItems = [
     { 
       href: '/dashboard', 
@@ -33,7 +33,7 @@ export function BottomTabBar({ onMenuClick }: BottomTabBarProps) {
       label: 'Clientes', 
       icon: Users,
       shortLabel: 'Clientes',
-      showForWorker: false // Não mostra para Worker
+      showForWorker: true // Reabilitado para Worker
     },
     { 
       href: '/dashboard/roteiros', 
@@ -47,7 +47,7 @@ export function BottomTabBar({ onMenuClick }: BottomTabBarProps) {
   return (
     <>
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 md:hidden">
-        <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${navigationItems.length + (isWorker ? 2 : 1)}, 1fr)` }}>
+        <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${navigationItems.length + 1}, 1fr)` }}>
           {navigationItems.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -75,17 +75,6 @@ export function BottomTabBar({ onMenuClick }: BottomTabBarProps) {
             );
           })}
           
-          {/* Calculadora aparece no footer apenas para Worker */}
-          {isWorker && (
-            <button
-              onClick={() => setIsCalculatorOpen(true)}
-              className="flex flex-col items-center justify-center px-1 py-2 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-            >
-              <Calculator className="h-5 w-5 mb-1" />
-              <span className="font-medium">Calcular</span>
-            </button>
-          )}
-          
           <button
             onClick={onMenuClick}
             className="flex flex-col items-center justify-center px-1 py-2 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
@@ -95,15 +84,6 @@ export function BottomTabBar({ onMenuClick }: BottomTabBarProps) {
           </button>
         </div>
       </div>
-      
-      {/* Modal da calculadora para Worker */}
-      {isWorker && (
-        <ProductCalculatorDialog 
-          triggerButton={null}
-          isOpen={isCalculatorOpen}
-          onOpenChange={setIsCalculatorOpen}
-        />
-      )}
     </>
   );
 }
