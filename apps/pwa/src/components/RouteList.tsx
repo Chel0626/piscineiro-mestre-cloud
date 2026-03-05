@@ -67,7 +67,7 @@ const SortableClientItem: React.FC<SortableClientItemProps> = ({ client, state, 
         <div className="text-sm text-gray-600 dark:text-gray-400">{client.address} - {client.neighborhood}</div>
       </div>
       <div className="flex gap-2 items-center">
-        <RoleGuard allowedRoles={['solo', 'owner']}>
+        <RoleGuard allowedRoles={['solo', 'owner', 'worker']}>
           <button
             className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-white px-2 py-1 rounded"
             onClick={onMoveRoute}
