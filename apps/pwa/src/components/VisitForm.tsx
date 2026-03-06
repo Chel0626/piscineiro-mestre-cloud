@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { STANDARD_PRODUCTS } from '@/lib/products';
 import { PhotoCapture } from './PhotoCapture';
 import { useProductRequests } from '@/hooks/useProductRequests';
+import { formatProductsToString, ProductUsage } from '@/lib/visit-utils';
 
 interface ProductSuggestion {
   id: string;
@@ -83,6 +84,9 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   // Estado para produtos sugeridos e selecionados
   const [suggestedProducts, setSuggestedProducts] = useState<ProductSuggestion[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string>>(new Set());
+  
+  // Estado para produtos utilizados manualmente (com quantidades editáveis)
+  const [productsUsedList, setProductsUsedList] = useState<ProductUsage[]>([]);
   
   // Estado para Checklist (agora integrado ao passo 3)
   const [selectedProcesses, setSelectedProcesses] = useState<string[]>([]);
@@ -492,11 +496,28 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     else newSelected.add(productId);
     setSelectedProductIds(newSelected);
     
-    const selectedProds = suggestedProducts
-      .filter(p => newSelected.has(p.id))
-      .map(p => `${p.name} (${p.quantity}${p.unit})`)
-      .join(', ');
-    form.setValue('productsUsed', selectedProds);
+    // Atualizar a lista estruturada de produtos utilizados
+    const selectedProds = suggestedProducts.filter(p => newSelected.has(p.id));
+    
+    // Sincronizar campo de texto para persistência legada
+    form.setValue('productsUsed', formatProductsToString(selectedProds));
+  };
+
+  const updateUsedProductQuantity = (productId: string, quantity: number) => {
+    // Para produtos sugeridos
+    if (selectedProductIds.has(productId)) {
+       setSuggestedProducts(prev => {
+         const updated = prev.map(p => 
+           p.id === productId ? { ...p, quantity: Math.max(0, quantity) } : p
+         );
+         
+         // Sincronizar com o campo de texto
+         const selectedProds = updated.filter(p => selectedProductIds.has(p.id));
+         form.setValue('productsUsed', formatProductsToString(selectedProds));
+         
+         return updated;
+       });
+    }
   };
 
   const toggleProcess = (process: string) => {
@@ -564,7 +585,20 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
 
   const handleFinalize = async () => {
     const data = form.getValues();
-    const structuredProducts = suggestedProducts.filter(p => selectedProductIds.has(p.id));
+    
+    // Coleta produtos sugeridos que foram selecionados
+    const selectedSuggested = suggestedProducts.filter(p => selectedProductIds.has(p.id));
+    
+    // Combina produtos sugeridos com produtos manuais
+    const structuredProducts: ProductSuggestion[] = [
+      ...selectedSuggested,
+      ...productsUsedList.map(p => ({
+        id: p.id,
+        name: p.name,
+        quantity: p.quantity,
+        unit: p.unit
+      }))
+    ];
     
     const structuredRequestedProducts = Object.entries(selectedProductsToRequest)
       .filter(([, quantity]) => quantity > 0)
@@ -783,16 +817,57 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                       return (
                         <div 
                           key={p.id} 
-                          onClick={() => toggleProduct(p.id)}
-                          className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-all active:scale-95 cursor-pointer ${isSelected ? 'border-green-600 bg-green-100 dark:bg-green-900/40 text-green-900 dark:text-green-100' : 'border-dashed border-green-300 dark:border-green-800 opacity-70'}`}
+                          className={cn(
+                            "flex flex-col gap-3 p-3 rounded-xl border-2 transition-all",
+                            isSelected 
+                              ? "border-green-600 bg-green-100 dark:bg-green-900/40 text-green-900 dark:text-green-100" 
+                              : "border-dashed border-green-300 dark:border-green-800 opacity-70"
+                          )}
                         >
-                          <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'bg-green-600 border-green-600' : 'border-green-400'}`}>
-                            {isSelected && <CheckCircle2 className="h-4 w-4 text-white" />}
+                          <div className="flex items-center gap-3 w-full">
+                            <div 
+                              onClick={() => toggleProduct(p.id)}
+                              className={`h-6 w-6 rounded-full border-2 flex items-center justify-center cursor-pointer ${isSelected ? 'bg-green-600 border-green-600' : 'border-green-400'}`}
+                            >
+                              {isSelected && <CheckCircle2 className="h-4 w-4 text-white" />}
+                            </div>
+                            <div className="flex-1" onClick={() => toggleProduct(p.id)}>
+                              <p className="text-sm font-bold uppercase">{p.name}</p>
+                            </div>
                           </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-bold uppercase">{p.name}</p>
-                            <p className="text-xs font-mono">{p.quantity} {p.unit}</p>
-                          </div>
+
+                          {isSelected && (
+                            <div className="flex items-center justify-between bg-white/50 dark:bg-slate-800/50 p-2 rounded-lg ml-9 animate-in fade-in slide-in-from-top-1">
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-8 w-8 rounded-full" 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateUsedProductQuantity(p.id, Math.max(0, p.quantity - (p.unit === 'l' ? 0.5 : 10)));
+                                }}
+                              >
+                                <Minus className="h-4 w-4" />
+                              </Button>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-lg font-black">{p.quantity}</span>
+                                <span className="text-[10px] font-bold uppercase text-muted-foreground">{p.unit}</span>
+                              </div>
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-8 w-8 rounded-full" 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateUsedProductQuantity(p.id, p.quantity + (p.unit === 'l' ? 0.5 : 10));
+                                }}
+                              >
+                                <Plus className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -804,27 +879,94 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 control={form.control}
                 name="productsUsed"
                 render={({ field }) => (
-                  <FormItem className="space-y-2">
+                  <FormItem className="space-y-4">
                     <FormLabel className="text-sm font-bold uppercase tracking-tight">Outros Produtos Utilizados</FormLabel>
+                    
+                    <div className="flex gap-2">
+                       <Select onValueChange={(val) => {
+                         const product = productOptions.find(p => p.id === val);
+                         if (product) {
+                           const current = productsUsedList.find(p => p.id === val);
+                           if (current) {
+                             setProductsUsedList(prev => {
+                               const updated = prev.map(p => p.id === val ? { ...p, quantity: p.quantity + 1 } : p);
+                               form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
+                               return updated;
+                             });
+                           } else {
+                             setProductsUsedList(prev => {
+                               const updated = [...prev, { id: product.id, name: product.name, quantity: 1, unit: (product as any).unit || 'un' }];
+                               form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
+                               return updated;
+                             });
+                           }
+                         }
+                       }}>
+                         <SelectTrigger className="flex-1 h-12 rounded-xl border-2">
+                           <SelectValue placeholder="Adicionar outro produto..." />
+                         </SelectTrigger>
+                         <SelectContent>
+                           {productOptions.filter(p => !selectedProductIds.has(p.id)).map(p => (
+                             <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                           ))}
+                         </SelectContent>
+                       </Select>
+                    </div>
+
+                    {productsUsedList.length > 0 && (
+                      <div className="space-y-2">
+                        {productsUsedList.map(p => (
+                          <div key={p.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl border-2 border-muted">
+                            <div className="flex-1">
+                              <p className="text-xs font-bold uppercase">{p.name}</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button 
+                                type="button" 
+                                variant="outline" 
+                                size="icon" 
+                                className="h-8 w-8 rounded-full" 
+                                onClick={() => {
+                                  setProductsUsedList(prev => {
+                                    const updated = prev.map(item => item.id === p.id ? { ...item, quantity: Math.max(0, item.quantity - 1) } : item).filter(item => item.quantity > 0);
+                                    form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
+                                    return updated;
+                                  });
+                                }}
+                              >
+                                <Minus className="h-4 w-4" />
+                              </Button>
+                              <span className="w-8 text-center font-bold">{p.quantity}</span>
+                              <Button 
+                                type="button" 
+                                variant="outline" 
+                                size="icon" 
+                                className="h-8 w-8 rounded-full" 
+                                onClick={() => {
+                                  setProductsUsedList(prev => {
+                                    const updated = prev.map(item => item.id === p.id ? { ...item, quantity: item.quantity + 1 } : item);
+                                    form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
+                                    return updated;
+                                  });
+                                }}
+                              >
+                                <Plus className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     <FormControl>
-                      <div className="relative">
+                      <div className="relative mt-2">
                         <textarea 
-                          className="flex min-h-[100px] w-full rounded-xl border-2 bg-muted/10 px-4 py-3 text-base focus-visible:ring-primary font-medium transition-all focus:bg-background" 
+                          className="flex min-h-[80px] w-full rounded-xl border-2 bg-muted/10 px-4 py-3 text-sm focus-visible:ring-primary font-medium transition-all focus:bg-background" 
                           {...field} 
-                          placeholder="Digite aqui outros produtos aplicados que não estão nas sugestões..." 
+                          placeholder="Notas adicionais sobre produtos..." 
                         />
-                        {field.value && (
-                          <button 
-                            type="button" 
-                            onClick={() => field.onChange('')}
-                            className="absolute top-3 right-3 p-2 bg-muted rounded-full text-muted-foreground hover:text-destructive"
-                          >
-                            <Plus className="h-4 w-4 rotate-45" />
-                          </button>
-                        )}
                       </div>
                     </FormControl>
-                    <p className="text-[10px] text-muted-foreground italic">Dica: Toque acima para descrever qualquer aplicação extra.</p>
                   </FormItem>
                 )}
               />
