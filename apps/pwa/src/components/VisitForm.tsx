@@ -837,35 +837,21 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                           </div>
 
                           {isSelected && (
-                            <div className="flex items-center justify-between bg-white/50 dark:bg-slate-800/50 p-2 rounded-lg ml-9 animate-in fade-in slide-in-from-top-1">
-                              <Button 
-                                type="button" 
-                                variant="ghost" 
-                                size="sm" 
-                                className="h-8 w-8 rounded-full" 
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateUsedProductQuantity(p.id, Math.max(0, p.quantity - (p.unit === 'l' ? 0.5 : 10)));
+                            <div className="flex items-center gap-2 ml-9 animate-in fade-in slide-in-from-top-1">
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                step={p.unit === 'l' ? 0.5 : 1}
+                                min={0}
+                                value={p.quantity}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value);
+                                  updateUsedProductQuantity(p.id, isNaN(val) ? 0 : val);
                                 }}
-                              >
-                                <Minus className="h-4 w-4" />
-                              </Button>
-                              <div className="flex items-baseline gap-1">
-                                <span className="text-lg font-black">{p.quantity}</span>
-                                <span className="text-[10px] font-bold uppercase text-muted-foreground">{p.unit}</span>
-                              </div>
-                              <Button 
-                                type="button" 
-                                variant="ghost" 
-                                size="sm" 
-                                className="h-8 w-8 rounded-full" 
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateUsedProductQuantity(p.id, p.quantity + (p.unit === 'l' ? 0.5 : 10));
-                                }}
-                              >
-                                <Plus className="h-4 w-4" />
-                              </Button>
+                                className="w-20 h-10 text-center text-lg font-black rounded-xl border-2 border-green-400 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-green-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              />
+                              <span className="text-xs font-bold uppercase text-muted-foreground">{p.unit}</span>
                             </div>
                           )}
                         </div>
@@ -921,37 +907,25 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                               <p className="text-xs font-bold uppercase">{p.name}</p>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Button 
-                                type="button" 
-                                variant="outline" 
-                                size="icon" 
-                                className="h-8 w-8 rounded-full" 
-                                onClick={() => {
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                value={p.quantity}
+                                onChange={(e) => {
+                                  const val = parseFloat(e.target.value);
+                                  const newQty = isNaN(val) ? 0 : val;
                                   setProductsUsedList(prev => {
-                                    const updated = prev.map(item => item.id === p.id ? { ...item, quantity: Math.max(0, item.quantity - 1) } : item).filter(item => item.quantity > 0);
+                                    const updated = newQty <= 0
+                                      ? prev.filter(item => item.id !== p.id)
+                                      : prev.map(item => item.id === p.id ? { ...item, quantity: newQty } : item);
                                     form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
                                     return updated;
                                   });
                                 }}
-                              >
-                                <Minus className="h-4 w-4" />
-                              </Button>
-                              <span className="w-8 text-center font-bold">{p.quantity}</span>
-                              <Button 
-                                type="button" 
-                                variant="outline" 
-                                size="icon" 
-                                className="h-8 w-8 rounded-full" 
-                                onClick={() => {
-                                  setProductsUsedList(prev => {
-                                    const updated = prev.map(item => item.id === p.id ? { ...item, quantity: item.quantity + 1 } : item);
-                                    form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
-                                    return updated;
-                                  });
-                                }}
-                              >
-                                <Plus className="h-4 w-4" />
-                              </Button>
+                                className="w-16 h-9 text-center font-bold rounded-xl border-2 border-muted bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              />
+                              <span className="text-[10px] font-bold uppercase text-muted-foreground">{p.unit}</span>
                             </div>
                           </div>
                         ))}
