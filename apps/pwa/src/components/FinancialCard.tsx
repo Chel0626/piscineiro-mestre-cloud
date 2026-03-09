@@ -140,7 +140,7 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
         ✏️
       </button>
       <div className="font-semibold mb-2 dark:text-white">Contrato Atual</div>
-      <div className="text-2xl font-bold text-green-700 dark:text-green-400">R$ {financial.current_value.toFixed(2)}</div>
+      {!isWorker && <div className="text-2xl font-bold text-green-700 dark:text-green-400">R$ {financial.current_value.toFixed(2)}</div>}
       <div className="dark:text-gray-300">Frequência: {financial.frequency === 'weekly' ? '1x por semana' : '2x por semana'}</div>
       <div className="dark:text-gray-300">Método: {TREATMENT_METHODS[financial.chlorine_type || 'multiacao']}</div>
       <div className="dark:text-gray-300">Dia(s) da visita: {financial.visit_days && financial.visit_days.length > 0 ? financial.visit_days.join(', ') : financial.visit_day}</div>
@@ -150,7 +150,7 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
           Reajustar Valor
         </button>
       )}
-      <div className="mt-4">
+      {!isWorker && <div className="mt-4">
         <div className="font-semibold mb-1 dark:text-white">Histórico de Preços</div>
         <ul className="text-sm max-h-32 overflow-y-auto">
           {historyWithIndex.length === 0 && <li className="text-gray-500 dark:text-gray-400 italic">Nenhum reajuste registrado.</li>}
@@ -177,7 +177,7 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </div>
   );
 };
