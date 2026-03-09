@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import { STANDARD_PRODUCTS } from '@/lib/products';
 import { PhotoCapture } from './PhotoCapture';
 import { useProductRequests } from '@/hooks/useProductRequests';
-import { formatProductsToString, ProductUsage } from '@/lib/visit-utils';
+import { formatProductsToString, ProductUsage, calcularDiasAteProximaVisita } from '@/lib/visit-utils';
 
 interface ProductSuggestion {
   id: string;
@@ -129,7 +129,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       cloro: initialData?.cloro || 0,
       alcalinidade: initialData?.alcalinidade || 100,
       chlorineType: initialData?.chlorineType || 'multiacao',
-      daysUntilNext: initialData?.daysUntilNext || 7,
+      daysUntilNext: initialData?.daysUntilNext || 7, // será recalculado quando o client carregar
       productsUsed: initialData?.productsUsed || '',
       checklist: initialData?.checklist || '',
       productsToRequest: initialData?.productsToRequest || '',
@@ -153,6 +153,10 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         if (currentValues.chlorineType === 'multiacao' && client.chlorineType && client.chlorineType !== 'multiacao') {
           form.setValue('chlorineType', client.chlorineType as any);
         }
+        
+        // Calcular dias até próxima visita baseado nos dias cadastrados
+        const diasCalculados = calcularDiasAteProximaVisita(client.visitDays);
+        form.setValue('daysUntilNext', diasCalculados);
       }
 
       // Cálculo do contador de Peróxido (Prioridade para peroxideStartDate do cliente)
@@ -709,27 +713,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                         )}
                       </div>
                     </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="daysUntilNext"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-lg font-bold">Dias até próxima visita</FormLabel>
-                    <div className="flex items-center justify-between bg-muted/30 p-4 rounded-xl">
-                      <Button type="button" variant="secondary" className="h-14 w-14 rounded-full shadow-md" onClick={() => field.onChange(Math.max(1, Number(field.value) - 1))}>
-                        <Minus className="h-6 w-6" />
-                      </Button>
-                      <div className="flex flex-col items-center">
-                        <span className="text-3xl font-black">{field.value}</span>
-                        <span className="text-xs uppercase text-muted-foreground font-bold">Dias</span>
-                      </div>
-                      <Button type="button" variant="secondary" className="h-14 w-14 rounded-full shadow-md" onClick={() => field.onChange(Math.min(31, Number(field.value) + 1))}>
-                        <Plus className="h-6 w-6" />
-                      </Button>
-                    </div>
                   </FormItem>
                 )}
               />
