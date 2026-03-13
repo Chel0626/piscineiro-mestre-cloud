@@ -184,15 +184,13 @@ export default function ClientesPage() {
             {/* Header responsivo */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0 mb-4 sm:mb-6">
                 <h1 className="text-lg sm:text-2xl md:text-3xl font-bold truncate">Gerenciamento de Clientes</h1>
-                <RoleGuard allowedRoles={['owner', 'solo']}>
-                    <Button 
-                        onClick={openFormToCreate} 
-                        disabled={authLoading}
-                        className="w-full sm:w-auto text-sm flex-shrink-0"
-                    >
-                        {authLoading ? 'Aguarde...' : 'Adicionar Cliente'}
-                    </Button>
-                </RoleGuard>
+                <Button 
+                    onClick={openFormToCreate} 
+                    disabled={authLoading}
+                    className="w-full sm:w-auto text-sm flex-shrink-0"
+                >
+                    {authLoading ? 'Aguarde...' : 'Adicionar Cliente'}
+                </Button>
             </div>
 
             {/* Campo de busca */}

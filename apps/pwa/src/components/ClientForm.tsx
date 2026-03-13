@@ -23,6 +23,7 @@ import { IMaskInput } from 'react-imask';
 import { UseFormReturn } from 'react-hook-form';
 // Importamos nosso tipo unificado
 import { ClientFormData } from '@/lib/validators/clientSchema';
+import { useAuth } from '@/context/AuthContext';
 import React from 'react';
 import { format } from 'date-fns';
 
@@ -33,6 +34,9 @@ interface ClientFormProps {
 }
 
 export function ClientForm({ form, onSubmit }: ClientFormProps) {
+  const { role } = useAuth();
+  const isWorker = role === 'worker';
+
   const daysOfWeek = [
     'Segunda-feira',
     'Terça-feira',
@@ -154,48 +158,52 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <FormField
-            control={form.control}
-            name="paymentDueDate"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Dia do Vencimento</FormLabel>
-                <FormControl>
-                  <Input 
-                    type="number" 
-                    min={1} 
-                    max={31} 
-                    placeholder="10" 
-                    {...field} 
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    value={field.value}
-                    className="text-sm"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="serviceValue"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium">Valor (R$)</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    placeholder="250"
-                    {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                    value={field.value}
-                    className="text-sm"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {!isWorker && (
+            <FormField
+              control={form.control}
+              name="paymentDueDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Dia do Vencimento</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number" 
+                      min={1} 
+                      max={31} 
+                      placeholder="10" 
+                      {...field} 
+                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      value={field.value}
+                      className="text-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+          {!isWorker && (
+            <FormField
+              control={form.control}
+              name="serviceValue"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Valor (R$)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      placeholder="250"
+                      {...field}
+                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      value={field.value}
+                      className="text-sm"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </div>
 
         {/* Dias da semana das visitas */}

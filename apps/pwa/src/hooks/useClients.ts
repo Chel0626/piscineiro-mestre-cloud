@@ -36,10 +36,12 @@ const defaultFormValues: Partial<ClientFormData> = {
     visitDays: [],
     filterSandKg: undefined,
     paymentDueDate: 10,
+    serviceValue: 0,
 };
 
 export function useClients(): UseClientsReturn {
-    const { user, tenant, authLoading } = useAuth();
+    const { user, role, tenant, authLoading } = useAuth();
+    const isWorker = role === 'worker';
     const { 
         clients, 
         createClient, 
@@ -89,7 +91,12 @@ export function useClients(): UseClientsReturn {
                  if (result.error) throw new Error(result.error);
                  toast.success("Cliente atualizado com sucesso!");
             } else {
-                const result = await createClient(data);
+                // Se for worker, vincula automaticamente
+                const clientData = {
+                    ...data,
+                    workerId: isWorker ? user?.id : data.workerId
+                };
+                const result = await createClient(clientData);
                 if (result.error) throw new Error(result.error);
                 toast.success("Cliente adicionado com sucesso!");
             }
