@@ -72,11 +72,18 @@ interface VisitFormProps {
 }
 
 export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish }: VisitFormProps) {
-  const { client, visits } = useClientDetails(clientId);
+  const { client, visits, isLoading: isClientLoading } = useClientDetails(clientId);
   const { role } = useAuth();
   const { getActiveRequestForClient } = useProductRequests();
   const [step, setStep] = useState(1);
+  const notificationShownRef = useRef<string | null>(null);
   
+  // Renderizar estado de erro apenas se não estiver carregando e o cliente for nulo
+  if (!isClientLoading && !client && notificationShownRef.current !== clientId) {
+    notificationShownRef.current = clientId;
+    toast.error('Cliente não localizado para iniciar o relatório.');
+  }
+
   // Estado para foto da piscina
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -140,6 +147,9 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
 
     // Carregar dados da última visita ou do cadastro do cliente para inicializar parâmetros
     useEffect(() => {
+      // Se não temos cliente ainda, não fazemos nada
+      if (!client) return;
+
       // Só atualizamos os valores se o form ainda estiver com os valores padrão para não sobrescrever o que o usuário já digitou
       const currentValues = form.getValues();
       const isDefaultValues = 
@@ -148,7 +158,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         currentValues.alcalinidade === 100;
 
       // 1. Tentar cadastro do cliente (mais robusto/persistente)
-      if (client && !initialData) {
+      if (!initialData) {
         // Se o tipo de tratamento atual for o padrão ('multiacao') e o cliente tiver um tipo diferente salvo
         if (currentValues.chlorineType === 'multiacao' && client.chlorineType && client.chlorineType !== 'multiacao') {
           form.setValue('chlorineType', client.chlorineType as any);
@@ -160,37 +170,35 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
 
       // Cálculo do contador de Peróxido (Prioridade para peroxideStartDate do cliente)
-      if (client) {
-        let peroxideBaseDate: string | null = (client as any).peroxideStartDate || null;
+      let peroxideBaseDate: string | null = (client as any).peroxideStartDate || null;
 
-        // Se não houver data no cadastro, tentamos buscar no histórico de visitas
-        if (!peroxideBaseDate && visits && visits.length > 0) {
-          const otherVisits = initialData ? visits.filter(v => (v as any).id !== (initialData as any).id) : visits;
-          const lastPeroxideVisit = otherVisits.find(v => v.chlorineType === 'peroxido');
-          if (lastPeroxideVisit) {
-            peroxideBaseDate = lastPeroxideVisit.timestamp;
-          }
+      // Se não houver data no cadastro, tentamos buscar no histórico de visitas
+      if (!peroxideBaseDate && visits && visits.length > 0) {
+        const otherVisits = initialData ? visits.filter(v => (v as any).id !== (initialData as any).id) : visits;
+        const lastPeroxideVisit = otherVisits.find(v => v.chlorineType === 'peroxido');
+        if (lastPeroxideVisit) {
+          peroxideBaseDate = lastPeroxideVisit.timestamp;
         }
+      }
 
-        if (peroxideBaseDate) {
-          const lastDate = new Date(peroxideBaseDate);
-          lastDate.setHours(12, 0, 0, 0);
-          
-          const today = new Date();
-          today.setHours(12, 0, 0, 0);
-          
-          const diffTime = today.getTime() - lastDate.getTime();
-          const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-          
-          let dateLabel = new Date(peroxideBaseDate).toLocaleDateString('pt-BR');
-          if (diffDays === 0) dateLabel = 'Hoje';
-          else if (diffDays === 1) dateLabel = 'Ontem';
+      if (peroxideBaseDate) {
+        const lastDate = new Date(peroxideBaseDate);
+        lastDate.setHours(12, 0, 0, 0);
+        
+        const today = new Date();
+        today.setHours(12, 0, 0, 0);
+        
+        const diffTime = today.getTime() - lastDate.getTime();
+        const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+        
+        let dateLabel = new Date(peroxideBaseDate).toLocaleDateString('pt-BR');
+        if (diffDays === 0) dateLabel = 'Hoje';
+        else if (diffDays === 1) dateLabel = 'Ontem';
 
-          // O "Dia" do tratamento é diffDays + 1 (Se aplicou hoje, é dia 1)
-          setPeroxideCounter({ days: diffDays + 1, date: dateLabel });
-        } else {
-          setPeroxideCounter(null);
-        }
+        // O "Dia" do tratamento é diffDays + 1 (Se aplicou hoje, é dia 1)
+        setPeroxideCounter({ days: diffDays + 1, date: dateLabel });
+      } else {
+        setPeroxideCounter(null);
       }
 
       // 2. Tentar histórico de visitas como fallback para parâmetros químicos
@@ -198,9 +206,15 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         const lastVisit = visits[0];
         
         if (isDefaultValues) {
-          if (lastVisit.ph !== undefined && lastVisit.ph !== null) form.setValue('ph', lastVisit.ph);
-          if (lastVisit.cloro !== undefined && lastVisit.cloro !== null) form.setValue('cloro', lastVisit.cloro);
-          if (lastVisit.alcalinidade !== undefined && lastVisit.alcalinidade !== null) form.setValue('alcalinidade', lastVisit.alcalinidade);
+          if (lastVisit.ph !== undefined && lastVisit.ph !== null && lastVisit.ph !== 0) {
+            form.setValue('ph', lastVisit.ph);
+          }
+          if (lastVisit.cloro !== undefined && lastVisit.cloro !== null && lastVisit.cloro !== 0) {
+            form.setValue('cloro', lastVisit.cloro);
+          }
+          if (lastVisit.alcalinidade !== undefined && lastVisit.alcalinidade !== null && lastVisit.alcalinidade !== 0) {
+            form.setValue('alcalinidade', lastVisit.alcalinidade);
+          }
           
           // Se ainda não estiver setado via registro do cliente, usa o histórico
           if (form.getValues('chlorineType') === 'multiacao' && lastVisit.chlorineType) {
