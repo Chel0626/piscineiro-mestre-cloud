@@ -71,14 +71,14 @@ export function calculateTreatment({ poolVolume, ph, alkalinity, chlorine, aspec
 
   // 2. Ajuste de Alcalinidade
   if (alkalinity <= 70) {
-    const aumentoDesejado = 100 - alkalinity;
+    const aumentoDesejado = 120 - alkalinity;
     const elevadorNecessario = (aumentoDesejado / 10) * 17 * poolVolume;
     steps.push({
       order: order++,
       product: 'Elevador de Alcalinidade',
       amount: Math.round(elevadorNecessario),
       unit: 'g',
-      instruction: 'Ajustar alcalinidade para 100ppm'
+      instruction: 'Ajustar alcalinidade para 120ppm'
     });
     status = 'WARNING';
   }

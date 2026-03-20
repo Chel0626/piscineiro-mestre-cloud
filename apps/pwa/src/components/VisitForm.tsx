@@ -440,7 +440,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       }
       
       if (alcalinidade <= 70) {
-        const aumentoDesejado = 100 - alcalinidade;
+        const aumentoDesejado = 120 - alcalinidade;
         const elevadorNecessario = (aumentoDesejado / 10) * 17 * volume;
         suggestions.push({ id: 'elevador-alcalinidade', name: 'Elevador de Alcalinidade', quantity: Math.round(elevadorNecessario), unit: 'g' });
       }
