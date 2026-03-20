@@ -245,37 +245,28 @@ export function PhotoCapture({ onCapture, onClear, previewUrl }: PhotoCapturePro
         <Button
           type="button"
           variant="outline"
-          className="flex-1"
-          onClick={startCamera}
-          disabled={isProcessing}
-        >
-          <Camera className="h-4 w-4 mr-2" />
-          Tirar Foto
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="flex-1"
+          className="flex-1 h-14 text-base font-bold bg-white dark:bg-slate-900 border-2"
           onClick={() => fileInputRef.current?.click()}
           disabled={isProcessing}
         >
           {isProcessing ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <Loader2 className="h-5 w-5 mr-2 animate-spin" />
           ) : (
-            <ImageIcon className="h-4 w-4 mr-2" />
+            <Camera className="h-5 w-5 mr-2" />
           )}
-          Galeria
+          FOTO
         </Button>
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          capture="environment"
           onChange={handleFileSelect}
           className="hidden"
         />
       </div>
-      <p className="text-xs text-center text-muted-foreground">
-        📷 Tire uma foto da piscina para o relatório
+      <p className="text-xs text-center text-muted-foreground font-medium uppercase tracking-wider">
+        Mantenha um registro visual do serviço realizado
       </p>
     </div>
   );
