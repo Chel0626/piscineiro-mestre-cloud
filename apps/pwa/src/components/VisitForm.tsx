@@ -92,6 +92,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   // Estado para produtos sugeridos e selecionados
   const [suggestedProducts, setSuggestedProducts] = useState<ProductSuggestion[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string>>(new Set());
+  const [userEditedQuantities, setUserEditedQuantities] = useState<Record<string, number>>({});
   
   // Estado para produtos utilizados manualmente (com quantidades editáveis)
   const [productsUsedList, setProductsUsedList] = useState<ProductUsage[]>([]);
@@ -483,8 +484,14 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
           Number(value.daysUntilNext || 7)
         );
         
-        console.log(`Recalculando produtos para volume ${client.poolVolume}:`, produtos);
-        setSuggestedProducts(produtos);
+        // Aplicar quantidades editadas pelo usuário sobre as sugestões
+        const produtosComEdicao = produtos.map(p => ({
+          ...p,
+          quantity: userEditedQuantities[p.id] !== undefined ? userEditedQuantities[p.id] : p.quantity
+        }));
+
+        console.log(`Recalculando produtos para volume ${client.poolVolume}:`, produtosComEdicao);
+        setSuggestedProducts(produtosComEdicao);
       } else {
         if (!client?.poolVolume) {
           console.warn('Volume da piscina não encontrado para o cálculo de produtos.');
@@ -523,6 +530,12 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   };
 
   const updateUsedProductQuantity = (productId: string, quantity: number) => {
+    // Persistir a edição do usuário para que não seja sobrescrita pelo recálculo automático
+    setUserEditedQuantities(prev => ({
+      ...prev,
+      [productId]: Math.max(0, quantity)
+    }));
+
     // Para produtos sugeridos
     if (selectedProductIds.has(productId)) {
        setSuggestedProducts(prev => {
