@@ -76,6 +76,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const { role } = useAuth();
   const { getActiveRequestForClient } = useProductRequests();
   const [step, setStep] = useState(1);
+  const [isAbsent, setIsAbsent] = useState(false);
   const notificationShownRef = useRef<string | null>(null);
   
   // Renderizar estado de erro apenas se não estiver carregando e o cliente for nulo
@@ -725,14 +726,38 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                             </p>
                           </div>
                         )}
+                        
+                        {isAbsent && (
+                          <div className="mt-4 p-4 bg-orange-100 dark:bg-orange-950/40 border-2 border-orange-500 rounded-xl animate-in zoom-in-95">
+                            <p className="text-sm text-orange-800 dark:text-orange-200 font-black flex items-center gap-2 uppercase tracking-tight">
+                              <Info className="h-5 w-5 text-orange-600" />
+                              Modo Cliente Ausente Ativado
+                            </p>
+                            <p className="text-xs text-orange-700 dark:text-orange-300 mt-1 font-medium italic">
+                              Os parâmetros químicos serão salvos com os valores padrão atuais.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </FormControl>
                   </FormItem>
                 )}
               />
             </CardContent>
-            <CardFooter>
+            <CardFooter className="flex flex-col gap-3">
               <Button onClick={handleNext} className="w-full h-14 text-lg">Avançar <ArrowRight className="ml-2 h-5 w-5" /></Button>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => {
+                  setIsAbsent(true);
+                  setStep(5);
+                  form.setValue('description', 'CLIENTE AUSENTE - Não foi possível realizar a manutenção completa.');
+                }}
+                className="w-full h-12 text-base font-bold border-orange-500 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30"
+              >
+                Cliente Ausente
+              </Button>
             </CardFooter>
           </Card>
         )}
