@@ -92,7 +92,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   // Estado para produtos sugeridos e selecionados
   const [suggestedProducts, setSuggestedProducts] = useState<ProductSuggestion[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string>>(new Set());
-  const [userEditedQuantities, setUserEditedQuantities] = useState<Record<string, number>>({});
+  const [userEditedQuantities, setUserEditedQuantities] = useState<Record<string, string | number>>({});
   
   // Estado para produtos utilizados manualmente (com quantidades editáveis)
   const [productsUsedList, setProductsUsedList] = useState<ProductUsage[]>([]);
@@ -485,10 +485,20 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
         );
         
         // Aplicar quantidades editadas pelo usuário sobre as sugestões
-        const produtosComEdicao = produtos.map(p => ({
-          ...p,
-          quantity: userEditedQuantities[p.id] !== undefined ? userEditedQuantities[p.id] : p.quantity
-        }));
+        const produtosComEdicao = produtos.map(p => {
+          const userVal = userEditedQuantities[p.id];
+          let finalQty = p.quantity;
+          
+          if (userVal !== undefined) {
+            const numVal = typeof userVal === 'string' ? parseFloat(userVal) : userVal;
+            finalQty = isNaN(numVal) ? 0 : numVal;
+          }
+
+          return {
+            ...p,
+            quantity: finalQty
+          };
+        });
 
         console.log(`Recalculando produtos para volume ${client.poolVolume}:`, produtosComEdicao);
         setSuggestedProducts(produtosComEdicao);
@@ -530,20 +540,20 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   };
 
   const updateUsedProductQuantity = (productId: string, quantity: number | string) => {
-    const numValue = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
-    const finalValue = isNaN(numValue) ? 0 : numValue;
-
-    // Persistir a edição do usuário para que não seja sobrescrita pelo recálculo automático
+    // Persistir a edição do usuário (inclusive strings vazias enquanto digita)
     setUserEditedQuantities(prev => ({
       ...prev,
-      [productId]: finalValue
+      [productId]: quantity
     }));
+
+    const numValue = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
+    const finalNumericValue = isNaN(numValue) ? 0 : numValue;
 
     // Para produtos sugeridos
     if (selectedProductIds.has(productId)) {
        setSuggestedProducts(prev => {
          const updated = prev.map(p => 
-           p.id === productId ? { ...p, quantity: finalValue } : p
+           p.id === productId ? { ...p, quantity: finalNumericValue } : p
          );
          
          // Sincronizar com o campo de texto
@@ -880,13 +890,13 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                                 inputMode="decimal"
                                 step={p.unit === 'l' ? 0.5 : 1}
                                 min={0}
-                                value={p.quantity === 0 ? '' : p.quantity}
+                                value={userEditedQuantities[p.id] !== undefined ? userEditedQuantities[p.id] : (p.quantity === 0 ? '' : p.quantity)}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => {
                                   updateUsedProductQuantity(p.id, e.target.value);
                                 }}
                                 onBlur={(e) => {
-                                  // Se fechar o campo vazio, garante que volte para pelo menos zero no estado
+                                  // Se fechar o campo vazio, garante que volte para zero nas sugestões, mas mantém rastreio
                                   if (e.target.value === '') {
                                     updateUsedProductQuantity(p.id, 0);
                                   }
