@@ -260,7 +260,6 @@ export function PhotoCapture({ onCapture, onClear, previewUrl }: PhotoCapturePro
           ref={fileInputRef}
           type="file"
           accept="image/*"
-          capture="environment"
           onChange={handleFileSelect}
           className="hidden"
         />
