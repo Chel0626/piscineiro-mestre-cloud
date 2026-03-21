@@ -529,18 +529,21 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     form.setValue('productsUsed', formatProductsToString(selectedProds));
   };
 
-  const updateUsedProductQuantity = (productId: string, quantity: number) => {
+  const updateUsedProductQuantity = (productId: string, quantity: number | string) => {
+    const numValue = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
+    const finalValue = isNaN(numValue) ? 0 : numValue;
+
     // Persistir a edição do usuário para que não seja sobrescrita pelo recálculo automático
     setUserEditedQuantities(prev => ({
       ...prev,
-      [productId]: Math.max(0, quantity)
+      [productId]: finalValue
     }));
 
     // Para produtos sugeridos
     if (selectedProductIds.has(productId)) {
        setSuggestedProducts(prev => {
          const updated = prev.map(p => 
-           p.id === productId ? { ...p, quantity: Math.max(0, quantity) } : p
+           p.id === productId ? { ...p, quantity: finalValue } : p
          );
          
          // Sincronizar com o campo de texto
@@ -871,24 +874,28 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                             </div>
                           </div>
 
-                          {isSelected && (
                             <div className="flex items-center gap-2 ml-9 animate-in fade-in slide-in-from-top-1">
                               <input
                                 type="number"
                                 inputMode="decimal"
                                 step={p.unit === 'l' ? 0.5 : 1}
                                 min={0}
-                                value={p.quantity}
+                                value={p.quantity === 0 ? '' : p.quantity}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => {
-                                  const val = parseFloat(e.target.value);
-                                  updateUsedProductQuantity(p.id, isNaN(val) ? 0 : val);
+                                  updateUsedProductQuantity(p.id, e.target.value);
                                 }}
+                                onBlur={(e) => {
+                                  // Se fechar o campo vazio, garante que volte para pelo menos zero no estado
+                                  if (e.target.value === '') {
+                                    updateUsedProductQuantity(p.id, 0);
+                                  }
+                                }}
+                                placeholder="0"
                                 className="w-20 h-10 text-center text-lg font-black rounded-xl border-2 border-green-400 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-green-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                               <span className="text-xs font-bold uppercase text-muted-foreground">{p.unit}</span>
                             </div>
-                          )}
                         </div>
                       );
                     })}
