@@ -7,10 +7,11 @@ import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, ArrowLeft, Send, Eye, MessageCircle, Filter, Download, ImageIcon } from "lucide-react";
+import { CheckCircle2, Clock, ArrowLeft, Eye, Download, ImageIcon } from "lucide-react";
 import { Header } from "@/components/Header";
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Report {
   id: string;
@@ -48,6 +49,18 @@ export default function ReportsPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>('pending');
+  const [workerFilter, setWorkerFilter] = useState<string>('all');
+  const [dayFilter, setDayFilter] = useState<string>('all');
+
+  const DAYS_OF_WEEK = [
+    { value: '0', label: 'Domingo' },
+    { value: '1', label: 'Segunda-feira' },
+    { value: '2', label: 'Terça-feira' },
+    { value: '3', label: 'Quarta-feira' },
+    { value: '4', label: 'Quinta-feira' },
+    { value: '5', label: 'Sexta-feira' },
+    { value: '6', label: 'Sábado' },
+  ];
 
   // Logar o usuário autenticado para depuração de permissões
   useEffect(() => {
@@ -197,7 +210,6 @@ export default function ReportsPage() {
       }
 
       // 2. Atualiza o estado local IMEDIATAMENTE para remover da tela
-      // Isso evita o efeito de "voltar" caso o banco demore milissegundos a mais
       setReports(prev => prev.filter(r => !sentIds.includes(r.id)));
       
       toast.success(`${sentIds.length} relatórios foram arquivados com sucesso!`);
@@ -255,24 +267,24 @@ export default function ReportsPage() {
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
         
         // Montar mensagem para o WhatsApp
-        let message = `\u{1F3CA} Relatório da Manutenção - ${client?.name || 'Cliente'}\n`;
-        message += `\n\u{1F4C5} Data: ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
-        if (fullData.departure_time) message += `\u{23F0} *Saída:* ${fullData.departure_time}\n`;
+        let message = `🏊 Relatório da Manutenção - ${client?.name || 'Cliente'}\n`;
+        message += `\n📅 Data: ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
+        if (fullData.departure_time) message += `⏰ *Saída:* ${fullData.departure_time}\n`;
         
-        message += `\n\u{1F4A7} Parâmetros da Água:\n`;
+        message += `\n💧 Parâmetros da Água:\n`;
         if (fullData.ph) message += `• pH: ${fullData.ph} (Ideal: 7,2 - 7,6)\n`;
         if (fullData.chlorine) message += `• Cloro: ${fullData.chlorine} ppm (Ideal: 1 - 3 ppm)\n`;
         if (fullData.alkalinity) message += `• Alcalinidade: ${fullData.alkalinity} ppm (Ideal: 80 - 120 ppm)\n`;
         if (fullData.water_condition) message += `• Condição: ${fullData.water_condition}\n`;
         
-        if (fullData.checklist) message += `\n\u{1F504} Processos Realizados:\n${fullData.checklist}\n`;
-        if (fullData.products_used) message += `\n\u{1F9EA} Produtos Utilizados:\n${fullData.products_used}\n`;
-        if (fullData.products_to_request) message += `\n\u{1F4E6} Solicitação de Produtos:\n${fullData.products_to_request}\n`;
-        if (fullData.notes) message += `\n\u{1F4DD} Obs:\n${fullData.notes}\n`;
-        if (fullData.photo_url) message += `\n\u{1F4F8} Foto da Piscina:\n${fullData.photo_url}\n`;
+        if (fullData.checklist) message += `\n🔄 Processos Realizados:\n${fullData.checklist}\n`;
+        if (fullData.products_used) message += `\n🧪 Produtos Utilizados:\n${fullData.products_used}\n`;
+        if (fullData.products_to_request) message += `\n📦 Solicitação de Produtos:\n${fullData.products_to_request}\n`;
+        if (fullData.notes) message += `\n📝 Obs:\n${fullData.notes}\n`;
+        if (fullData.photo_url) message += `\n📸 Foto da Piscina:\n${fullData.photo_url}\n`;
         
-        message += `\n\u{2705} Visita concluída!\n`;
-        message += `\n\u{1F3CA} _Relatório enviado via Piscineiro Mestre_\n`;
+        message += `\n✅ Visita concluída!\n`;
+        message += `\n🏊 _Relatório enviado via Piscineiro Mestre_\n`;
 
         const encodedMessage = encodeURIComponent(message);
         const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
@@ -290,7 +302,6 @@ export default function ReportsPage() {
     }
   };
 
-  // Função para concluir sem WhatsApp
   const handleComplete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!tenant) return;
@@ -318,58 +329,6 @@ export default function ReportsPage() {
     }
   };
 
-  const handleSendWhatsApp = async (report: Report, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const phone = report.clients?.mobile || report.clients?.phone;
-    if (!phone) {
-      toast.error('Cliente não possui telefone cadastrado');
-      return;
-    }
-
-    // Atualiza status para 'approved' antes de abrir o WhatsApp
-    try {
-      if (!tenant) return;
-      
-      const { error } = await supabase
-        .from('visits')
-        .update({ status: 'approved' })
-        .eq('id', report.id)
-        .eq('tenant_id', tenant.id);
-      if (error) throw error;
-      await fetchReports();
-    } catch (err) {
-      toast.error('Erro ao atualizar status para enviado');
-      return;
-    }
-
-    const cleanPhone = phone.replace(/\D/g, '');
-    const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
-
-    // Montar mensagem identica ao PWA solo
-    let message = `\u{1F3CA} Relatório da Manutenção - ${report.clients?.name}\n`;
-    message += `\n\u{1F4C5} Data: ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
-    if (report.details?.departure_time) message += `\u{23F0} *Saída:* ${report.details.departure_time}\n`;
-
-    message += `\n\u{1F4A7} Parâmetros da Água:\n`;
-    if (report.details?.ph) message += `• pH: ${report.details.ph} (Ideal: 7,2 - 7,6)\n`;
-    if (report.details?.chlorine) message += `• Cloro: ${report.details.chlorine} ppm (Ideal: 1 - 3 ppm)\n`;
-    if (report.details?.alkalinity) message += `• Alcalinidade: ${report.details.alkalinity} ppm (Ideal: 80 - 120 ppm)\n`;
-    if (report.details?.water_condition) message += `• Condição: ${report.details.water_condition}\n`;
-    
-    if (report.details?.checklist) message += `\n\u{1F504} Processos Realizados:\n${report.details.checklist}\n`;
-    if (report.details?.products_used) message += `\n\u{1F9EA} Produtos Utilizados:\n${report.details.products_used}\n`;
-    if (report.details?.products_to_request) message += `\n\u{1F4E6} Solicitação de Produtos:\n${report.details.products_to_request}\n`;
-    if (report.details?.notes) message += `\n\u{1F4DD} Obs:\n${report.details.notes}\n`;
-    if (report.details?.photo_url) message += `\n\u{1F4F8} Foto da Piscina:\n${report.details.photo_url}\n`;
-
-    message += `\n\u{2705} Visita concluída!\n`;
-    message += `\n\u{1F3CA} _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
-
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
-    window.open(whatsappUrl, '_blank');
-  };
-
   const openReportDetail = (id: string) => {
     router.push(`/reports/${id}`);
   };
@@ -380,6 +339,32 @@ export default function ReportsPage() {
 
   const pendingReports = reports.filter(r => r.status === 'pendente');
   const sentReports = reports.filter(r => r.status === 'enviado');
+
+  // Aplicar filtros
+  const filterReports = (reportsList: Report[]) => {
+    return reportsList.filter(report => {
+      // Filtro de funcionário
+      const matchesWorker = workerFilter === 'all' || report.worker_id === workerFilter;
+      
+      // Filtro de dia da semana
+      let matchesDay = true;
+      if (dayFilter !== 'all') {
+        const reportDate = new Date(report.visit_date);
+        // Usar UTC day para evitar problemas de fuso no filtro por dia da semana
+        const dayOfWeek = reportDate.getUTCDay();
+        matchesDay = dayOfWeek.toString() === dayFilter;
+      }
+      
+      return matchesWorker && matchesDay;
+    });
+  };
+
+  const filteredPendingReports = filterReports(pendingReports);
+  const filteredSentReports = filterReports(sentReports);
+
+  // Obter lista única de funcionários para o filtro
+  const workers = Array.from(new Map(reports.map(r => [r.worker_id, r.profiles.name])).entries())
+    .map(([id, name]) => ({ id, name }));
 
   const ReportCard = ({ report }: { report: Report }) => (
     <Card 
@@ -451,30 +436,6 @@ export default function ReportsPage() {
             <span className="font-medium">{report.details?.departure_time || '-'}</span>
           </div>
         </div>
-        {report.details?.checklist && (
-          <div className="mt-2">
-            <span className="text-xs text-muted-foreground block">🔄 Processos Realizados</span>
-            <span className="whitespace-pre-line">{report.details.checklist}</span>
-          </div>
-        )}
-        {report.details?.products_used && (
-          <div className="mt-2">
-            <span className="text-xs text-muted-foreground block">🧪 Produtos Utilizados</span>
-            <span className="whitespace-pre-line">{report.details.products_used}</span>
-          </div>
-        )}
-        {report.details?.products_to_request && (
-          <div className="mt-2">
-            <span className="text-xs text-muted-foreground block">📦 Solicitação de Produtos</span>
-            <span className="whitespace-pre-line font-medium text-blue-700">{report.details.products_to_request}</span>
-          </div>
-        )}
-        {report.details?.description && (
-          <div className="mt-2 text-xs italic text-muted-foreground">
-            <span className="block not-italic font-semibold text-foreground">📝 Observações</span>
-            "{report.details.description}"
-          </div>
-        )}
         <div className="pt-2 border-t flex justify-between items-center mt-2">
           <div>
             <span className="text-xs text-muted-foreground">Técnico: </span>
@@ -557,21 +518,57 @@ export default function ReportsPage() {
           </div>
         </div>
 
+        {/* Filtros */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-xl border border-muted ring-1 ring-black/5">
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">
+              Funcionário
+            </label>
+            <Select value={workerFilter} onValueChange={setWorkerFilter}>
+              <SelectTrigger className="bg-background border-2 h-11">
+                <SelectValue placeholder="Todos os funcionários" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os funcionários</SelectItem>
+                {workers.map(worker => (
+                  <SelectItem key={worker.id} value={worker.id}>{worker.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">
+              Dia da Visita
+            </label>
+            <Select value={dayFilter} onValueChange={setDayFilter}>
+              <SelectTrigger className="bg-background border-2 h-11">
+                <SelectValue placeholder="Todos os dias" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os dias</SelectItem>
+                {DAYS_OF_WEEK.map(day => (
+                  <SelectItem key={day.value} value={day.value}>{day.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         <Tabs defaultValue="pending" className="w-full" onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="pending" className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
-              Pendentes ({pendingReports.length})
+              Pendentes ({filteredPendingReports.length})
             </TabsTrigger>
             <TabsTrigger value="sent" className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
-              Enviados ({sentReports.length})
+              Enviados ({filteredSentReports.length})
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="pending">
             <div className="flex flex-col gap-4">
-              {pendingReports.length > 0 && (
+              {filteredPendingReports.length > 0 && (
                 <div className="flex justify-end mb-2">
                   <Button size="sm" className="bg-blue-700 hover:bg-blue-800 text-white" onClick={handleApproveAll}>
                     <CheckCircle2 className="mr-1 h-4 w-4" /> Aprovar Todos
@@ -581,13 +578,13 @@ export default function ReportsPage() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {loading ? (
                   <p className="col-span-full text-center py-8">Carregando relatórios...</p>
-                ) : pendingReports.length === 0 ? (
+                ) : filteredPendingReports.length === 0 ? (
                   <Card className="col-span-full p-8 text-center text-muted-foreground">
                     <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-green-500" />
-                    <p>Nenhum relatório pendente de aprovação!</p>
+                    <p>Nenhum relatório encontrado com estes filtros.</p>
                   </Card>
                 ) : (
-                  pendingReports.map((report) => (
+                  filteredPendingReports.map((report) => (
                     <ReportCard key={report.id} report={report} />
                   ))
                 )}
@@ -597,7 +594,7 @@ export default function ReportsPage() {
 
           <TabsContent value="sent">
             <div className="flex flex-col gap-4">
-              {sentReports.length > 0 && (
+              {filteredSentReports.length > 0 && (
                 <div className="flex justify-end mb-2">
                   <Button size="sm" className="bg-gray-700 hover:bg-gray-800 text-white" onClick={handleCompleteAll}>
                     <CheckCircle2 className="mr-1 h-4 w-4" /> Limpar Todos
@@ -607,13 +604,13 @@ export default function ReportsPage() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {loading ? (
                   <p className="col-span-full text-center py-8">Carregando relatórios...</p>
-                ) : sentReports.length === 0 ? (
-                  <Card className="col-span-full p-8 text-center text-muted-foreground">
-                    <Clock className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
-                    <p>Nenhum relatório enviado ainda.</p>
+                ) : filteredSentReports.length === 0 ? (
+                  <Card className="col-span-full p-8 text-center text-muted-foreground border-dashed">
+                    <Clock className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                    <p>Nenhum relatório enviado encontrado com estes filtros.</p>
                   </Card>
                 ) : (
-                  sentReports.map((report) => (
+                  filteredSentReports.map((report) => (
                     <ReportCard key={report.id} report={report} />
                   ))
                 )}
