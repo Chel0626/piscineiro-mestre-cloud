@@ -1,278 +1,257 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Header } from '@/components/Header';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { 
-  Accordion, 
-  AccordionContent, 
-  AccordionItem, 
-  AccordionTrigger 
-} from "@/components/ui/accordion";
-import { 
-  DollarSign, 
-  Users, 
-  TrendingDown, 
-  ArrowLeft, 
-  Search,
-  AlertTriangle,
-  Loader2
-} from 'lucide-react';
+import Header from '@/components/Header';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
-import { toast } from 'sonner';
+import { 
+  Users, 
+  TrendingUp, 
+  DollarSign, 
+  AlertTriangle,
+  ChevronRight,
+  Filter,
+  Search
+} from 'lucide-react';
 
-interface Client {
+interface WorkerStats {
+  id: string;
+  name: string;
+  totalClients: number;
+  revenue: number;
+}
+
+interface UnderpaidClient {
   id: string;
   name: string;
   service_value: number;
-  worker_id: string;
-}
-
-interface WorkerRevenue {
-  id: string;
-  name: string;
-  total_revenue: number;
-  clients: Client[];
+  worker_name: string;
 }
 
 export default function RevenuePage() {
-  const router = useRouter();
   const { tenant } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [workerStats, setWorkerStats] = useState<WorkerStats[]>([]);
+  const [underpaidClients, setUnderpaidClients] = useState<UnderpaidClient[]>([]);
   const [totalRevenue, setTotalRevenue] = useState(0);
-  const [workersData, setWorkersData] = useState<WorkerRevenue[]>([]);
-  const [minDesiredFee, setMinDesiredFee] = useState<number>(0);
-  const [underpaidClients, setUnderpaidClients] = useState<Client[]>([]);
-  const [showUnderpaid, setShowUnderpaid] = useState(false);
-
-  async function fetchData() {
-    if (!tenant?.id) return;
-    
-    setLoading(true);
-    try {
-      // BUSCA 1: BUSCAR TODOS OS FUNCIONÁRIOS (PROFILES) SEM FILTRAR POR TENANT_ID
-      const { data: profiles, error: profilesError } = await supabase
-        .from('profiles')
-        .select('id, name, role'); // Removendo select(*) para ser mais seguro
-
-      if (profilesError) {
-        console.error('Erro ao buscar perfis:', profilesError);
-        // Não lançaremos erro aqui para tentar carregar os clientes pelo menos
-      }
-
-      const allWorkers = (profiles || []).filter(p => p.role === 'worker');
-
-      // BUSCA 2: BUSCAR TODOS OS CLIENTES DO TENANT
-      const { data: clients, error: clientsError } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('tenant_id', tenant.id);
-
-      if (clientsError) {
-        console.error('Erro ao buscar clientes:', clientsError);
-        throw clientsError;
-      }
-
-      console.log('Clientes encontrados para receita:', clients?.length);
-
-      const formattedClients = (clients || []).map(c => {
-        // Fallbacks para nomes de colunas
-        const value = c.service_value ?? c.monthly_fee ?? c.serviceValue ?? 0;
-        const workerId = c.worker_id ?? c.assigned_worker_id ?? c.workerId ?? null;
-        
-        return {
-          id: c.id,
-          name: c.name,
-          service_value: Number(value) || 0,
-          worker_id: workerId
-        };
-      });
-
-      // Calcular receita total
-      const total = formattedClients.reduce((acc, client) => acc + client.service_value, 0);
-      setTotalRevenue(total);
-
-      // Mapear Receita por Funcionário (Apenas funcionários que têm clientes nesta empresa)
-      const revenueByWorker: WorkerRevenue[] = [];
-
-      // Criar um mapa de faturamento por worker_id a partir dos clientes da empresa
-      const faturamentoPorWorker: Record<string, { total: number, clients: any[] }> = {};
-      
-      formattedClients.forEach(client => {
-        const wid = client.worker_id || 'unassigned';
-        if (!faturamentoPorWorker[wid]) {
-          faturamentoPorWorker[wid] = { total: 0, clients: [] };
-        }
-        faturamentoPorWorker[wid].total += client.service_value;
-        faturamentoPorWorker[wid].clients.push(client);
-      });
-
-      // Transformar o mapa no formato para a UI
-      Object.keys(faturamentoPorWorker).forEach(wid => {
-        if (wid === 'unassigned') return; // Tratamos depois
-
-        const profile = allWorkers.find(p => p.id === wid);
-        revenueByWorker.push({
-          id: wid,
-          name: profile?.name || 'Funcionário Desconhecido',
-          total_revenue: faturamentoPorWorker[wid].total,
-          clients: faturamentoPorWorker[wid].clients
-        });
-      });
-
-      // Adicionar categoria para "Sem funcionário atribuído"
-      if (faturamentoPorWorker['unassigned']) {
-        revenueByWorker.push({
-          id: 'unassigned',
-          name: 'Sem Atribuição',
-          total_revenue: faturamentoPorWorker['unassigned'].total,
-          clients: faturamentoPorWorker['unassigned'].clients
-        });
-      }
-
-      setWorkersData(revenueByWorker.sort((a, b) => b.total_revenue - a.total_revenue));
-    } catch (error) {
-      console.error('Erro crítico na busca financeira:', error);
-      toast.error('Não foi possível carregar os dados financeiros.');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [totalClients, setTotalClients] = useState(0);
 
   useEffect(() => {
-    if (tenant?.id) fetchData();
+    async function fetchData() {
+      if (!tenant?.id) return;
+
+      try {
+        setLoading(true);
+        
+        // Buscar todos os clientes do tenant
+        const { data: clientsData, error: clientsError } = await supabase
+          .from('clients')
+          .select('id, name, service_value, worker_id')
+          .eq('tenant_id', tenant.id);
+
+        if (clientsError) throw clientsError;
+
+        // Buscar todos os perfis (trabalhadores)
+        // Removido filtro de tenant_id pois a coluna não existe na tabela profiles
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, name, role')
+          .eq('role', 'worker');
+
+        if (profilesError) throw profilesError;
+
+        const clients = clientsData || [];
+        const workers = profilesData || [];
+
+        // Calcular estatísticas
+        const statsMap = new Map<string, WorkerStats>();
+        const underpaid: UnderpaidClient[] = [];
+        let total = 0;
+
+        // Inicializar mapa de workers
+        workers.forEach(w => {
+          statsMap.set(w.id, {
+            id: w.id,
+            name: w.name,
+            totalClients: 0,
+            revenue: 0
+          });
+        });
+
+        clients.forEach(client => {
+          const value = client.service_value || 0;
+          total += value;
+
+          if (client.worker_id && statsMap.has(client.worker_id)) {
+            const s = statsMap.get(client.worker_id)!;
+            s.totalClients++;
+            s.revenue += value;
+          }
+
+          // Critério para "Abaixo do mercado" (exemplo: < 150)
+          if (value < 150) {
+            const worker = workers.find(w => w.id === client.worker_id);
+            underpaid.push({
+              id: client.id,
+              name: client.name,
+              service_value: value,
+              worker_name: worker ? worker.name : 'Não atribuído'
+            });
+          }
+        });
+
+        setTotalRevenue(total);
+        setTotalClients(clients.length);
+        setWorkerStats(Array.from(statsMap.values()).filter(s => s.totalClients > 0));
+        setUnderpaidClients(underpaid.sort((a, b) => a.service_value - b.service_value));
+
+      } catch (error) {
+        console.error('Erro ao buscar dados financeiros:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchData();
   }, [tenant?.id]);
 
-  const checkUnderpaidClients = () => {
-    if (minDesiredFee <= 0) return;
-    const allClients = workersData.flatMap(w => w.clients);
-    const underpaid = allClients.filter(c => c.service_value < minDesiredFee);
-    setUnderpaidClients(underpaid);
-    setShowUnderpaid(true);
-  };
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <main className="p-4 flex items-center justify-center h-[calc(100-64px)]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </main>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="min-h-screen bg-gray-50 pb-20">
       <Header />
-      <main className="flex-1 p-4 sm:p-6 space-y-6 container mx-auto max-w-4xl">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-2xl font-bold tracking-tight">Receita Mensal Detalhada</h1>
+      
+      <main className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+        <header>
+          <h1 className="text-2xl font-bold text-gray-900">Receita Mensal Detalhada</h1>
+          <p className="text-gray-500 text-sm">Análise de faturamento por colaborador e precificação</p>
+        </header>
+
+        {/* Resumo */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <DollarSign className="w-6 h-6 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Receita Total</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalRevenue)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-green-50 rounded-lg">
+                <Users className="w-6 h-6 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Total de Clientes</p>
+                <p className="text-2xl font-bold text-gray-900">{totalClients}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-purple-50 rounded-lg">
+                <TrendingUp className="w-6 h-6 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Média por Cliente</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalClients > 0 ? totalRevenue / totalClients : 0)}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <Card className="border-blue-200 bg-blue-50/30">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <TrendingDown className="h-4 w-4 text-blue-600" />
-              Análise de Mensalidades Defasadas
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-2 items-end">
-              <div className="flex-1 space-y-1">
-                <Label htmlFor="minFee" className="text-xs">Valor Alvo (R$)</Label>
-                <Input 
-                  id="minFee" 
-                  type="number" 
-                  placeholder="300"
-                  value={minDesiredFee || ''}
-                  onChange={(e) => setMinDesiredFee(Number(e.target.value))}
-                />
-              </div>
-              <Button onClick={checkUnderpaidClients} className="bg-blue-600">
-                <Search className="h-4 w-4 mr-2" /> Analisar
-              </Button>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Receita por Colaborador */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                <Users className="w-5 h-5 text-gray-400" />
+                Por Colaborador
+              </h2>
             </div>
-
-            {showUnderpaid && underpaidClients.length > 0 && (
-              <div className="mt-3 p-3 bg-white rounded border border-yellow-200 space-y-2 max-h-48 overflow-y-auto">
-                {underpaidClients.map(client => (
-                  <div key={client.id} className="flex justify-between items-center text-xs p-2 bg-yellow-50 rounded">
-                    <span className="font-medium">{client.name}</span>
-                    <div className="flex gap-2">
-                      <span className="line-through opacity-50">{formatCurrency(client.service_value)}</span>
-                      <span className="font-bold text-green-700">{formatCurrency(minDesiredFee)}</span>
-                    </div>
+            <div className="divide-y divide-gray-50">
+              {workerStats.map(stat => (
+                <div key={stat.id} className="p-4 hover:bg-gray-50 transition-colors">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium text-gray-900">{stat.name}</span>
+                    <span className="font-bold text-blue-600">
+                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stat.revenue)}
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="bg-slate-900 text-white">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium opacity-70 uppercase tracking-wider">Faturamento Mensal Estimado</p>
-                <h2 className="text-3xl font-bold mt-1 text-blue-400">{formatCurrency(totalRevenue)}</h2>
-              </div>
-              <div className="bg-blue-500/20 p-3 rounded-xl border border-blue-500/20">
-                <DollarSign className="h-8 w-8 text-blue-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-4">
-          <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800">
-            <Users className="h-5 w-5 text-blue-600" />
-            Divisão por Profissional
-          </h2>
-
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-              <Loader2 className="h-8 w-8 animate-spin mb-2" />
-              <p className="text-sm">Cruzando dados de clientes...</p>
-            </div>
-          ) : workersData.length === 0 ? (
-            <div className="text-center py-10 bg-slate-50 rounded-xl border-2 border-dashed">
-               <p className="text-slate-400">Nenhum cliente com valor de serviço cadastrado.</p>
-            </div>
-          ) : (
-            <Accordion type="single" collapsible className="w-full space-y-2">
-              {workersData.map((worker) => (
-                <AccordionItem key={worker.id} value={worker.id} className="border rounded-xl bg-card shadow-sm px-0 border-slate-200">
-                  <div className="flex items-center justify-between px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold border border-blue-100">
-                        {worker.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900">{worker.name}</p>
-                        <p className="text-[10px] text-slate-400 uppercase font-bold">{worker.clients.length} clientes ativos</p>
-                      </div>
-                    </div>
-                    <div className="text-right mr-4">
-                      <p className="font-bold text-green-600">{formatCurrency(worker.total_revenue)}</p>
-                    </div>
-                    <AccordionTrigger className="hover:no-underline" />
+                  <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                    <div 
+                      className="bg-blue-500 h-full rounded-full"
+                      style={{ width: `${(stat.revenue / totalRevenue) * 100}%` }}
+                    />
                   </div>
-                  <AccordionContent className="border-t bg-slate-50/30 p-4">
-                    <div className="grid gap-2">
-                      {worker.clients.map((client) => (
-                        <div key={client.id} className="flex justify-between items-center py-2 px-3 bg-white rounded-lg border border-slate-100 text-sm">
-                          <span className="text-slate-600">{client.name}</span>
-                          <span className="font-bold text-slate-900">{formatCurrency(client.service_value)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
+                  <div className="mt-2 text-xs text-gray-500 flex justify-between">
+                    <span>{stat.totalClients} clientes</span>
+                    <span>{Math.round((stat.revenue / totalRevenue) * 100)}% do faturamento</span>
+                  </div>
+                </div>
               ))}
-            </Accordion>
-          )}
+              {workerStats.length === 0 && (
+                <div className="p-8 text-center text-gray-500">
+                  Nenhum dado por colaborador disponível.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Clientes com Valores Baixos */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-500" />
+                Alertas de Precificação
+              </h2>
+              <span className="text-xs font-medium px-2 py-1 bg-amber-50 text-amber-700 rounded-full">
+                Valores abaixo de R$ 150
+              </span>
+            </div>
+            <div className="divide-y divide-gray-50 max-h-[400px] overflow-y-auto">
+              {underpaidClients.map(client => (
+                <div key={client.id} className="p-4 hover:bg-gray-50 transition-colors flex justify-between items-center">
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-900">{client.name}</h3>
+                    <p className="text-xs text-gray-500">Responsável: {client.worker_name}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-sm font-bold text-amber-600">
+                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(client.service_value)}
+                    </span>
+                    <button className="block text-[10px] text-blue-600 hover:underline mt-1 font-medium">
+                      Ajustar Valor
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {underpaidClients.length === 0 && (
+                <div className="p-8 text-center text-gray-500">
+                  Todos os clientes estão com preços acima do limite de alerta.
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </main>
     </div>
