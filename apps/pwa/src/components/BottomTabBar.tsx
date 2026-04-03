@@ -17,14 +17,14 @@ const tabs = [
     href: "/dashboard/roteiros",
   },
   {
+    icon: Users,
+    label: "Clientes",
+    href: "/dashboard/clientes",
+  },
+  {
     icon: ClipboardList,
     label: "Relatórios",
     href: "/dashboard/relatorios",
-  },
-  {
-    icon: User,
-    label: "Perfil",
-    href: "/dashboard/perfil",
   },
 ];
 
