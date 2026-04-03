@@ -1,89 +1,54 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Home, Users, Route, Menu, Calculator } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useAuth } from '@/context/AuthContext';
-import { ProductCalculatorDialog } from './ProductCalculatorDialog';
+import { LayoutDashboard, Users, Calendar, ClipboardList, User } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
-interface BottomTabBarProps {
-  onMenuClick?: () => void;
-}
+const tabs = [
+  {
+    icon: LayoutDashboard,
+    label: "Início",
+    href: "/dashboard",
+  },
+  {
+    icon: Calendar,
+    label: "Roteiros",
+    href: "/dashboard/roteiros",
+  },
+  {
+    icon: ClipboardList,
+    label: "Relatórios",
+    href: "/dashboard/relatorios",
+  },
+  {
+    icon: User,
+    label: "Perfil",
+    href: "/dashboard/perfil",
+  },
+];
 
-export function BottomTabBar({ onMenuClick }: BottomTabBarProps) {
+export function BottomTabBar() {
   const pathname = usePathname();
-  const { role } = useAuth();
-  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
-  
-  const isWorker = role === 'worker';
-
-  // Items de navegação
-  const navigationItems = [
-    { 
-      href: '/dashboard', 
-      label: 'Dashboard', 
-      icon: Home,
-      shortLabel: 'Home',
-      showForWorker: true
-    },
-    { 
-      href: '/dashboard/clientes', 
-      label: 'Clientes', 
-      icon: Users,
-      shortLabel: 'Clientes',
-      showForWorker: true // Reabilitado para Worker
-    },
-    { 
-      href: '/dashboard/roteiros', 
-      label: 'Roteiros', 
-      icon: Route,
-      shortLabel: 'Roteiros',
-      showForWorker: true
-    },
-  ].filter(item => !isWorker || item.showForWorker);
 
   return (
-    <>
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 md:hidden">
-        <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${navigationItems.length + 1}, 1fr)` }}>
-          {navigationItems.map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex flex-col items-center justify-center px-1 py-2 text-xs transition-colors',
-                  isActive 
-                    ? 'text-blue-600 dark:text-blue-400' 
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
-                )}
-              >
-                <item.icon className={cn(
-                  'h-5 w-5 mb-1',
-                  isActive && 'text-blue-600 dark:text-blue-400'
-                )} />
-                <span className={cn(
-                  'font-medium',
-                  isActive && 'text-blue-600 dark:text-blue-400'
-                )}>
-                  {item.shortLabel}
-                </span>
-              </Link>
-            );
-          })}
-          
-          <button
-            onClick={onMenuClick}
-            className="flex flex-col items-center justify-center px-1 py-2 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+    <div className="fixed bottom-0 left-0 right-0 z-50 h-16 bg-background/80 backdrop-blur-lg border-t border-border flex items-center justify-around px-2">
+      {tabs.map((tab) => {
+        const isActive = pathname === tab.href;
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            className={cn(
+              "flex flex-col items-center justify-center w-full h-full gap-1 transition-colors",
+              isActive ? "text-blue-600" : "text-muted-foreground hover:text-primary"
+            )}
           >
-            <Menu className="h-5 w-5 mb-1" />
-            <span className="font-medium">Menu</span>
-          </button>
-        </div>
-      </div>
-    </>
+            <tab.icon className={cn("h-5 w-5", isActive && "fill-current")} />
+            <span className="text-[10px] font-medium">{tab.label}</span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }

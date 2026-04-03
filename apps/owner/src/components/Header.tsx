@@ -1,132 +1,114 @@
 'use client';
 
-import { useAuth } from "@/context/AuthContext";
+import { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from "@/components/ui/button";
-import { Building2, UserCog, Briefcase, LogOut, Camera, Bell } from "lucide-react";
-import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
-import { ImageUpload } from "./ImageUpload";
-import { ThemeToggle } from "./ThemeToggle";
+import { 
+  Plus, 
+  Menu, 
+  X, 
+  LayoutDashboard, 
+  Users, 
+  Calendar, 
+  FileText, 
+  Settings, 
+  LogOut,
+  PackageSearch
+} from 'lucide-react';
+import { useRouter, usePathname } from 'next/navigation';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 export function Header() {
-  const { tenant, role, refreshTenant } = useAuth();
-  const [mode, setMode] = useState<'owner' | 'worker'>('owner');
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const { signOut, profile } = useAuth();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
-  // Carregar imagens do tenant
-  useEffect(() => {
-    if (tenant) {
-      setLogoUrl((tenant as any).logo_url || null);
-      setCoverUrl((tenant as any).cover_url || null);
-    }
-  }, [tenant]);
-
-  const toggleMode = () => {
-    // Em produção, isso seria uma URL de ambiente (ex: app.piscineiro.com)
-    // Em desenvolvimento, assumimos que o PWA roda na porta 3001 (padrão do Next.js quando 3000 está ocupada)
-    // ou precisamos definir uma variável de ambiente NEXT_PUBLIC_PWA_URL
-    const pwaUrl = process.env.NEXT_PUBLIC_PWA_URL || 'http://localhost:3001';
-    
-    window.location.href = pwaUrl;
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
-
-  const handleLogoUpload = (url: string) => {
-    setLogoUrl(url || null);
-    if (refreshTenant) refreshTenant();
-  };
-
-  const handleCoverUpload = (url: string) => {
-    setCoverUrl(url || null);
-    if (refreshTenant) refreshTenant();
-  };
+  const navigation = [
+    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+    { name: 'Clientes', href: '/clients', icon: Users },
+    { name: 'Roteiros', href: '/routes', icon: Calendar },
+    { name: 'Relatórios', href: '/reports', icon: FileText },
+    { name: 'Pedidos de Prod.', href: '/product-requests', icon: PackageSearch },
+    { name: 'Equipe', href: '/team', icon: Users },
+    { name: 'Configurações', href: '/settings', icon: Settings },
+  ];
 
   return (
-    <header className="bg-background border-b mb-6 relative">
-      {/* Cover/Logo Area */}
-      <div className="h-24 sm:h-32 relative group">
-        {/* Cover Image or Gradient */}
-        {coverUrl ? (
-          <img 
-            src={coverUrl} 
-            alt="Capa" 
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-r from-blue-600 to-cyan-500" />
-        )}
-        
-        {/* Cover Upload Button */}
-        {tenant?.id && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/30 transition-all cursor-pointer">
-            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-              <ImageUpload
-                currentImageUrl={coverUrl}
-                onUpload={handleCoverUpload}
-                type="cover"
-                tenantId={tenant.id}
-              />
-            </div>
-            <button className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-              <Camera className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 sm:px-6">
+      <div className="flex h-16 items-center justify-between container mx-auto max-w-7xl">
+        <div className="flex items-center gap-4">
+          <Link href="/" className="flex items-center space-x-2">
+            <span className="font-bold text-xl bg-gradient-to-r from-blue-600 to-cyan-500 bg-clip-text text-transparent">
+              Piscineiro Mestre
+            </span>
+          </Link>
+          
+          <nav className="hidden md:flex items-center space-x-1">
+            {navigation.map((item) => (
+              <Link key={item.name} href={item.href}>
+                <Button
+                  variant="ghost"
+                  className={cn(
+                    "h-9 px-4 text-sm font-medium",
+                    pathname === item.href ? "bg-muted text-primary" : "text-muted-foreground"
+                  )}
+                >
+                  <item.icon className="mr-2 h-4 w-4" />
+                  {item.name}
+                </Button>
+              </Link>
+            ))}
+          </nav>
+        </div>
 
-        {/* Logo */}
-        <div className="absolute bottom-0 left-6 transform translate-y-1/2">
-          <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-card border-4 border-card shadow-lg flex items-center justify-center overflow-hidden relative group/logo">
-            {logoUrl ? (
-              <img 
-                src={logoUrl} 
-                alt="Logo" 
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Building2 className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
-            )}
-            
-            {/* Logo Upload Button */}
-            {tenant?.id && (
-              <ImageUpload
-                currentImageUrl={logoUrl}
-                onUpload={handleLogoUpload}
-                type="logo"
-                tenantId={tenant.id}
-              />
-            )}
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+          
+          <div className="hidden md:block h-6 w-[1px] bg-border mx-2" />
+          
+          <div className="hidden md:flex flex-col items-end mr-2">
+            <span className="text-xs font-bold text-primary">{profile?.name}</span>
+            <span className="text-[10px] text-muted-foreground capitalize">{profile?.role}</span>
           </div>
+
+          <Button variant="ghost" size="icon" onClick={() => signOut()} title="Sair">
+            <LogOut className="h-5 w-5 text-muted-foreground hover:text-destructive transition-colors" />
+          </Button>
         </div>
       </div>
 
-      {/* Actions Bar */}
-      <div className="px-4 sm:px-6 pt-12 sm:pt-14 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 text-foreground">
-        <div className="mt-2 sm:mt-0 flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold">{tenant?.name || 'Minha Empresa'}</h1>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-            </div>
-            
-            <Button 
+      {/* Mobile Menu */}
+      {isMenuOpen && (
+        <div className="md:hidden border-t py-4 space-y-2 animate-in slide-in-from-top-4 duration-200">
+          {navigation.map((item) => (
+            <Link key={item.name} href={item.href} onClick={() => setIsMenuOpen(false)}>
+              <Button
                 variant="ghost"
-                onClick={handleLogout}
-                className="gap-2 w-full sm:w-auto text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
-            >
-                <LogOut className="h-4 w-4" />
-                Sair
+                className={cn(
+                  "w-full justify-start h-12 px-4 text-base",
+                  pathname === item.href ? "bg-muted text-primary" : "text-muted-foreground"
+                )}
+              >
+                <item.icon className="mr-3 h-5 w-5" />
+                {item.name}
+              </Button>
+            </Link>
+          ))}
+          <div className="pt-4 border-t px-4 flex items-center justify-between">
+            <div className="flex flex-col">
+              <span className="text-sm font-bold text-primary">{profile?.name}</span>
+              <span className="text-xs text-muted-foreground capitalize">{profile?.role}</span>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => signOut()}>
+              <LogOut className="mr-2 h-4 w-4" /> Sair
             </Button>
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }
