@@ -235,9 +235,21 @@ export default function RevenuePage() {
                       style={{ width: `${(stat.revenue / totalRevenue) * 100}%` }}
                     />
                   </div>
-                  <div className="mt-2 text-xs text-gray-500 flex justify-between">
-                    <span>{stat.totalClients} clientes</span>
-                    <span>{Math.round((stat.revenue / totalRevenue) * 100)}% do faturamento</span>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div className="bg-gray-50 p-2 rounded">
+                      <p className="text-gray-500 text-[11px]">Clientes</p>
+                      <p className="font-semibold text-gray-900">{stat.totalClients}</p>
+                    </div>
+                    <div className="bg-gray-50 p-2 rounded">
+                      <p className="text-gray-500 text-[11px]">Média/Cliente</p>
+                      <p className="font-semibold text-gray-900">
+                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(stat.revenue / stat.totalClients)}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 p-2 rounded">
+                      <p className="text-gray-500 text-[11px]">% Total</p>
+                      <p className="font-semibold text-gray-900">{Math.round((stat.revenue / totalRevenue) * 100)}%</p>
+                    </div>
                   </div>
                 </div>
               ))}
