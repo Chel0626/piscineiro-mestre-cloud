@@ -436,6 +436,34 @@ export default function ReportsPage() {
             <span className="font-medium">{report.details?.departure_time || '-'}</span>
           </div>
         </div>
+
+        {report.details?.checklist && (
+          <div className="pt-2">
+            <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Serviços Executados</span>
+            <div className="text-xs mt-1 bg-muted/50 p-2 rounded whitespace-pre-wrap leading-relaxed">
+              {report.details.checklist}
+            </div>
+          </div>
+        )}
+
+        {report.details?.products_used && (
+          <div className="pt-2">
+            <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Produtos Aplicados</span>
+            <div className="text-xs mt-1 bg-blue-50/50 p-2 rounded text-blue-900 leading-relaxed">
+              {report.details.products_used}
+            </div>
+          </div>
+        )}
+
+        {report.details?.notes && (
+          <div className="pt-2">
+            <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Observações</span>
+            <div className="text-xs mt-1 italic text-muted-foreground">
+              "{report.details.notes}"
+            </div>
+          </div>
+        )}
+
         <div className="pt-2 border-t flex justify-between items-center mt-2">
           <div>
             <span className="text-xs text-muted-foreground">Técnico: </span>
