@@ -30,8 +30,8 @@ import { toast } from 'sonner';
 interface Client {
   id: string;
   name: string;
-  monthly_fee: number;
-  assigned_worker_id: string;
+  service_value: number;
+  worker_id: string;
 }
 
 interface WorkerRevenue {
@@ -59,33 +59,51 @@ export default function RevenuePage() {
       // 1. Buscar todos os funcionários (profiles com role worker)
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('id, name')
+        .select('*')
         .eq('tenant_id', tenant.id)
         .eq('role', 'worker');
 
-      if (profilesError) throw profilesError;
+      if (profilesError) {
+        console.error('Erro detalhado Supabase (profiles):', profilesError);
+        throw profilesError;
+      }
+      
+      console.log('Profiles encontrados:', profiles);
 
       // 2. Buscar todos os clientes do tenant
       const { data: clients, error: clientsError } = await supabase
         .from('clients')
-        .select('id, name, monthly_fee, assigned_worker_id')
+        .select('*')
         .eq('tenant_id', tenant.id);
 
-      if (clientsError) throw clientsError;
+      if (clientsError) {
+        console.error('Erro detalhado Supabase (clientes):', clientsError);
+        throw clientsError;
+      }
+      
+      console.log('Clientes brutos do banco:', clients);
 
-      const formattedClients = (clients || []).map(c => ({
-        ...c,
-        monthly_fee: Number(c.monthly_fee) || 0
-      }));
+      const formattedClients = (clients || []).map(c => {
+        // Tenta pegar de service_value ou monthly_fee caso o nome varie
+        const value = c.service_value ?? c.monthly_fee ?? 0;
+        const workerId = c.worker_id ?? c.assigned_worker_id ?? null;
+        
+        return {
+          id: c.id,
+          name: c.name,
+          service_value: Number(value) || 0,
+          worker_id: workerId
+        };
+      });
 
       // Calcular receita total
-      const total = formattedClients.reduce((acc, client) => acc + client.monthly_fee, 0);
+      const total = formattedClients.reduce((acc, client) => acc + client.service_value, 0);
       setTotalRevenue(total);
 
       // Organizar por funcionário
       const revenueByWorker: WorkerRevenue[] = (profiles || []).map(worker => {
-        const workerClients = formattedClients.filter(c => c.assigned_worker_id === worker.id);
-        const workerTotal = workerClients.reduce((acc, c) => acc + c.monthly_fee, 0);
+        const workerClients = formattedClients.filter(c => c.worker_id === worker.id);
+        const workerTotal = workerClients.reduce((acc, c) => acc + c.service_value, 0);
         
         return {
           id: worker.id,
@@ -96,8 +114,15 @@ export default function RevenuePage() {
       });
 
       // Adicionar categoria para "Sem funcionário atribuído" se houver clientes órfãos
-      const unassignedClients = formattedClients.filter(c => !c.assigned_worker_id);
+      const unassignedClients = formattedClients.filter(c => !c.worker_id);
       if (unassignedClients.length > 0) {
+        revenueByWorker.push({
+          id: 'unassigned',
+          name: 'Sem Atribuição',
+          total_revenue: unassignedClients.reduce((acc, c) => acc + c.service_value, 0),
+          clients: unassignedClients
+        });
+      }
         revenueByWorker.push({
           id: 'unassigned',
           name: 'Sem Atribuição',
@@ -194,7 +219,7 @@ export default function RevenuePage() {
                     <div key={client.id} className="flex justify-between items-center text-sm p-2 bg-yellow-50 rounded border border-yellow-100">
                       <span className="font-medium text-yellow-900">{client.name}</span>
                       <div className="flex items-center gap-3">
-                        <span className="text-muted-foreground line-through decoration-red-400">{formatCurrency(client.monthly_fee)}</span>
+                        <span className="text-muted-foreground line-through decoration-red-400">{formatCurrency(client.service_value)}</span>
                         <span className="font-bold text-green-700">{formatCurrency(minDesiredFee)} (Alvo)</span>
                       </div>
                     </div>
@@ -265,7 +290,7 @@ export default function RevenuePage() {
                               className="flex justify-between items-center py-2 px-3 bg-background rounded-lg border shadow-sm"
                             >
                               <span className="text-sm font-medium">{client.name}</span>
-                              <span className="text-sm font-bold text-blue-600">{formatCurrency(client.monthly_fee)}</span>
+                              <span className="text-sm font-bold text-blue-600">{formatCurrency(client.service_value)}</span>
                             </div>
                           ))}
                         </div>
