@@ -55,24 +55,30 @@ export default function RevenuePage() {
     
     setLoading(true);
     try {
-      // 1. Buscar todos os funcionários (profiles) simplificado para evitar erro 400
+      // 1. Buscar todos os funcionários (profiles)
+      // Removendo filtro tenant_id que está causando erro 'column profiles.tenant_id does not exist'
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('id, name, role, tenant_id')
-        .eq('tenant_id', tenant.id);
+        .select('id, name, role');
 
-      if (profilesError) throw profilesError;
+      if (profilesError) {
+        console.error('Erro ao buscar perfis:', profilesError);
+        throw profilesError;
+      }
 
-      // Filtrar no cliente para evitar problemas de tipos no Supabase em algumas versões
+      // Filtrar apenas os funcionários (workers)
       const workerProfiles = (profiles || []).filter(p => p.role === 'worker');
 
-      // 2. Buscar todos os clientes do tenant simplificado
+      // 2. Buscar todos os clientes do tenant (esta tabela tem tenant_id)
       const { data: clients, error: clientsError } = await supabase
         .from('clients')
         .select('*')
         .eq('tenant_id', tenant.id);
 
-      if (clientsError) throw clientsError;
+      if (clientsError) {
+        console.error('Erro ao buscar clientes:', clientsError);
+        throw clientsError;
+      }
 
       const formattedClients = (clients || []).map(c => {
         const value = c.service_value ?? c.monthly_fee ?? 0;
@@ -86,9 +92,11 @@ export default function RevenuePage() {
         };
       });
 
+      // Calcular receita total
       const total = formattedClients.reduce((acc, client) => acc + client.service_value, 0);
       setTotalRevenue(total);
 
+      // Organizar por funcionário (baseado nos IDs que aparecem nos clientes do tenant)
       const revenueByWorker: WorkerRevenue[] = workerProfiles.map(worker => {
         const workerClients = formattedClients.filter(c => c.worker_id === worker.id);
         const workerTotal = workerClients.reduce((acc, c) => acc + c.service_value, 0);
@@ -99,8 +107,9 @@ export default function RevenuePage() {
           total_revenue: workerTotal,
           clients: workerClients
         };
-      });
+      }).filter(w => w.clients.length > 0 || w.total_revenue > 0);
 
+      // Adicionar categoria para "Sem funcionário atribuído"
       const unassignedClients = formattedClients.filter(c => !c.worker_id);
       if (unassignedClients.length > 0) {
         revenueByWorker.push({
@@ -114,7 +123,7 @@ export default function RevenuePage() {
       setWorkersData(revenueByWorker.sort((a, b) => b.total_revenue - a.total_revenue));
     } catch (error) {
       console.error('Erro na busca financeira:', error);
-      toast.error('Erro ao carregar dados. Verifique a conexão com o banco.');
+      toast.error('Erro ao carregar dados. Verifique o console.');
     } finally {
       setLoading(false);
     }
