@@ -19,8 +19,6 @@ import {
   TrendingDown, 
   ArrowLeft, 
   Search,
-  User as UserIcon,
-  ChevronDown,
   AlertTriangle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -56,35 +54,22 @@ export default function RevenuePage() {
     
     setLoading(true);
     try {
-      // 1. Buscar todos os funcionários (profiles com role worker)
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('*')
         .eq('tenant_id', tenant.id)
         .eq('role', 'worker');
 
-      if (profilesError) {
-        console.error('Erro detalhado Supabase (profiles):', profilesError);
-        throw profilesError;
-      }
-      
-      console.log('Profiles encontrados:', profiles);
+      if (profilesError) throw profilesError;
 
-      // 2. Buscar todos os clientes do tenant
       const { data: clients, error: clientsError } = await supabase
         .from('clients')
         .select('*')
         .eq('tenant_id', tenant.id);
 
-      if (clientsError) {
-        console.error('Erro detalhado Supabase (clientes):', clientsError);
-        throw clientsError;
-      }
-      
-      console.log('Clientes brutos do banco:', clients);
+      if (clientsError) throw clientsError;
 
       const formattedClients = (clients || []).map(c => {
-        // Tenta pegar de service_value ou monthly_fee caso o nome varie
         const value = c.service_value ?? c.monthly_fee ?? 0;
         const workerId = c.worker_id ?? c.assigned_worker_id ?? null;
         
@@ -96,11 +81,9 @@ export default function RevenuePage() {
         };
       });
 
-      // Calcular receita total
       const total = formattedClients.reduce((acc, client) => acc + client.service_value, 0);
       setTotalRevenue(total);
 
-      // Organizar por funcionário
       const revenueByWorker: WorkerRevenue[] = (profiles || []).map(worker => {
         const workerClients = formattedClients.filter(c => c.worker_id === worker.id);
         const workerTotal = workerClients.reduce((acc, c) => acc + c.service_value, 0);
@@ -113,20 +96,12 @@ export default function RevenuePage() {
         };
       });
 
-      // Adicionar categoria para "Sem funcionário atribuído" se houver clientes órfãos
       const unassignedClients = formattedClients.filter(c => !c.worker_id);
       if (unassignedClients.length > 0) {
         revenueByWorker.push({
           id: 'unassigned',
           name: 'Sem Atribuição',
           total_revenue: unassignedClients.reduce((acc, c) => acc + c.service_value, 0),
-          clients: unassignedClients
-        });
-      }
-        revenueByWorker.push({
-          id: 'unassigned',
-          name: 'Sem Atribuição',
-          total_revenue: unassignedClients.reduce((acc, c) => acc + c.monthly_fee, 0),
           clients: unassignedClients
         });
       }
@@ -149,17 +124,10 @@ export default function RevenuePage() {
       toast.info('Insira um valor mínimo desejado');
       return;
     }
-
     const allClients = workersData.flatMap(w => w.clients);
-    const underpaid = allClients.filter(c => c.monthly_fee < minDesiredFee);
+    const underpaid = allClients.filter(c => c.service_value < minDesiredFee);
     setUnderpaidClients(underpaid);
     setShowUnderpaid(true);
-    
-    if (underpaid.length === 0) {
-      toast.success('Nenhum cliente com valor abaixo do desejado!');
-    } else {
-      toast.warning(`Encontrados ${underpaid.length} clientes com valor defasado.`);
-    }
   };
 
   const formatCurrency = (value: number) => {
@@ -177,7 +145,6 @@ export default function RevenuePage() {
           <h1 className="text-2xl font-bold tracking-tight">Receita Mensal Detalhada</h1>
         </div>
 
-        {/* Topo: Receita Desejada */}
         <Card className="border-blue-200 bg-blue-50/30">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -193,7 +160,6 @@ export default function RevenuePage() {
                 <Input 
                   id="minFee" 
                   type="number" 
-                  placeholder="Ex: 300"
                   value={minDesiredFee || ''}
                   onChange={(e) => setMinDesiredFee(Number(e.target.value))}
                   className="bg-background"
@@ -203,9 +169,7 @@ export default function RevenuePage() {
                 <Search className="h-4 w-4 mr-2" />
                 Analisar
               </Button>
-              {showUnderpaid && (
-                <Button variant="outline" onClick={() => setShowUnderpaid(false)}>Limpar</Button>
-              )}
+              {showUnderpaid && <Button variant="outline" onClick={() => setShowUnderpaid(false)}>Limpar</Button>}
             </div>
 
             {showUnderpaid && underpaidClients.length > 0 && (
@@ -230,7 +194,6 @@ export default function RevenuePage() {
           </CardContent>
         </Card>
 
-        {/* Resumo Geral */}
         <Card className="bg-primary text-primary-foreground">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -245,7 +208,6 @@ export default function RevenuePage() {
           </CardContent>
         </Card>
 
-        {/* Receita por Funcionário */}
         <div className="space-y-4">
           <h2 className="text-lg font-bold flex items-center gap-2">
             <Users className="h-5 w-5 text-muted-foreground" />
@@ -258,11 +220,7 @@ export default function RevenuePage() {
             <div className="space-y-3">
               <Accordion type="single" collapsible className="w-full space-y-3">
                 {workersData.map((worker) => (
-                  <AccordionItem 
-                    key={worker.id} 
-                    value={worker.id}
-                    className="border rounded-xl bg-card overflow-hidden px-0"
-                  >
+                  <AccordionItem key={worker.id} value={worker.id} className="border rounded-xl bg-card overflow-hidden px-0">
                     <div className="flex items-center justify-between px-4 py-2 hover:bg-muted/30 transition-colors">
                       <div className="flex items-center gap-3 flex-1">
                         <div className="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
@@ -279,24 +237,16 @@ export default function RevenuePage() {
                       </div>
                       <AccordionTrigger className="hover:no-underline py-4" />
                     </div>
-                    
                     <AccordionContent className="border-t">
                       <div className="p-4 space-y-2 bg-muted/20">
-                        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Carteira de Clientes</p>
                         <div className="grid gap-2">
                           {worker.clients.map((client) => (
-                            <div 
-                              key={client.id} 
-                              className="flex justify-between items-center py-2 px-3 bg-background rounded-lg border shadow-sm"
-                            >
+                            <div key={client.id} className="flex justify-between items-center py-2 px-3 bg-background rounded-lg border shadow-sm">
                               <span className="text-sm font-medium">{client.name}</span>
                               <span className="text-sm font-bold text-blue-600">{formatCurrency(client.service_value)}</span>
                             </div>
                           ))}
                         </div>
-                        {worker.clients.length === 0 && (
-                          <p className="text-center py-4 text-xs text-muted-foreground italic">Nenhum cliente atribuído.</p>
-                        )}
                       </div>
                     </AccordionContent>
                   </AccordionItem>
