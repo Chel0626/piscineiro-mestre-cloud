@@ -20,7 +20,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 export function Header() {
-  const { signOut, profile } = useAuth();
+  const { signOut, tenant, role } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -71,8 +71,8 @@ export function Header() {
           <div className="hidden md:block h-6 w-[1px] bg-border mx-2" />
           
           <div className="hidden md:flex flex-col items-end mr-2">
-            <span className="text-xs font-bold text-primary">{profile?.name}</span>
-            <span className="text-[10px] text-muted-foreground capitalize">{profile?.role}</span>
+            <span className="text-xs font-bold text-primary">{tenant?.name}</span>
+            <span className="text-[10px] text-muted-foreground capitalize">{role}</span>
           </div>
 
           <Button variant="ghost" size="icon" onClick={() => signOut()} title="Sair">
@@ -100,8 +100,8 @@ export function Header() {
           ))}
           <div className="pt-4 border-t px-4 flex items-center justify-between">
             <div className="flex flex-col">
-              <span className="text-sm font-bold text-primary">{profile?.name}</span>
-              <span className="text-xs text-muted-foreground capitalize">{profile?.role}</span>
+              <span className="text-sm font-bold text-primary">{tenant?.name}</span>
+              <span className="text-xs text-muted-foreground capitalize">{role}</span>
             </div>
             <Button variant="outline" size="sm" onClick={() => signOut()}>
               <LogOut className="mr-2 h-4 w-4" /> Sair

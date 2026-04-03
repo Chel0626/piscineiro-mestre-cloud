@@ -12,6 +12,7 @@ interface AuthContextType {
   tenant: Tenant | null;
   role: AppRole | null;
   refreshTenant: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -21,6 +22,7 @@ const AuthContext = createContext<AuthContextType>({
   tenant: null,
   role: null,
   refreshTenant: async () => {},
+  signOut: async () => {},
 });
 
 export function AuthContextProvider({ children }: { children: ReactNode }) {
@@ -29,6 +31,18 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+
+  const signOut = async () => {
+    try {
+      await supabase.auth.signOut();
+      setUser(null);
+      setSession(null);
+      setTenant(null);
+      setRole(null);
+    } catch (error) {
+      console.error('Erro ao encerrar sessão:', error);
+    }
+  };
 
   const fetchTenant = async (userId: string) => {
     try {
@@ -110,7 +124,7 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, authLoading, tenant, role, refreshTenant }}>
+    <AuthContext.Provider value={{ user, session, authLoading, tenant, role, refreshTenant, signOut }}>
       {children}
     </AuthContext.Provider>
   );
