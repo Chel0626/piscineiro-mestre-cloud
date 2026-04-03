@@ -5,13 +5,28 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Clock, MessageSquare, User, ExternalLink } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Clock, MessageSquare, User, Search, Filter } from "lucide-react";
 import { toast } from 'sonner';
+
+const DAYS_OF_WEEK = [
+  { value: 'all', label: 'Todos os dias' },
+  { value: '0', label: 'Domingo' },
+  { value: '1', label: 'Segunda-feira' },
+  { value: '2', label: 'Terça-feira' },
+  { value: '3', label: 'Quarta-feira' },
+  { value: '4', label: 'Quinta-feira' },
+  { value: '5', label: 'Sexta-feira' },
+  { value: '6', label: 'Sábado' },
+];
 
 export default function ReportsPage() {
   const { user, profile, tenant } = useAuth();
   const [loading, setLoading] = useState(true);
   const [clientsReports, setClientsReports] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [dayFilter, setDayFilter] = useState('all');
 
   useEffect(() => {
     async function fetchLatestReports() {
@@ -34,7 +49,7 @@ export default function ReportsPage() {
             .select('*')
             .eq('client_id', client.id)
             .order('date', { ascending: false })
-            .limit(4);
+            .limit(10); // Buscamos um pouco mais para garantir que tenhamos resultados após o filtro de dia se necessário
 
           if (reportsError) return { client_id: client.id, client_name: client.name, client_phone: client.phone, reports: [] };
           return { client_id: client.id, client_name: client.name, client_phone: client.phone, reports: reports || [] };
@@ -58,7 +73,6 @@ export default function ReportsPage() {
       let targetPhone = '';
       let isToOwner = false;
 
-      // Se for worker, buscar telefone do tenant (proprietário)
       if (profile?.role === 'worker') {
         const { data: tenantData } = await supabase
           .from('tenants')
@@ -69,7 +83,6 @@ export default function ReportsPage() {
         targetPhone = tenantData?.phone || '';
         isToOwner = true;
       } else {
-        // Se for owner ou solo, o destino é o cliente
         targetPhone = clientPhone || '';
       }
 
@@ -106,29 +119,79 @@ export default function ReportsPage() {
     }
   };
 
+  // Filtrar clientes e seus relatórios
+  const filteredClients = clientsReports
+    .filter(client => 
+      client.client_name.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    .map(client => {
+      // Filtrar relatórios pelo dia da semana se o filtro não for 'all'
+      const filteredReports = dayFilter === 'all' 
+        ? client.reports.slice(0, 4) // Pega os 4 primeiros se não houver filtro
+        : client.reports
+            .filter((r: any) => new Date(r.date).getUTCDay().toString() === dayFilter)
+            .slice(0, 4); // Pega os 4 primeiros que batem com o dia
+            
+      return { ...client, reports: filteredReports };
+    })
+    .filter(client => client.reports.length > 0);
+
   return (
     <div className="p-4 pb-20 space-y-6 max-w-lg mx-auto">
-      <header>
-        <h1 className="text-2xl font-bold">Relatórios Recentes</h1>
-        <p className="text-sm text-muted-foreground">Clique na data para enviar via WhatsApp</p>
+      <header className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold">Relatórios Recentes</h1>
+          <p className="text-sm text-muted-foreground">Clique na data para enviar via WhatsApp</p>
+        </div>
+
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar cliente pelo nome..."
+              className="pl-9 h-11 bg-muted/30 border-none ring-1 ring-black/5"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
+              <Select value={dayFilter} onValueChange={setDayFilter}>
+                <SelectTrigger className="pl-9 h-11 bg-muted/30 border-none ring-1 ring-black/5">
+                  <SelectValue placeholder="Filtrar por dia" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DAYS_OF_WEEK.map(day => (
+                    <SelectItem key={day.value} value={day.value}>{day.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
       </header>
 
       {loading ? (
         <div className="flex justify-center py-20">
           <Clock className="animate-spin h-8 w-8 text-muted-foreground" />
         </div>
-      ) : clientsReports.length === 0 ? (
-        <Card className="p-8 text-center text-muted-foreground">
-          <p>Nenhum relatório encontrado.</p>
+      ) : filteredClients.length === 0 ? (
+        <Card className="p-8 text-center text-muted-foreground bg-muted/10 border-dashed">
+          <Search className="h-8 w-8 mx-auto mb-2 opacity-20" />
+          <p>Nenhum relatório encontrado para esta busca.</p>
         </Card>
       ) : (
         <div className="space-y-4">
-          {clientsReports.map((client) => (
+          {filteredClients.map((client) => (
             <Card key={client.client_id} className="overflow-hidden shadow-sm border-l-4 border-l-blue-500">
               <CardHeader className="p-4 pb-2 bg-muted/20">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <User className="h-4 w-4 text-blue-500" />
-                  {client.client_name}
+                <CardTitle className="text-sm flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-blue-500" />
+                    {client.client_name}
+                  </span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
