@@ -31,6 +31,9 @@ interface UnderpaidClient {
 export default function RevenuePage() {
   const { tenant } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [minimumValue, setMinimumValue] = useState(150);
+  const [allClients, setAllClients] = useState<any[]>([]);
+  const [allProfiles, setAllProfiles] = useState<any[]>([]);
   const [workerStats, setWorkerStats] = useState<WorkerStats[]>([]);
   const [underpaidClients, setUnderpaidClients] = useState<UnderpaidClient[]>([]);
   const [totalRevenue, setTotalRevenue] = useState(0);
@@ -76,7 +79,6 @@ export default function RevenuePage() {
 
         // Calcular estatísticas
         const statsMap = new Map<string, WorkerStats>();
-        const underpaid: UnderpaidClient[] = [];
         let total = 0;
 
         // Inicializar mapa de workers
@@ -98,23 +100,22 @@ export default function RevenuePage() {
             s.totalClients++;
             s.revenue += value;
           }
-
-          // Critério para "Abaixo do mercado" (exemplo: < 150)
-          if (value < 150) {
-            const worker = workers.find(w => w.id === client.worker_id);
-            underpaid.push({
-              id: client.id,
-              name: client.name,
-              service_value: value,
-              worker_name: worker ? worker.name : 'Não atribuído'
-            });
-          }
         });
 
         setTotalRevenue(total);
         setTotalClients(clients.length);
         setWorkerStats(Array.from(statsMap.values()).filter(s => s.totalClients > 0));
-        setUnderpaidClients(underpaid.sort((a, b) => a.service_value - b.service_value));
+        setAllClients(clients);
+        setAllProfiles(workers);
+        
+        // Filtrar underpaid com o valor inicial
+        const underpaidInitial = clients.filter(c => (c.service_value || 0) < minimumValue).map(client => ({
+          id: client.id,
+          name: client.name,
+          service_value: client.service_value,
+          worker_name: workers.find(w => w.id === client.worker_id)?.name || 'Não atribuído'
+        }));
+        setUnderpaidClients(underpaidInitial.sort((a, b) => a.service_value - b.service_value));
 
       } catch (error) {
         console.error('Erro ao buscar dados financeiros:', error);
@@ -128,6 +129,23 @@ export default function RevenuePage() {
 
     fetchData();
   }, [tenant?.id]);
+
+  // Recalcular clientes underpaid quando o valor mínimo muda
+  useEffect(() => {
+    if (allClients.length === 0) return;
+
+    const filtered = allClients
+      .filter(client => (client.service_value || 0) < minimumValue)
+      .map(client => ({
+        id: client.id,
+        name: client.name,
+        service_value: client.service_value,
+        worker_name: allProfiles.find(w => w.id === client.worker_id)?.name || 'Não atribuído'
+      }))
+      .sort((a, b) => a.service_value - b.service_value);
+
+    setUnderpaidClients(filtered);
+  }, [minimumValue, allClients, allProfiles]);
 
   if (loading) {
     return (
@@ -233,14 +251,32 @@ export default function RevenuePage() {
 
           {/* Clientes com Valores Baixos */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-amber-500" />
-                Alertas de Precificação
-              </h2>
-              <span className="text-xs font-medium px-2 py-1 bg-amber-50 text-amber-700 rounded-full">
-                Valores abaixo de R$ 150
-              </span>
+            <div className="p-4 border-b border-gray-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-amber-500" />
+                  Alertas de Precificação
+                </h2>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-600">Valor desejável mínimo:</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    value={minimumValue}
+                    onChange={(e) => setMinimumValue(Number(e.target.value))}
+                    className="w-24 px-3 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    min="0"
+                    step="10"
+                  />
+                  <span className="text-sm text-gray-500">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(minimumValue)}
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-gray-500">
+                Mostrando {underpaidClients.length} cliente(s) abaixo de R$ {new Intl.NumberFormat('pt-BR').format(minimumValue)}
+              </p>
             </div>
             <div className="divide-y divide-gray-50 max-h-[400px] overflow-y-auto">
               {underpaidClients.map(client => (
