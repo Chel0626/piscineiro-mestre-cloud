@@ -38,10 +38,14 @@ export default function RevenuePage() {
 
   useEffect(() => {
     async function fetchData() {
-      if (!tenant?.id) return;
+      if (!tenant?.id) {
+        console.log('Tenant ID não encontrado');
+        return;
+      }
 
       try {
         setLoading(true);
+        console.log('Iniciando fetch com tenant_id:', tenant.id);
         
         // Buscar todos os clientes do tenant
         const { data: clientsData, error: clientsError } = await supabase
@@ -49,7 +53,11 @@ export default function RevenuePage() {
           .select('id, name, service_value, worker_id')
           .eq('tenant_id', tenant.id);
 
-        if (clientsError) throw clientsError;
+        if (clientsError) {
+          console.error('Erro ao buscar clientes:', clientsError);
+          throw clientsError;
+        }
+        console.log('Clientes carregados:', clientsData?.length);
 
         // Buscar todos os perfis (trabalhadores)
         // Removido filtro de tenant_id pois a coluna não existe na tabela profiles
@@ -58,7 +66,11 @@ export default function RevenuePage() {
           .select('id, name, role')
           .eq('role', 'worker');
 
-        if (profilesError) throw profilesError;
+        if (profilesError) {
+          console.error('Erro ao buscar perfis:', profilesError);
+          throw profilesError;
+        }
+        console.log('Perfis carregados:', profilesData?.length);
 
         const clients = clientsData || [];
         const workers = profilesData || [];
@@ -107,6 +119,9 @@ export default function RevenuePage() {
 
       } catch (error) {
         console.error('Erro ao buscar dados financeiros:', error);
+        if (error instanceof Error) {
+          console.error('Detalhes do erro:', error.message);
+        }
       } finally {
         setLoading(false);
       }
