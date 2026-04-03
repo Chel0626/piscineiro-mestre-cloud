@@ -60,11 +60,10 @@ export default function RevenuePage() {
         console.log('Clientes carregados:', clientsData?.length);
 
         // Buscar todos os perfis (trabalhadores)
-        // Removido filtro de tenant_id pois a coluna não existe na tabela profiles
+        // Removido filtro de tenant_id e role pois essas colunas não existem na tabela profiles
         const { data: profilesData, error: profilesError } = await supabase
           .from('profiles')
-          .select('id, name, role')
-          .eq('role', 'worker');
+          .select('id, name');
 
         if (profilesError) {
           console.error('Erro ao buscar perfis:', profilesError);
