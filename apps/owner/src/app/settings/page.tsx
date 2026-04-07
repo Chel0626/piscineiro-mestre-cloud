@@ -9,11 +9,13 @@ import { Label } from "@/components/ui/label";
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
-import { Save, Building2, Phone, Mail, MapPin } from 'lucide-react';
+import { Save, Building2, Phone, Mail, MapPin, CheckCircle, AlertCircle } from 'lucide-react';
 
 export default function SettingsPage() {
   const { tenant } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [companyData, setCompanyData] = useState({
     name: '',
     phone: '',
@@ -48,6 +50,9 @@ export default function SettingsPage() {
     if (!tenant?.id) return;
     
     setLoading(true);
+    setSuccessMessage('');
+    setErrorMessage('');
+    
     try {
       const { error } = await supabase
         .from('tenants')
@@ -60,10 +65,22 @@ export default function SettingsPage() {
         .eq('id', tenant.id);
 
       if (error) throw error;
-      toast.success('Configurações atualizadas com sucesso!');
+      
+      // Mostrar mensagens de sucesso
+      const message = '✓ Configurações salvas com sucesso!';
+      setSuccessMessage(message);
+      toast.success(message);
+      
+      // Limpar mensagem após 5 segundos
+      setTimeout(() => setSuccessMessage(''), 5000);
     } catch (error) {
       console.error('Erro ao salvar configurações:', error);
-      toast.error('Erro ao salvar configurações');
+      const errorMsg = error instanceof Error ? error.message : 'Erro ao salvar configurações';
+      setErrorMessage(errorMsg);
+      toast.error(errorMsg);
+      
+      // Limpar mensagem de erro após 5 segundos
+      setTimeout(() => setErrorMessage(''), 5000);
     } finally {
       setLoading(false);
     }
@@ -76,6 +93,26 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">Configurações da Empresa</h1>
         </div>
+
+        {/* Mensagem de Sucesso */}
+        {successMessage && (
+          <div className="flex items-center gap-3 p-4 rounded-lg bg-green-50 border border-green-200 animate-in fade-in slide-in-from-top-2">
+            <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-green-800">{successMessage}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Mensagem de Erro */}
+        {errorMessage && (
+          <div className="flex items-center gap-3 p-4 rounded-lg bg-red-50 border border-red-200 animate-in fade-in slide-in-from-top-2">
+            <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-red-800">{errorMessage}</p>
+            </div>
+          </div>
+        )}
 
         <Card>
           <CardHeader>
