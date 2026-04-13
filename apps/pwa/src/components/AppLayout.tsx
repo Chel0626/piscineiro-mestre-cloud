@@ -5,7 +5,7 @@ import { Sidebar } from './Sidebar';
 import { BottomTabBar } from './BottomTabBar';
 import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
-import { Menu, ShowerHead } from 'lucide-react';
+import { Menu, ShowerHead, LogOut } from 'lucide-react';
 import { FillReminderProvider } from '@/context/FillReminderContext';
 import { FillReminderButton } from './FillReminderButton';
 import { AuthContextProvider, useAuth } from '@/context/AuthContext';
@@ -166,12 +166,42 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
           <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
           
           <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-gray-900 transition-all duration-300 ease-in-out md:ml-64 pb-20 md:pb-8 overflow-x-hidden w-full">
-            <div className="hidden md:flex justify-end mb-4"></div>
+            {/* Header com logout */}
+            <div className="flex justify-between items-center mb-4">
+              <div className="md:hidden">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsSidebarOpen(true)}
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </div>
+              <div className="flex-1"></div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={async () => {
+                  try {
+                    await supabase.auth.signOut();
+                    await fetch('/api/logout', { method: 'POST' });
+                    window.location.href = '/login';
+                  } catch (error) {
+                    console.error('Erro ao sair:', error);
+                    toast.error('Erro ao sair');
+                  }
+                }}
+                title="Sair"
+                className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+              >
+                <LogOut className="h-5 w-5" />
+              </Button>
+            </div>
             
             {children}
           </main>
           
-          <BottomTabBar onMenuClick={() => setIsSidebarOpen(true)} />
+          <BottomTabBar />
         </div>
       </FillReminderProvider>
     );
