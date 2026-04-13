@@ -16,7 +16,8 @@ import {
   MessageCircle, 
   User, 
   Calendar,
-  ShoppingCart
+  ShoppingCart,
+  MapPin
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { toast } from 'sonner';
@@ -211,9 +212,17 @@ export default function ProductRequestsPage() {
                 <User className="h-4 w-4 text-blue-600" />
                 {request.client_name || request.clients?.name}
               </CardTitle>
-              <CardDescription className="text-xs flex items-center gap-1 mt-1">
-                <Calendar className="h-3 w-3" />
-                {new Date(request.created_at).toLocaleDateString('pt-BR')}
+              <CardDescription className="text-xs space-y-0.5 mt-1">
+                {request.clients?.address && (
+                  <div className="text-gray-600 flex items-start gap-1">
+                    <MapPin className="h-3 w-3 flex-shrink-0 mt-0.5 text-gray-500" />
+                    <span>{request.clients.address}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  {new Date(request.created_at).toLocaleDateString('pt-BR')}
+                </div>
               </CardDescription>
             </div>
             <Badge className={config.color}>
