@@ -165,19 +165,18 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
           <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
           
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-gray-900 transition-all duration-300 ease-in-out md:ml-64 pb-20 md:pb-8 overflow-x-hidden w-full">
+          <main className="flex-1 flex flex-col bg-gray-50 dark:bg-gray-900 transition-all duration-300 ease-in-out md:ml-64 pb-20 md:pb-8 overflow-x-hidden w-full">
             {/* Header com logout */}
-            <div className="flex justify-between items-center mb-4">
-              <div className="md:hidden">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsSidebarOpen(true)}
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </div>
-              <div className="flex-1"></div>
+            <div className="flex items-center justify-between p-4 sm:p-6 lg:p-8 border-b border-gray-200 dark:border-gray-800">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsSidebarOpen(true)}
+                className="md:hidden"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+              
               <Button
                 variant="ghost"
                 size="icon"
@@ -198,7 +197,9 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
             
-            {children}
+            <div className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+              {children}
+            </div>
           </main>
           
           <BottomTabBar />
