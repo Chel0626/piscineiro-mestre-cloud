@@ -55,7 +55,6 @@ export default function ClienteDetailPage() {
             value: h.newValue
           })) || [],
           reajusteHistory: client.reajusteHistory || [],
-          chlorine_type: client.chlorineType || 'multiacao',
         },
       }} />
     </div>

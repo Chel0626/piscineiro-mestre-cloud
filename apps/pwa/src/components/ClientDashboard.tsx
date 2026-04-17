@@ -50,7 +50,6 @@ export type Financial = {
   active_since: string;
   price_history: PriceHistory[];
   reajusteHistory?: any[];
-  chlorine_type?: string; 
 };
 
 export type ClientData = {
@@ -264,8 +263,7 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
         .from('clients')
         .update({
             visit_frequency: updatedFinancial.frequency,
-            visit_days: visitDaysToSave,
-            chlorine_type: updatedFinancial.chlorine_type
+            visit_days: visitDaysToSave
         })
         .eq('id', client.id);
 
