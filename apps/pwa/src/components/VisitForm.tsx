@@ -370,6 +370,46 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const watchedChlorineType = form.watch('chlorineType');
   const watchedCloro = form.watch('cloro');
 
+  // Recalcular contador de Peróxido quando o usuário muda a seleção
+  useEffect(() => {
+    if (watchedChlorineType === 'peroxido') {
+      // Calcular o contador quando peróxido é selecionado
+      let peroxideBaseDate: string | null = (client as any)?.peroxideStartDate || null;
+
+      // Se não houver data no cadastro, tenta buscar no histórico de visitas
+      if (!peroxideBaseDate && visits && visits.length > 0) {
+        const otherVisits = initialData ? visits.filter(v => (v as any).id !== (initialData as any).id) : visits;
+        const lastPeroxideVisit = otherVisits.find(v => v.chlorineType === 'peroxido');
+        if (lastPeroxideVisit) {
+          peroxideBaseDate = lastPeroxideVisit.timestamp;
+        }
+      }
+
+      if (peroxideBaseDate) {
+        const lastDate = new Date(peroxideBaseDate);
+        lastDate.setHours(12, 0, 0, 0);
+        
+        const today = new Date();
+        today.setHours(12, 0, 0, 0);
+        
+        const diffTime = today.getTime() - lastDate.getTime();
+        const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+        
+        let dateLabel = new Date(peroxideBaseDate).toLocaleDateString('pt-BR');
+        if (diffDays === 0) dateLabel = 'Hoje';
+        else if (diffDays === 1) dateLabel = 'Ontem';
+
+        // O "Dia" do tratamento é diffDays + 1 (Se aplicou hoje, é dia 1)
+        setPeroxideCounter({ days: diffDays + 1, date: dateLabel });
+      } else {
+        setPeroxideCounter(null);
+      }
+    } else {
+      // Limpar contador se mudar para outro tipo
+      setPeroxideCounter(null);
+    }
+  }, [watchedChlorineType, client, visits, initialData]);
+
   useEffect(() => {
     const volume = client?.poolVolume || 0;
     if (watchedChlorineType === 'gerador' && volume > 0) {
