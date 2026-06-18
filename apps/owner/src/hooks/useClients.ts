@@ -170,15 +170,23 @@ export function useClients() {
                 }
                 toast.success('Cliente atualizado com sucesso!');
             } else {
-                const result = await supabase
-                    .from('clients')
-                    .insert([cleanData]);
+                // Ao invés de inserir direto, mandamos para nossa API segura
+                const response = await fetch('/api/clientes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(cleanData),
+                });
 
-                if (result.error) {
-                    console.error('ERRO SUPABASE INSERT:', JSON.stringify(result.error, null, 2));
-                    throw new Error(`Supabase Insert Error: ${result.error.message} - ${result.error.details || ''} - ${result.error.hint || ''}`);
+                const result = await response.json();
+
+                if (!response.ok) {
+                    console.error('ERRO NA API DE INSERT:', result.error);
+                    throw new Error(`Erro ao criar cliente: ${result.error}`);
                 }
-                toast.success('Cliente criado com sucesso!');
+                
+                toast.success('Cliente criado com acesso gerado com sucesso!');
             }
 
             refreshClients();
