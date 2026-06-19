@@ -71,7 +71,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           tenant_id: (client as any)?.tenant_id || tenant?.id,
           user_id: user.id,
           date: new Date().toISOString(),
-          status: 'pending_review', // Define o status inicial como pendente (conforme ENUM no DB)
+          status: 'pending_review',
           water_condition: data.waterCondition,
           ph: data.ph,
           chlorine: data.cloro,
@@ -103,7 +103,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         visit_id: visit.id
       });
 
-      // Coletar todos os produtos (estruturados e notas manuais)
       const productsToSave: any[] = [];
       
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
@@ -114,19 +113,15 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         })));
       }
 
-      // Adicionar observações extras se houver (filtramos o que já foi incluído via cards)
       if (data.productsToRequest && data.productsToRequest.trim().length > 0) {
         const extraLines = data.productsToRequest.split('\n');
         extraLines.forEach(line => {
           const cleanLine = line.replace(/^[•\-\*\s]+/, '').trim();
           if (cleanLine) {
-            // Tentar extrair nome e quantidade se estiver no formato "Nome (Qtde)"
             const match = cleanLine.match(/(.+?)\s*\((\d+)\)/);
             const name = match ? match[1].trim() : cleanLine;
             const qty = match ? parseInt(match[2], 10) : 1;
             
-            // Verificamos se já não incluímos este produto via objeto estruturado (pelos cards)
-            // Usamos o nome para comparar se for um texto simples ou o ID se for um mapeado
             if (!productsToSave.some(p => p.name === name || p.id === name)) {
               productsToSave.push({
                 id: name,
@@ -169,10 +164,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         }
       }
 
-      if (!createdProductRequest && ((structuredRequestedProducts && structuredRequestedProducts.length > 0) || data.productsToRequest)) {
-        // Fallback se algo falhou silenciosamente
-      }
-
       // 3. Update Client
       const today = new Date().toISOString().split('T')[0];
       const clientUpdate: any = {
@@ -181,12 +172,8 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         chlorine_type: data.chlorineType
       };
 
-      // Gerenciar ciclo de Peróxido
       if (data.chlorineType === 'peroxido') {
         const currentStartDate = (client as any).peroxideStartDate;
-        
-        // Se não houver data de início OU a data for muito antiga (mais de 21 dias), 
-        // assumimos que é uma nova aplicação e iniciamos um novo ciclo.
         if (!currentStartDate) {
            clientUpdate.peroxide_start_date = today;
         } else {
@@ -199,7 +186,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
            }
         }
       } else {
-        // Se mudou de tratamento, limpa a data de início do peróxido para um futuro novo ciclo
         clientUpdate.peroxide_start_date = null;
       }
 
@@ -208,15 +194,40 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         .update(clientUpdate)
         .eq('id', clientId);
 
+      // ====================================================================
+      // 4. DISPARO DA NOTIFICAÇÃO PUSH (CHAMANDO A EDGE FUNCTION DA NUVEM)
+      // ====================================================================
+      try {
+        console.log('Disparando notificação push para o cliente...');
+        const { error: pushError } = await supabase.functions.invoke('notificar-cliente', {
+          body: {
+            clientId: clientId,
+            titulo: '💦 Manutenção Concluída!',
+            mensagem: 'O piscineiro acabou de finalizar a visita. Clique aqui para ver o relatório completo e as fotos!',
+            url: '/'
+          }
+        });
+        
+        if (pushError) {
+          console.error('A Edge Function retornou um erro:', pushError);
+        } else {
+          console.log('Sinal de Push enviado com sucesso para a nuvem!');
+        }
+      } catch (pushException) {
+        console.error('Falha na comunicação com a Edge Function:', pushException);
+      }
+      // ====================================================================
+
       setVisitData({
         ...data,
         photo_url: photoUrl
       } as any);
+      
       toast.success('Check-out realizado com sucesso!');
       if (onSuccess) {
         onSuccess(photoUrl);
       }
-      return photoUrl; // Retorna para quem chamou (ex: VisitForm)
+      return photoUrl; 
     } catch (error: any) {
       console.error('Erro ao salvar visita:', error);
       toast.error(error.message || 'Não foi possível realizar o check-out.');
@@ -273,7 +284,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         </DialogHeader>
 
         <div className="space-y-4 p-1">
-          {/* Seção 1: Registrar Nova Visita */}
           <Card className="border-blue-200 dark:border-blue-800">
             <CardHeader 
               className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
@@ -302,7 +312,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
               </CardContent>
             )}
           </Card>
-
         </div>
       </DialogContent>
     </Dialog>
