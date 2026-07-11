@@ -13,7 +13,8 @@ import {
   FileText, 
   Settings, 
   LogOut,
-  PackageSearch
+  PackageSearch,
+  BadgeDollarSign
 } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -31,7 +32,7 @@ export function Header() {
     { name: 'Roteiros', href: '/routes', icon: Calendar },
     { name: 'Relatórios', href: '/reports', icon: FileText },
     { name: 'Pedidos de Prod.', href: '/product-requests', icon: PackageSearch },
-    { name: 'Equipe', href: '/team', icon: Users },
+    { name: 'Preços', href: '/products', icon: BadgeDollarSign },
     { name: 'Configurações', href: '/settings', icon: Settings },
   ];
 
