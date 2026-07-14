@@ -10,7 +10,7 @@ import {
   LayoutDashboard, 
   Users, 
   Calendar, 
-  FileText, 
+  Activity, // <-- Ícone novo para Engajamento
   Settings, 
   LogOut,
   PackageSearch,
@@ -30,7 +30,7 @@ export function Header() {
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
     { name: 'Clientes', href: '/clients', icon: Users },
     { name: 'Roteiros', href: '/routes', icon: Calendar },
-    { name: 'Relatórios', href: '/reports', icon: FileText },
+    { name: 'Engajamento', href: '/engajamento', icon: Activity }, // <-- Item substituído aqui
     { name: 'Pedidos de Prod.', href: '/product-requests', icon: PackageSearch },
     { name: 'Preços', href: '/products', icon: BadgeDollarSign },
     { name: 'Configurações', href: '/settings', icon: Settings },
