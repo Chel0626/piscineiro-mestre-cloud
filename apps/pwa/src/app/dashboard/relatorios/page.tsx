@@ -22,7 +22,7 @@ const DAYS_OF_WEEK = [
 ];
 
 export default function ReportsPage() {
-  const { user, profile, tenant } = useAuth();
+  const { role, tenant } = useAuth();
   const [loading, setLoading] = useState(true);
   const [clientsReports, setClientsReports] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,29 +33,45 @@ export default function ReportsPage() {
       if (!tenant?.id) return;
       
       try {
-        // 1. Buscar todos os clientes do tenant
-        const { data: clients, error: clientsError } = await supabase
+        setLoading(true);
+        
+        // REQUISIÇÃO ÚNICA (O N+1 morre aqui)
+        // Busca os clientes e junta com as visitas mais recentes deles, limitando a 10 visitas por cliente
+        const { data: clientsData, error } = await supabase
           .from('clients')
-          .select('id, name, phone')
+          .select(`
+            id,
+            name,
+            phone,
+            reports:visits (
+              id,
+              date,
+              ph,
+              chlorine,
+              alkalinity,
+              checklist,
+              products_used,
+              description,
+              photo_url,
+              departure_time
+            )
+          `)
           .eq('tenant_id', tenant.id)
-          .order('name');
+          .order('name')
+          .order('date', { foreignTable: 'visits', ascending: false })
+          .limit(10, { foreignTable: 'visits' });
 
-        if (clientsError) throw clientsError;
+        if (error) throw error;
 
-        // 2. Para cada cliente, buscar os últimos 4 relatórios
-        const allReportsPromise = clients.map(async (client) => {
-          const { data: reports, error: reportsError } = await supabase
-            .from('visits')
-            .select('*')
-            .eq('client_id', client.id)
-            .order('date', { ascending: false })
-            .limit(10); // Buscamos um pouco mais para garantir que tenhamos resultados após o filtro de dia se necessário
+        // Moldar os dados para o formato que a interface já espera
+        const results = (clientsData || []).map(client => ({
+          client_id: client.id,
+          client_name: client.name,
+          client_phone: client.phone,
+          reports: client.reports || []
+        }));
 
-          if (reportsError) return { client_id: client.id, client_name: client.name, client_phone: client.phone, reports: [] };
-          return { client_id: client.id, client_name: client.name, client_phone: client.phone, reports: reports || [] };
-        });
-
-        const results = await Promise.all(allReportsPromise);
+        // Salvar apenas clientes que possuem pelo menos 1 relatório
         setClientsReports(results.filter(c => c.reports.length > 0));
       } catch (error) {
         console.error('Erro ao buscar relatórios:', error);
@@ -66,18 +82,18 @@ export default function ReportsPage() {
     }
 
     fetchLatestReports();
-  }, [tenant]);
+  }, [tenant?.id]); // Dependência corrigida para não gerar loops
 
   const handleSendWhatsApp = async (report: any, clientName: string, clientPhone: string) => {
     try {
       let targetPhone = '';
       let isToOwner = false;
 
-      if (profile?.role === 'worker') {
+      if (role === 'worker') {
         const { data: tenantData } = await supabase
           .from('tenants')
           .select('phone')
-          .eq('id', tenant.id)
+          .eq('id', tenant?.id)
           .single();
         
         targetPhone = tenantData?.phone || '';
@@ -107,7 +123,7 @@ export default function ReportsPage() {
       
       if (report.checklist) message += `\n🔄 *Serviços:*\n${report.checklist}\n`;
       if (report.products_used) message += `\n🧪 *Produtos:*\n${report.products_used}\n`;
-      if (report.notes) message += `\n📝 *Obs:* ${report.notes}\n`;
+      if (report.description) message += `\n📝 *Obs:* ${report.description}\n`;
       if (report.photo_url) message += `\n📸 *Foto:* ${report.photo_url}\n`;
       
       message += `\n✅ Visita concluída!`;
@@ -127,10 +143,10 @@ export default function ReportsPage() {
     .map(client => {
       // Filtrar relatórios pelo dia da semana se o filtro não for 'all'
       const filteredReports = dayFilter === 'all' 
-        ? client.reports.slice(0, 4) // Pega os 4 primeiros se não houver filtro
+        ? client.reports.slice(0, 4) 
         : client.reports
             .filter((r: any) => new Date(r.date).getUTCDay().toString() === dayFilter)
-            .slice(0, 4); // Pega os 4 primeiros que batem com o dia
+            .slice(0, 4); 
             
       return { ...client, reports: filteredReports };
     })
