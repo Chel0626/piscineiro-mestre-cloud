@@ -10,13 +10,11 @@ import {
   CheckCircle2, 
   Clock, 
   ArrowLeft, 
-  Send, 
   Droplets, 
   Thermometer, 
   FlaskConical, 
   User,
   MapPin,
-  Calendar,
   MessageCircle,
   Edit,
   Package,
@@ -40,12 +38,10 @@ interface ReportDetails {
     alkalinity?: number;
     notes?: string;
     products_used?: string;
-    image_url?: string;
     checklist?: string;
     photo_url?: string;
     water_condition?: string;
     products_to_request?: string;
-    description?: string;
     departure_time?: string;
   };
   clients: {
@@ -88,7 +84,6 @@ export default function ReportDetailPage() {
           photo_url,
           client_id,
           user_id,
-          notes,
           clients:clients(name, address, neighborhood, phone),
           profiles:profiles(name)
         `)
@@ -116,10 +111,9 @@ export default function ReportDetailPage() {
           products_used: data.products_used,
           checklist: data.checklist,
           products_to_request: data.products_to_request,
-          description: data.description,
           departure_time: data.departure_time,
           photo_url: data.photo_url,
-          notes: data.notes,
+          notes: data.description, // Correção: Mapeando 'description' do banco para 'notes'
         },
         clients: {
           name: clientData?.name || 'Cliente',
@@ -191,7 +185,7 @@ export default function ReportDetailPage() {
     const cleanPhone = phone.replace(/\D/g, '');
     const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
 
-    // Montar mensagem identica ao PWA solo
+    // Montar mensagem consistente com o restante da plataforma
     let message = `\u{1F3CA} Relatório da Manutenção - ${report.clients?.name}\n`;
     message += `\n\u{1F4C5} Data: ${new Date(report.visit_date).toLocaleDateString('pt-BR')}\n`;
     if (report.details?.departure_time) message += `\u{23F0} *Saída:* ${report.details.departure_time}\n`;
@@ -205,8 +199,7 @@ export default function ReportDetailPage() {
     if (report.details?.checklist) message += `\n\u{1F504} Processos Realizados:\n${report.details.checklist}\n`;
     if (report.details?.products_used) message += `\n\u{1F9EA} Produtos Utilizados:\n${report.details.products_used}\n`;
     if (report.details?.products_to_request) message += `\n\u{1F4E6} Solicitação de Produtos:\n${report.details.products_to_request}\n`;
-    if (report.details?.description) message += `\n\u{1F4DD} Descrição:\n${report.details.description}\n`;
-    if (report.details?.notes) message += `\n\u{1F4DD} Obs:\n${report.details.notes}\n`;
+    if (report.details?.notes) message += `\n\u{1F4DD} Obs:\n${report.details.notes}\n`; // Correção: Apenas 'notes'
     
     const finalPhotoUrl = report.photo_url || report.details?.photo_url;
     if (finalPhotoUrl) {
@@ -238,11 +231,9 @@ export default function ReportDetailPage() {
       return;
     }
 
-    // Formatar número de telefone
     const cleanPhone = phone.replace(/\D/g, '');
     const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
 
-    // Mensagem com link da foto
     let message = `\u{1F3CA} *Foto da sua piscina!*\n\n`;
     message += `Olá! Segue a foto da piscina após a manutenção de hoje (${new Date(report.visit_date).toLocaleDateString('pt-BR')}):\n\n`;
     message += `\u{1F4F8} ${photoUrl}\n\n`;
@@ -267,16 +258,13 @@ export default function ReportDetailPage() {
     try {
       toast.info('Baixando foto...');
       
-      // Fetch da imagem
       const response = await fetch(photoUrl);
       const blob = await response.blob();
       
-      // Criar link de download
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       
-      // Nome do arquivo: piscina_cliente_data.jpg
       const clientName = report.clients?.name?.replace(/\s+/g, '_') || 'cliente';
       const date = new Date(report.visit_date).toLocaleDateString('pt-BR').replace(/\//g, '-');
       link.download = `piscina_${clientName}_${date}.jpg`;
@@ -341,9 +329,10 @@ export default function ReportDetailPage() {
               })}
             </p>
           </div>
+          {/* Correção de Sintaxe na ClassName da Badge */}
           <Badge 
             variant={report.status === 'pendente' ? "secondary" : "default"} 
-            className={`$
+            className={`${
               report.status === 'pendente' 
                 ? "bg-yellow-100 text-yellow-800" 
                 : "bg-green-100 text-green-800"

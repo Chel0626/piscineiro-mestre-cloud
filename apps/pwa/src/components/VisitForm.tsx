@@ -53,7 +53,7 @@ const formSchema = z.object({
   checklist: z.string().optional(), // Ex: "Escovação, Aspirar, Retrolavagem"
   productsToRequest: z.string().optional(), // Ex: "Pastilha de Cloro (5), Algicida (2)"
   other_products: z.string().optional(),
-  description: z.string().optional(),
+  notes: z.string().optional(),
   departureTime: z.string().optional(),
 });
 
@@ -142,7 +142,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
       productsUsed: initialData?.productsUsed || '',
       checklist: initialData?.checklist || '',
       productsToRequest: initialData?.productsToRequest || '',
-      description: initialData?.description || '',
+      notes: initialData?.notes || '',
       departureTime: initialData?.departureTime || getCurrentTime(),
     },
   });
@@ -635,7 +635,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     if (data.checklist) message += `\n🔄 Processos Realizados:\n${data.checklist}\n`;
     if (data.productsUsed) message += `\n🧪 Produtos Utilizados:\n${data.productsUsed}\n`;
     if (data.productsToRequest) message += `\n📦 Solicitação de Produtos:\n${data.productsToRequest}\n`;
-    if (data.description) message += `\n📝 Obs:\n${data.description}\n`;
+    if (data.notes) message += `\n📝 Obs:\n${data.notes}\n`;
     if (data.photo_url) message += `\n📸 Foto da Piscina:\n${data.photo_url}\n`;
     message += `\n✅ Visita concluída!\n`;
     message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
@@ -1367,7 +1367,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
               />
               <FormField
                 control={form.control}
-                name="description"
+                name="notes"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-bold uppercase tracking-tight">Observações Gerais</FormLabel>

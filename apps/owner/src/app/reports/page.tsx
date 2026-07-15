@@ -43,6 +43,184 @@ interface Report {
   };
 }
 
+const DAYS_OF_WEEK = [
+  { value: '0', label: 'Domingo' },
+  { value: '1', label: 'Segunda-feira' },
+  { value: '2', label: 'Terça-feira' },
+  { value: '3', label: 'Quarta-feira' },
+  { value: '4', label: 'Quinta-feira' },
+  { value: '5', label: 'Sexta-feira' },
+  { value: '6', label: 'Sábado' },
+];
+
+const ReportCard = ({ report, onOpenDetail, onApprove, onComplete }: { 
+  report: Report; 
+  onOpenDetail: (id: string) => void;
+  onApprove: (id: string, e: React.MouseEvent) => void;
+  onComplete: (id: string, e: React.MouseEvent) => void;
+}) => (
+  <Card 
+    className={`overflow-hidden border-l-4 hover:shadow-md transition-shadow ${
+      report.status === 'pendente' ? 'border-l-yellow-500' : 'border-l-green-500'
+    }`}
+  >
+    {report.details?.photo_url && (
+      <div 
+        className="relative w-full h-48 overflow-hidden cursor-pointer bg-muted"
+        onClick={() => onOpenDetail(report.id)}
+      >
+        <img 
+          src={report.details.photo_url} 
+          alt="Piscina" 
+          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+        />
+        <div className="absolute top-2 right-2 bg-black/50 backdrop-blur-sm text-white px-2 py-1 rounded-md text-[10px] flex items-center gap-1 font-medium">
+          <ImageIcon className="h-3 w-3" /> Foto da Visita
+        </div>
+      </div>
+    )}
+    <CardHeader className="pb-2">
+      <div className="flex justify-between items-start">
+        <div className="min-w-0 flex-1">
+          <CardTitle className="text-lg truncate">{report.clients?.name || 'Cliente'}</CardTitle>
+          <CardDescription className="text-xs truncate">
+            {report.clients?.address}
+          </CardDescription>
+        </div>
+        <Badge 
+          variant={report.status === 'pendente' ? "secondary" : "default"} 
+          className={
+            report.status === 'pendente' 
+              ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 whitespace-nowrap ml-2" 
+              : "bg-green-100 text-green-800 hover:bg-green-100 whitespace-nowrap ml-2"
+          }
+        >
+          {report.status === 'pendente' ? (
+            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> Pendente</span>
+          ) : (
+            <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Enviado</span>
+          )}
+        </Badge>
+      </div>
+    </CardHeader>
+    <CardContent className="text-sm space-y-2">
+      <div className="grid grid-cols-3 gap-2">
+        <div className="bg-blue-50 p-2 rounded text-center">
+          <span className="text-xs text-muted-foreground block">pH</span>
+          <span className="font-bold text-blue-700">{report.details?.ph || '-'}</span>
+        </div>
+        <div className="bg-cyan-50 p-2 rounded text-center">
+          <span className="text-xs text-muted-foreground block">Cloro</span>
+          <span className="font-bold text-cyan-700">{report.details?.chlorine || '-'}</span>
+        </div>
+        <div className="bg-purple-50 p-2 rounded text-center">
+          <span className="text-xs text-muted-foreground block">Alcalinidade</span>
+          <span className="font-bold text-purple-700">{report.details?.alkalinity || '-'}</span>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 mt-2">
+        <div>
+          <span className="text-xs text-muted-foreground block">Condição da água</span>
+          <span className="font-medium text-xs truncate block">{report.details?.water_condition || '-'}</span>
+        </div>
+        <div>
+          <span className="text-xs text-muted-foreground block">Saída</span>
+          <span className="font-medium text-xs">{report.details?.departure_time || '-'}</span>
+        </div>
+      </div>
+
+      {report.details?.checklist && (
+        <div className="pt-2">
+          <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Serviços Executados</span>
+          <div className="text-xs mt-1 bg-muted/50 p-2 rounded whitespace-pre-wrap leading-relaxed max-h-[80px] overflow-y-auto">
+            {report.details.checklist}
+          </div>
+        </div>
+      )}
+
+      {report.details?.products_used && (
+        <div className="pt-2">
+          <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Produtos Aplicados</span>
+          <div className="text-xs mt-1 bg-blue-50/50 p-2 rounded text-blue-900 leading-relaxed max-h-[80px] overflow-y-auto">
+            {report.details.products_used}
+          </div>
+        </div>
+      )}
+
+      {/* Exibição corrigida das Observações */}
+      {report.details?.notes && (
+        <div className="pt-2">
+          <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Observações</span>
+          <div className="text-xs mt-1 italic text-muted-foreground">
+            "{report.details.notes}"
+          </div>
+        </div>
+      )}
+
+      <div className="pt-2 border-t flex justify-between items-center mt-2">
+        <div className="min-w-0 flex-1">
+          <span className="text-xs text-muted-foreground">Técnico: </span>
+          <span className="text-xs font-medium truncate inline-block max-w-[100px] align-bottom">{report.profiles?.name || 'Técnico'}</span>
+        </div>
+        <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">
+          {new Date(report.visit_date).toLocaleDateString('pt-BR')}
+        </span>
+      </div>
+    </CardContent>
+    <CardFooter className="flex flex-col gap-2 pt-0">
+      <div className="flex gap-2 w-full">
+        {report.details?.photo_url && (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+            asChild
+          >
+            <a 
+              href={report.details.photo_url} 
+              download={`piscina-${report.clients?.name || 'cliente'}.jpg`}
+              target="_blank" 
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Download className="mr-1 h-3 w-3" /> Baixar Foto
+            </a>
+          </Button>
+        )}
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="flex-1 text-muted-foreground hover:text-foreground"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenDetail(report.id);
+          }}
+        >
+          <Eye className="mr-1 h-3 w-3" /> Detalhes
+        </Button>
+      </div>
+
+      {report.status === 'pendente' ? (
+        <Button 
+          size="sm" 
+          className="w-full bg-blue-600 hover:bg-blue-700 shadow-sm"
+          onClick={(e) => onApprove(report.id, e)}
+        >
+          <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar & Enviar WhatsApp
+        </Button>
+      ) : report.status === 'enviado' ? (
+        <Button 
+          size="sm" 
+          className="w-full bg-gray-600 hover:bg-gray-700 text-white"
+          onClick={(e) => onComplete(report.id, e)}
+        >
+          <CheckCircle2 className="mr-1 h-3 w-3" /> Limpar (Marcar como Concluído)
+        </Button>
+      ) : null}
+    </CardFooter>
+  </Card>
+);
+
 export default function ReportsPage() {
   const router = useRouter();
   const { tenant } = useAuth();
@@ -52,28 +230,11 @@ export default function ReportsPage() {
   const [workerFilter, setWorkerFilter] = useState<string>('all');
   const [dayFilter, setDayFilter] = useState<string>('all');
 
-  const DAYS_OF_WEEK = [
-    { value: '0', label: 'Domingo' },
-    { value: '1', label: 'Segunda-feira' },
-    { value: '2', label: 'Terça-feira' },
-    { value: '3', label: 'Quarta-feira' },
-    { value: '4', label: 'Quinta-feira' },
-    { value: '5', label: 'Sexta-feira' },
-    { value: '6', label: 'Sábado' },
-  ];
-
-  // Logar o usuário autenticado para depuração de permissões
-  useEffect(() => {
-    supabase.auth.getUser().then((res) => {
-      console.log('Usuário autenticado Supabase:', res?.data?.user?.id || res);
-    });
-  }, []);
-
   const fetchReports = async () => {
-    if (!tenant) return;
+    if (!tenant?.id) return;
     
     try {
-      // Buscar todos os relatórios (filtraremos os arquivados via código para evitar erros de ENUM no DB)
+      setLoading(true);
       const { data, error } = await supabase
         .from('visits')
         .select(`
@@ -92,19 +253,14 @@ export default function ReportsPage() {
           photo_url,
           client_id,
           user_id,
-          notes,
-          clients(name, address, phone),
-          profiles:profiles(name)
+          clients:client_id(name, address, phone),
+          profiles:user_id(name)
         `)
         .eq('tenant_id', tenant.id)
         .order('date', { ascending: false });
 
-      if (error) {
-        console.error('ERRO AO BUSCAR RELATÓRIOS:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      // Mapear para o formato da interface
       const formattedReports = data?.map((item: any) => {
         const profileData = Array.isArray(item.profiles) ? item.profiles[0] : item.profiles;
         const clientData = Array.isArray(item.clients) ? item.clients[0] : item.clients;
@@ -124,7 +280,7 @@ export default function ReportsPage() {
             description: item.description,
             departure_time: item.departure_time,
             photo_url: item.photo_url,
-            notes: item.notes,
+            notes: item.description, // Mapeamento corrigido: 'description' do DB preenche 'notes' no visual
           },
           client_id: item.client_id,
           worker_id: item.user_id,
@@ -149,13 +305,11 @@ export default function ReportsPage() {
     }
   };
 
-  // Aprovar todos os relatórios pendentes de uma vez
   const handleApproveAll = async () => {
-    if (!tenant) return;
+    if (!tenant?.id) return;
     
     try {
       setLoading(true);
-      // Busca os IDs que estão pendentes (status null ou pending_review)
       const { data: pendingData } = await supabase
         .from('visits')
         .select('id')
@@ -183,50 +337,38 @@ export default function ReportsPage() {
     } catch (error) {
       console.error('Erro ao aprovar todos os relatórios:', error);
       toast.error('Erro ao aprovar todos os relatórios pendentes');
-    } finally {
       setLoading(false);
     }
   };
 
-  // Finalizar (Limpar) todos os relatórios enviados de uma vez
   const handleCompleteAll = async () => {
     const sentReportsToArchive = reports.filter(r => r.status === 'enviado');
     const sentIds = sentReportsToArchive.map(r => r.id);
     
-    if (sentIds.length === 0 || !tenant) return;
+    if (sentIds.length === 0 || !tenant?.id) return;
     
     try {
       setLoading(true);
-      
-      // 1. Atualiza no banco de dados
       const { error } = await supabase
         .from('visits')
         .update({ status: 'finalized' })
         .in('id', sentIds);
         
-      if (error) {
-        console.error('Erro Supabase ao arquivar:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      // 2. Atualiza o estado local IMEDIATAMENTE para remover da tela
       setReports(prev => prev.filter(r => !sentIds.includes(r.id)));
-      
       toast.success(`${sentIds.length} relatórios foram arquivados com sucesso!`);
-      
-      // 3. Recarrega para garantir sincronia com os contadores da tela
       await fetchReports();
     } catch (error) {
       console.error('Erro ao arquivar todos os relatórios:', error);
-      toast.error('Erro ao limpar os relatórios. Verifique as permissões do sistema.');
-    } finally {
+      toast.error('Erro ao limpar os relatórios.');
       setLoading(false);
     }
   };
 
   const handleApprove = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!tenant) return;
+    if (!tenant?.id) return;
     
     try {
       setLoading(true);
@@ -241,22 +383,18 @@ export default function ReportsPage() {
           ph, 
           chlorine, 
           alkalinity, 
-          notes, 
+          description, // Busca a coluna correta do DB
           water_condition,
           checklist,
           products_used,
           products_to_request,
           departure_time,
           photo_url,
-          clients(name, phone)
+          clients:client_id(name, phone)
         `)
         .single();
 
-      if (error || !data) {
-        console.error('Erro ao aprovar relatório (Supabase):', error);
-        toast.error('Erro ao aprovar relatório. Verifique se você tem permissão.');
-        return;
-      }
+      if (error || !data) throw error;
 
       const fullData = data as any;
       const client = Array.isArray(fullData.clients) ? fullData.clients[0] : fullData.clients;
@@ -266,7 +404,6 @@ export default function ReportsPage() {
         const cleanPhone = phone.replace(/\D/g, '');
         const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
         
-        // Montar mensagem para o WhatsApp
         let message = `🏊 Relatório da Manutenção - ${client?.name || 'Cliente'}\n`;
         message += `\n📅 Data: ${new Date(fullData.date).toLocaleDateString('pt-BR')}\n`;
         if (fullData.departure_time) message += `⏰ *Saída:* ${fullData.departure_time}\n`;
@@ -280,31 +417,28 @@ export default function ReportsPage() {
         if (fullData.checklist) message += `\n🔄 Processos Realizados:\n${fullData.checklist}\n`;
         if (fullData.products_used) message += `\n🧪 Produtos Utilizados:\n${fullData.products_used}\n`;
         if (fullData.products_to_request) message += `\n📦 Solicitação de Produtos:\n${fullData.products_to_request}\n`;
-        if (fullData.notes) message += `\n📝 Obs:\n${fullData.notes}\n`;
+        if (fullData.description) message += `\n📝 Obs:\n${fullData.description}\n`; // Envia o texto da observação correto
         if (fullData.photo_url) message += `\n📸 Foto da Piscina:\n${fullData.photo_url}\n`;
         
         message += `\n✅ Visita concluída!\n`;
         message += `\n🏊 _Relatório enviado via Piscineiro Mestre_\n`;
 
-        const encodedMessage = encodeURIComponent(message);
-        const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
-        window.open(whatsappUrl, '_blank');
+        window.open(`https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`, '_blank');
       } else {
         toast.error('Relatório aprovado, mas cliente não possui telefone cadastrado.');
       }
       toast.success('Relatório aprovado e WhatsApp aberto!');
       await fetchReports();
     } catch (error) {
-      console.error('Erro ao aprovar relatório (catch):', error);
+      console.error('Erro ao aprovar relatório:', error);
       toast.error('Erro ao aprovar relatório');
-    } finally {
       setLoading(false);
     }
   };
 
   const handleComplete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!tenant) return;
+    if (!tenant?.id) return;
     
     try {
       setLoading(true);
@@ -316,45 +450,31 @@ export default function ReportsPage() {
       if (error) throw error;
 
       toast.success('Relatório arquivado com sucesso!');
-      
-      // Atualiza localmente
       setReports(prev => prev.filter(r => r.id !== id));
-      
       await fetchReports();
     } catch (error) {
       console.error('Erro ao finalizar relatório:', error);
       toast.error('Erro ao finalizar relatório');
-    } finally {
       setLoading(false);
     }
   };
 
-  const openReportDetail = (id: string) => {
-    router.push(`/reports/${id}`);
-  };
-
   useEffect(() => {
     fetchReports();
-  }, [tenant]);
+  }, [tenant?.id]);
 
   const pendingReports = reports.filter(r => r.status === 'pendente');
   const sentReports = reports.filter(r => r.status === 'enviado');
 
-  // Aplicar filtros
   const filterReports = (reportsList: Report[]) => {
     return reportsList.filter(report => {
-      // Filtro de funcionário
       const matchesWorker = workerFilter === 'all' || report.worker_id === workerFilter;
-      
-      // Filtro de dia da semana
       let matchesDay = true;
       if (dayFilter !== 'all') {
         const reportDate = new Date(report.visit_date);
-        // Usar UTC day para evitar problemas de fuso no filtro por dia da semana
         const dayOfWeek = reportDate.getUTCDay();
         matchesDay = dayOfWeek.toString() === dayFilter;
       }
-      
       return matchesWorker && matchesDay;
     });
   };
@@ -362,173 +482,8 @@ export default function ReportsPage() {
   const filteredPendingReports = filterReports(pendingReports);
   const filteredSentReports = filterReports(sentReports);
 
-  // Obter lista única de funcionários para o filtro
   const workers = Array.from(new Map(reports.map(r => [r.worker_id, r.profiles.name])).entries())
     .map(([id, name]) => ({ id, name }));
-
-  const ReportCard = ({ report }: { report: Report }) => (
-    <Card 
-      className={`overflow-hidden border-l-4 hover:shadow-md transition-shadow ${
-        report.status === 'pendente' ? 'border-l-yellow-500' : 'border-l-green-500'
-      }`}
-    >
-      {report.details?.photo_url && (
-        <div 
-          className="relative w-full h-48 overflow-hidden cursor-pointer bg-muted"
-          onClick={() => openReportDetail(report.id)}
-        >
-          <img 
-            src={report.details.photo_url} 
-            alt="Piscina" 
-            className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-          />
-          <div className="absolute top-2 right-2 bg-black/50 backdrop-blur-sm text-white px-2 py-1 rounded-md text-[10px] flex items-center gap-1 font-medium">
-            <ImageIcon className="h-3 w-3" /> Foto da Visita
-          </div>
-        </div>
-      )}
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle className="text-lg">{report.clients?.name || 'Cliente'}</CardTitle>
-            <CardDescription className="text-xs">
-              {report.clients?.address}
-            </CardDescription>
-          </div>
-          <Badge 
-            variant={report.status === 'pendente' ? "secondary" : "default"} 
-            className={
-              report.status === 'pendente' 
-                ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-100" 
-                : "bg-green-100 text-green-800 hover:bg-green-100"
-            }
-          >
-            {report.status === 'pendente' ? (
-              <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> Pendente</span>
-            ) : (
-              <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Enviado</span>
-            )}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="text-sm space-y-2">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="bg-blue-50 p-2 rounded text-center">
-            <span className="text-xs text-muted-foreground block">pH</span>
-            <span className="font-bold text-blue-700">{report.details?.ph || '-'}</span>
-          </div>
-          <div className="bg-cyan-50 p-2 rounded text-center">
-            <span className="text-xs text-muted-foreground block">Cloro</span>
-            <span className="font-bold text-cyan-700">{report.details?.chlorine || '-'}</span>
-          </div>
-          <div className="bg-purple-50 p-2 rounded text-center">
-            <span className="text-xs text-muted-foreground block">Alcalinidade</span>
-            <span className="font-bold text-purple-700">{report.details?.alkalinity || '-'}</span>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 mt-2">
-          <div>
-            <span className="text-xs text-muted-foreground block">Condição da água</span>
-            <span className="font-medium">{report.details?.water_condition || '-'}</span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Saída</span>
-            <span className="font-medium">{report.details?.departure_time || '-'}</span>
-          </div>
-        </div>
-
-        {report.details?.checklist && (
-          <div className="pt-2">
-            <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Serviços Executados</span>
-            <div className="text-xs mt-1 bg-muted/50 p-2 rounded whitespace-pre-wrap leading-relaxed">
-              {report.details.checklist}
-            </div>
-          </div>
-        )}
-
-        {report.details?.products_used && (
-          <div className="pt-2">
-            <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Produtos Aplicados</span>
-            <div className="text-xs mt-1 bg-blue-50/50 p-2 rounded text-blue-900 leading-relaxed">
-              {report.details.products_used}
-            </div>
-          </div>
-        )}
-
-        {report.details?.notes && (
-          <div className="pt-2">
-            <span className="text-xs text-muted-foreground block font-bold uppercase tracking-wider">Observações</span>
-            <div className="text-xs mt-1 italic text-muted-foreground">
-              "{report.details.notes}"
-            </div>
-          </div>
-        )}
-
-        <div className="pt-2 border-t flex justify-between items-center mt-2">
-          <div>
-            <span className="text-xs text-muted-foreground">Técnico: </span>
-            <span className="text-xs font-medium">{report.profiles?.name || 'Técnico'}</span>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            {new Date(report.visit_date).toLocaleDateString('pt-BR')}
-          </span>
-        </div>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2 pt-0">
-        <div className="flex gap-2 w-full">
-          {report.details?.photo_url && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50"
-              asChild
-            >
-              <a 
-                href={report.details.photo_url} 
-                download={`piscina-${report.clients?.name || 'cliente'}.jpg`}
-                target="_blank" 
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                }}
-              >
-                <Download className="mr-1 h-3 w-3" /> Baixar Foto
-              </a>
-            </Button>
-          )}
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="flex-1 text-muted-foreground hover:text-foreground"
-            onClick={(e) => {
-              e.stopPropagation();
-              openReportDetail(report.id);
-            }}
-          >
-            <Eye className="mr-1 h-3 w-3" /> Detalhes
-          </Button>
-        </div>
-
-        {report.status === 'pendente' ? (
-          <Button 
-            size="sm" 
-            className="w-full bg-blue-600 hover:bg-blue-700 shadow-sm"
-            onClick={(e) => handleApprove(report.id, e)}
-          >
-            <CheckCircle2 className="mr-1 h-3 w-3" /> Aprovar & Enviar WhatsApp
-          </Button>
-        ) : report.status === 'enviado' ? (
-          <Button 
-            size="sm" 
-            className="w-full bg-gray-600 hover:bg-gray-700 text-white"
-            onClick={(e) => handleComplete(report.id, e)}
-          >
-            <CheckCircle2 className="mr-1 h-3 w-3" /> Limpar (Marcar como Concluído)
-          </Button>
-        ) : null}
-      </CardFooter>
-    </Card>
-  );
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -613,7 +568,13 @@ export default function ReportsPage() {
                   </Card>
                 ) : (
                   filteredPendingReports.map((report) => (
-                    <ReportCard key={report.id} report={report} />
+                    <ReportCard 
+                      key={report.id} 
+                      report={report} 
+                      onOpenDetail={(id) => router.push(`/reports/${id}`)}
+                      onApprove={handleApprove}
+                      onComplete={handleComplete}
+                    />
                   ))
                 )}
               </div>
@@ -639,7 +600,13 @@ export default function ReportsPage() {
                   </Card>
                 ) : (
                   filteredSentReports.map((report) => (
-                    <ReportCard key={report.id} report={report} />
+                    <ReportCard 
+                      key={report.id} 
+                      report={report} 
+                      onOpenDetail={(id) => router.push(`/reports/${id}`)}
+                      onApprove={handleApprove}
+                      onComplete={handleComplete}
+                    />
                   ))
                 )}
               </div>

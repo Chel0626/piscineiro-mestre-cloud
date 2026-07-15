@@ -81,7 +81,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           products_used: data.productsUsed,
           checklist: data.checklist,
           products_to_request: data.productsToRequest,
-          description: data.description,
+          notes: data.notes,
           departure_time: data.departureTime,
           photo_url: photoUrl
         })
@@ -103,38 +103,28 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         visit_id: visit.id
       });
 
+      // CÓDIGO CORRIGIDO AQUI
       const productsToSave: any[] = [];
-      
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
-        productsToSave.push(...structuredRequestedProducts.map((p: any) => ({
+        const mappedProducts = structuredRequestedProducts.map((p: any) => ({
           id: p.id,
           name: p.name,
           quantity: p.quantity
-        })));
+        }));
+        productsToSave.push(...mappedProducts);
       }
 
-      if (data.productsToRequest && data.productsToRequest.trim().length > 0) {
-        const extraLines = data.productsToRequest.split('\n');
-        extraLines.forEach(line => {
-          const cleanLine = line.replace(/^[•\-\*\s]+/, '').trim();
-          if (cleanLine) {
-            const match = cleanLine.match(/(.+?)\s*\((\d+)\)/);
-            const name = match ? match[1].trim() : cleanLine;
-            const qty = match ? parseInt(match[2], 10) : 1;
-            
-            if (!productsToSave.some(p => p.name === name || p.id === name)) {
-              productsToSave.push({
-                id: name,
-                name: name,
-                quantity: qty
-              });
-            }
-          }
-        });
+      // Adicionar `other_products` como notes na product_request
+      let productRequestNotes: string | undefined = undefined;
+      if (data.other_products && data.other_products.trim().length > 0) {
+        productRequestNotes = data.other_products.trim();
       }
 
-      if (productsToSave.length > 0) {
-        const payload = prepareProductRequest(productsToSave);
+      if (productsToSave.length > 0 || productRequestNotes) {
+        const payload = {
+          ...prepareProductRequest(productsToSave),
+          notes: productRequestNotes,
+        };
 
         if (existingProductRequestId) {
           const { error: requestError } = await supabase
