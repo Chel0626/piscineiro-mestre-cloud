@@ -55,7 +55,6 @@ export function NotificationBell() {
           const newNotif = payload.new as Notification;
           setNotifications((prev) => [newNotif, ...prev]);
           
-          // --- ATUALIZAÇÃO FINAL: Header de Autenticação Completo ---
           const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
           try {
@@ -104,8 +103,97 @@ export function NotificationBell() {
     toast.success('Todas as notificações marcadas como lidas');
   };
 
+  // --- FUNÇÃO DE ATIVAÇÃO ATUALIZADA COM RASTREAMENTO NO CONSOLE ---
+  const enablePushNotifications = async () => {
+    console.log("=== INICIANDO SISTEMA DE PUSH ===");
+    console.log("ID do Tenant:", tenant?.id);
+
+    if (!tenant?.id) {
+      console.warn("Aviso: Tentativa de registrar sem ID de Tenant.");
+      toast.error('Identificação da empresa ausente. Aguarde um instante ou recarregue.');
+      return;
+    }
+
+    try {
+      console.log("Passo 1: Validando APIs do navegador...");
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        console.error("Este navegador não possui as APIs de Service Worker ou Push.");
+        toast.error('Este navegador não suporta notificações Push nativas.');
+        return;
+      }
+
+      console.log("Passo 2: Solicitando permissão para receber alertas...");
+      const permission = await Notification.requestPermission();
+      console.log("Resposta da permissão:", permission);
+      
+      if (permission !== 'granted') {
+        toast.info('Permissão para notificações não concedida.');
+        return;
+      }
+
+      console.log("Passo 3: Localizando Service Worker ativo...");
+      // Força um timeout se o Service Worker travar ou demorar para responder
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout: O Service Worker demorou muito para carregar.")), 5000))
+      ]) as ServiceWorkerRegistration;
+      console.log("Service Worker obtido com sucesso:", registration);
+      
+      console.log("Passo 4: Lendo chave pública VAPID...");
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; 
+      console.log("Status da chave VAPID:", vapidPublicKey ? "Localizada" : "Não encontrada (undefined)");
+      
+      if (!vapidPublicKey) {
+         toast.error('Chave de configuração VAPID ausente no ambiente.');
+         return;
+      }
+
+      console.log("Passo 5: Registrando assinatura com as chaves do navegador...");
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: vapidPublicKey
+      });
+      console.log("Assinatura obtida das chaves locais:", subscription);
+
+      const subJson = subscription.toJSON();
+
+      console.log("Passo 6: Buscando credenciais do usuário autenticado...");
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) console.error("Erro interno do Supabase Auth:", authError);
+      
+      if (!user) {
+        console.warn("Aviso: Nenhum usuário autenticado encontrado.");
+        toast.error('Sua sessão expirou. Faça o login novamente.');
+        return;
+      }
+      console.log("Usuário ativo localizado:", user.id);
+
+      console.log("Passo 7: Gravando dados no banco de dados...");
+      const { error: dbError } = await supabase.from('admin_push_subscriptions').upsert({
+        tenant_id: tenant.id, 
+        user_id: user.id, 
+        endpoint: subJson.endpoint,
+        auth: subJson.keys?.auth,
+        p256dh: subJson.keys?.p256dh
+      }, { onConflict: 'endpoint' }); 
+
+      if (dbError) {
+        console.error("Erro ao gravar dados no Supabase:", dbError);
+        throw dbError;
+      }
+
+      console.log("=== SISTEMA ATIVADO COM SUCESSO ===");
+      toast.success('Notificações push ativadas neste dispositivo!');
+
+    } catch (error: any) {
+      console.error('Falha crítica na ativação:', error);
+      toast.error(`Erro ao ativar: ${error.message || error}`);
+    }
+  };
+
   return (
-    <div className="relative">
+    // AJUSTADO: relative z-50 impede que overlays fiquem por cima do botão
+    <div className="relative z-50">
       <Button variant="ghost" size="icon" className="relative" onClick={() => setIsOpen(!isOpen)}>
         <Bell className="h-5 w-5 text-slate-600" />
         {notifications.length > 0 && (
@@ -119,12 +207,27 @@ export function NotificationBell() {
         <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center justify-between bg-slate-50 px-4 py-3 border-b border-slate-100">
             <h3 className="font-semibold text-slate-800">Notificações</h3>
-            {notifications.length > 0 && (
-              <button onClick={markAllAsRead} className="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1">
-                <Check className="h-3 w-3" /> Limpar tudo
+            
+            <div className="flex gap-3">
+              <button 
+                onClick={(e) => {
+                  e.stopPropagation(); // Evita que cliques fechem o dropdown prematuramente
+                  enablePushNotifications();
+                }}
+                className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2 py-1 rounded"
+                title="Ativar alertas neste dispositivo"
+              >
+                <Bell className="h-3 w-3" /> Ativar
               </button>
-            )}
+              
+              {notifications.length > 0 && (
+                <button onClick={markAllAsRead} className="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                  <Check className="h-3 w-3" /> Limpar tudo
+                </button>
+              )}
+            </div>
           </div>
+          
           <div className="max-h-[400px] overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="p-8 text-center text-slate-500">
