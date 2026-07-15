@@ -51,21 +51,26 @@ export function NotificationBell() {
           table: 'admin_notifications',
           filter: `tenant_id=eq.${tenant.id}`
         },
-        (payload) => {
+        async (payload) => {
           const newNotif = payload.new as Notification;
           setNotifications((prev) => [newNotif, ...prev]);
           
-          // --- ATUALIZAÇÃO: Adicionando autorização no Header ---
+          // --- ATUALIZAÇÃO FINAL: Header de Autenticação Completo ---
           const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-          fetch('https://pafbfgkncrfkrcjengot.supabase.co/functions/v1/send-admin-push', {
-            method: 'POST',
-            headers: { 
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${anonKey}` 
-            },
-            body: JSON.stringify({ record: newNotif })
-          }).catch((err) => console.error("Erro ao disparar push:", err));
+          try {
+            await fetch('https://pafbfgkncrfkrcjengot.supabase.co/functions/v1/send-admin-push', {
+              method: 'POST',
+              headers: { 
+                'Content-Type': 'application/json',
+                'apikey': anonKey || '',
+                'Authorization': `Bearer ${anonKey}` 
+              },
+              body: JSON.stringify({ record: newNotif })
+            });
+          } catch (err) {
+            console.error("Erro ao disparar push:", err);
+          }
 
           toast(newNotif.title, {
             description: newNotif.message,
