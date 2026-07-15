@@ -383,7 +383,7 @@ export default function ReportsPage() {
           ph, 
           chlorine, 
           alkalinity, 
-          description, // Busca a coluna correta do DB
+          description,
           water_condition,
           checklist,
           products_used,
