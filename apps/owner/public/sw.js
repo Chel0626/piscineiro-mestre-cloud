@@ -1,23 +1,28 @@
 // public/sw.js
+
 self.addEventListener('push', function (event) {
   if (event.data) {
     const data = event.data.json();
+    
     const options = {
       body: data.body,
-      icon: '/icon.png', // Coloque o caminho para o logo do Piscineiro Mestre aqui
-      badge: '/badge.png', // Um ícone monocromático pequeno
-      vibrate: [100, 50, 100],
+      icon: '/icon.png', // Se você tiver um ícone do app na pasta public, coloque o nome aqui
+      badge: '/icon.png',
+      vibrate: [200, 100, 200, 100, 200, 100, 200], // Faz o celular vibrar!
       data: {
-        dateOfArrival: Date.now(),
-        primaryKey: '2',
         url: data.url || '/'
-      },
+      }
     };
-    event.waitUntil(self.registration.showNotification(data.title, options));
+
+    event.waitUntil(
+      self.registration.showNotification(data.title, options)
+    );
   }
 });
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  event.waitUntil(clients.openWindow(event.notification.data.url));
+  event.waitUntil(
+    clients.openWindow(event.notification.data.url)
+  );
 });

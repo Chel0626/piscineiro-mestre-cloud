@@ -103,7 +103,7 @@ export function NotificationBell() {
     toast.success('Todas as notificações marcadas como lidas');
   };
 
-  // --- FUNÇÃO DE ATIVAÇÃO ATUALIZADA COM RASTREAMENTO NO CONSOLE ---
+  // --- FUNÇÃO DE ATIVAÇÃO ATUALIZADA COM RASTREAMENTO E INSTALAÇÃO DO SW ---
   const enablePushNotifications = async () => {
     console.log("=== INICIANDO SISTEMA DE PUSH ===");
     console.log("ID do Tenant:", tenant?.id);
@@ -131,8 +131,11 @@ export function NotificationBell() {
         return;
       }
 
-      console.log("Passo 3: Localizando Service Worker ativo...");
-      // Força um timeout se o Service Worker travar ou demorar para responder
+      console.log("Passo 3: Registrando e localizando Service Worker...");
+      // 1. Instala o arquivo sw.js que criamos na pasta public
+      await navigator.serviceWorker.register('/sw.js');
+      
+      // 2. Aguarda ele ficar pronto com timeout de segurança
       const registration = await Promise.race([
         navigator.serviceWorker.ready,
         new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout: O Service Worker demorou muito para carregar.")), 5000))
@@ -192,7 +195,6 @@ export function NotificationBell() {
   };
 
   return (
-    // AJUSTADO: relative z-50 impede que overlays fiquem por cima do botão
     <div className="relative z-50">
       <Button variant="ghost" size="icon" className="relative" onClick={() => setIsOpen(!isOpen)}>
         <Bell className="h-5 w-5 text-slate-600" />
@@ -211,7 +213,7 @@ export function NotificationBell() {
             <div className="flex gap-3">
               <button 
                 onClick={(e) => {
-                  e.stopPropagation(); // Evita que cliques fechem o dropdown prematuramente
+                  e.stopPropagation(); 
                   enablePushNotifications();
                 }}
                 className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2 py-1 rounded"
