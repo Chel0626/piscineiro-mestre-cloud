@@ -27,7 +27,6 @@ export function NotificationBell() {
   useEffect(() => {
     if (!tenant?.id) return;
 
-    // 1. Busca inicial
     const fetchNotifications = async () => {
       const { data } = await supabase
         .from('admin_notifications')
@@ -42,7 +41,6 @@ export function NotificationBell() {
 
     fetchNotifications();
 
-    // 2. Realtime Listener
     const channel = supabase
       .channel('realtime_notifications')
       .on(
@@ -57,13 +55,17 @@ export function NotificationBell() {
           const newNotif = payload.new as Notification;
           setNotifications((prev) => [newNotif, ...prev]);
           
-          // --- MÁGICA DO PUSH AQUI ---
-          // Ao receber o sinal, chamamos a Edge Function para disparar o Push
+          // --- ATUALIZAÇÃO: Adicionando autorização no Header ---
+          const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
           fetch('https://pafbfgkncrfkrcjengot.supabase.co/functions/v1/send-admin-push', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${anonKey}` 
+            },
             body: JSON.stringify({ record: newNotif })
-          }).catch(console.error);
+          }).catch((err) => console.error("Erro ao disparar push:", err));
 
           toast(newNotif.title, {
             description: newNotif.message,
@@ -82,7 +84,6 @@ export function NotificationBell() {
     };
   }, [tenant?.id, router]);
 
-  // ... (o restante das funções markAsRead e markAllAsRead continua igual)
   const markAsRead = async (id: string, url: string | null) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     await supabase.from('admin_notifications').update({ is_read: true }).eq('id', id);
@@ -98,7 +99,6 @@ export function NotificationBell() {
     toast.success('Todas as notificações marcadas como lidas');
   };
 
-  // ... (o retorno JSX permanece igual ao que você já tem)
   return (
     <div className="relative">
       <Button variant="ghost" size="icon" className="relative" onClick={() => setIsOpen(!isOpen)}>
