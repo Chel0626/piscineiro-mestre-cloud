@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { NotificationBell } from './NotificationBell';
 import { Button } from "@/components/ui/button";
 import { 
   Plus, 
@@ -10,7 +11,7 @@ import {
   LayoutDashboard, 
   Users, 
   Calendar, 
-  Activity, // <-- Ícone novo para Engajamento
+  Activity, 
   Settings, 
   LogOut,
   PackageSearch,
@@ -30,7 +31,7 @@ export function Header() {
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
     { name: 'Clientes', href: '/clients', icon: Users },
     { name: 'Roteiros', href: '/routes', icon: Calendar },
-    { name: 'Engajamento', href: '/engajamento', icon: Activity }, // <-- Item substituído aqui
+    { name: 'Engajamento', href: '/engajamento', icon: Activity },
     { name: 'Pedidos de Prod.', href: '/product-requests', icon: PackageSearch },
     { name: 'Preços', href: '/products', icon: BadgeDollarSign },
     { name: 'Configurações', href: '/settings', icon: Settings },
@@ -71,20 +72,25 @@ export function Header() {
           
           <div className="hidden md:block h-6 w-[1px] bg-border mx-2" />
           
-          <div className="hidden md:flex flex-col items-end mr-2">
-            <span className="text-xs font-bold text-primary">{tenant?.name}</span>
-            <span className="text-[10px] text-muted-foreground capitalize">{role}</span>
-          </div>
+          <div className="hidden md:flex items-center gap-4">
+            <div className="flex flex-col items-end">
+              <span className="text-xs font-bold text-primary">{tenant?.name}</span>
+              <span className="text-[10px] text-muted-foreground capitalize">{role}</span>
+            </div>
 
-          <Button variant="ghost" size="icon" onClick={() => signOut()} title="Sair">
-            <LogOut className="h-5 w-5 text-muted-foreground hover:text-destructive transition-colors" />
-          </Button>
+            {/* SININHO ADICIONADO AQUI (Versão Desktop) */}
+            <NotificationBell />
+
+            <Button variant="ghost" size="icon" onClick={() => signOut()} title="Sair">
+              <LogOut className="h-5 w-5 text-muted-foreground hover:text-destructive transition-colors" />
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Mobile Menu */}
       {isMenuOpen && (
-        <div className="md:hidden border-t py-4 space-y-2 animate-in slide-in-from-top-4 duration-200">
+        <div className="md:hidden border-t py-4 space-y-2 animate-in slide-in-from-top-4 duration-200 shadow-lg absolute w-full bg-background left-0 px-4">
           {navigation.map((item) => (
             <Link key={item.name} href={item.href} onClick={() => setIsMenuOpen(false)}>
               <Button
@@ -99,14 +105,20 @@ export function Header() {
               </Button>
             </Link>
           ))}
-          <div className="pt-4 border-t px-4 flex items-center justify-between">
+          <div className="pt-4 pb-2 border-t flex items-center justify-between gap-4">
             <div className="flex flex-col">
               <span className="text-sm font-bold text-primary">{tenant?.name}</span>
               <span className="text-xs text-muted-foreground capitalize">{role}</span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => signOut()}>
-              <LogOut className="mr-2 h-4 w-4" /> Sair
-            </Button>
+            
+            <div className="flex items-center gap-2">
+              {/* SININHO ADICIONADO AQUI (Versão Mobile) */}
+              <NotificationBell />
+
+              <Button variant="outline" size="sm" onClick={() => signOut()}>
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       )}
