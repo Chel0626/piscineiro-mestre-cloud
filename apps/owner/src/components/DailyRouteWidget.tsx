@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, Clock, Route, ChevronRight, Users } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Route } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 interface RouteStats {
   totalClients: number;
@@ -107,76 +108,92 @@ export function DailyRouteWidget() {
     fetchStats();
   }, [tenant]);
 
-  const progress = stats.totalClients > 0 ? (stats.completedClients / stats.totalClients) * 100 : 0;
+  // Dados do gráfico Donut
+  const donutData = [
+    { name: 'Pendentes', value: stats.pendingClients, color: '#ef4444' }, // Vermelho
+    { name: 'Concluídas', value: stats.completedClients, color: '#22c55e' } // Verde
+  ].filter(item => item.value > 0);
 
   if (loading) {
-    return <div className="animate-pulse h-32 bg-muted rounded-lg"></div>;
+    return <div className="animate-pulse h-[140px] bg-muted rounded-xl"></div>;
   }
 
   return (
     <Card 
-      className="cursor-pointer hover:shadow-md transition-all border-border hover:border-blue-300"
+      className="group overflow-visible flex flex-col justify-between relative shadow-sm hover:shadow-md transition-all cursor-pointer h-full"
       onClick={() => router.push('/routes')}
     >
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-              <Route className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+      <div className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 group-hover:text-blue-500 transition-colors z-10">
+        <Route className="h-5 w-5" />
+      </div>
+
+      <div className="p-5 flex-1 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex flex-col justify-between">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-4">
+            
+            {/* Gráfico Donut */}
+            <div className="h-[64px] w-[64px] flex-shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={donutData.length > 0 ? donutData : [{ value: 1, color: '#e2e8f0' }]}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={20}
+                    outerRadius={32}
+                    paddingAngle={0}
+                    dataKey="value"
+                    startAngle={90} 
+                    endAngle={-270} 
+                    stroke="none"
+                  >
+                    {donutData.length > 0 ? (
+                      donutData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))
+                    ) : (
+                      <Cell fill="#e2e8f0" /> 
+                    )}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
             </div>
+
+            {/* Títulos e Valores */}
             <div>
-              <h3 className="font-semibold text-foreground">Roteiros do Dia</h3>
-              <p className="text-xs text-muted-foreground">{todayName}</p>
+              <div className="text-sm text-slate-500 font-medium mb-1">
+                Roteiros ({todayName})
+              </div>
+              <div className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-baseline gap-1">
+                {stats.totalClients} <span className="text-sm font-normal text-slate-500">piscinas</span>
+              </div>
             </div>
+
           </div>
-          <ChevronRight className="h-5 w-5 text-muted-foreground" />
         </div>
 
-        {stats.totalClients === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma visita agendada para hoje.</p>
-        ) : (
-          <>
-            {/* Progress Bar */}
-            <div className="h-2 bg-muted rounded-full overflow-hidden mb-3">
-              <div 
-                className="h-full bg-green-500 transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
+        {/* Rodapé: Legenda com Quantidades Absolutas */}
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[13px] font-medium text-slate-600 dark:text-slate-400">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
+              {/* Quantidade em vez de porcentagem */}
+              <span>Concluídas ({stats.completedClients})</span>
             </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-4">
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-bold text-foreground">
-                  <Users className="h-4 w-4 text-blue-500" />
-                  {stats.totalClients}
-                </div>
-                <p className="text-xs text-muted-foreground">Total</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-bold text-green-600 dark:text-green-400">
-                  <CheckCircle2 className="h-4 w-4" />
-                  {stats.completedClients}
-                </div>
-                <p className="text-xs text-muted-foreground">Concluídas</p>
-              </div>
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-bold text-orange-600 dark:text-orange-400">
-                  <Clock className="h-4 w-4" />
-                  {stats.pendingClients}
-                </div>
-                <p className="text-xs text-muted-foreground">Pendentes</p>
-              </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
+              {/* Quantidade em vez de porcentagem */}
+              <span>Pendentes ({stats.pendingClients})</span>
             </div>
-
-            {stats.workersWithClients > 0 && (
-              <p className="text-xs text-muted-foreground mt-3 text-center">
-                {stats.workersWithClients} técnico{stats.workersWithClients > 1 ? 's' : ''} em rota hoje
-              </p>
-            )}
-          </>
-        )}
-      </CardContent>
+          </div>
+          
+          {stats.workersWithClients > 0 && (
+            <div className="text-xs text-slate-400 font-normal">
+              {stats.workersWithClients} téc. em rota
+            </div>
+          )}
+        </div>
+      </div>
     </Card>
   );
 }

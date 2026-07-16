@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Calendar, Loader2, ClipboardList, Package, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
+import { Users, Loader2, ClipboardList, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
 import { TeamList } from "@/components/TeamList";
 import { useBilling } from "@/hooks/useBilling";
 import { useClients } from "@/hooks/useClients";
@@ -12,6 +12,7 @@ import { usePayments } from "@/hooks/usePayments";
 import { PaymentNotifications } from "@/components/PaymentNotifications";
 import { DailyRouteWidget } from "@/components/DailyRouteWidget";
 import { TimeAttendanceWidget } from "@/components/TimeAttendanceWidget";
+import { ProductRequestsWidget } from "@/components/ProductRequestsWidget"; // <--- NOVO IMPORT AQUI
 import { Header } from "@/components/Header";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
@@ -21,13 +22,11 @@ export default function DashboardPage() {
   const { clients } = useClients();
   const { getPaymentStatus } = usePayments();
   
-  // Estado para controlar a abertura da gaveta de inadimplentes no card de Receita
   const [isRevenueExpanded, setIsRevenueExpanded] = useState(false);
 
   const { 
     totalMensal, 
     clientesAtivos, 
-    proximoVencimento,
   } = useBilling();
 
   useEffect(() => {
@@ -94,6 +93,7 @@ export default function DashboardPage() {
         {/* KPI Cards */}
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           
+          {/* Card 1: Total de Clientes */}
           <Card 
             className="cursor-pointer hover:bg-muted/50 hover:shadow-md transition-all group"
             onClick={() => router.push('/clients')}
@@ -108,13 +108,11 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Card 2: Receita Mensal Layout Novo - COM GAVETA INTERATIVA */}
+          {/* Card 2: Receita Mensal */}
           <Card className="group overflow-visible flex flex-col justify-between relative shadow-sm hover:shadow-md transition-all">
-            
-            {/* Seta de expansão posicionada absolutamente para interceptar apenas o clique dela */}
             <button
               onClick={(e) => {
-                e.stopPropagation(); // Evita que o clique vaze e acione o router.push('/revenue')
+                e.stopPropagation();
                 setIsRevenueExpanded(!isRevenueExpanded);
               }}
               className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors z-10"
@@ -123,7 +121,6 @@ export default function DashboardPage() {
               {isRevenueExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
             </button>
 
-            {/* Container Principal Clicável (Redireciona para /revenue) */}
             <div 
               className="p-5 flex-1 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex flex-col justify-between"
               onClick={() => router.push('/revenue')}
@@ -184,7 +181,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* GAVETA EXPANSÍVEL: As Notificações de Pagamento entram aqui! */}
             {isRevenueExpanded && (
               <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-4 animate-in slide-in-from-top-2 duration-200">
                 <PaymentNotifications />
@@ -192,16 +188,9 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Próximo Vencimento</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{proximoVencimento}</div>
-              <p className="text-xs text-muted-foreground">Data de corte</p>
-            </CardContent>
-          </Card>
+          {/* Card 3: O seu DailyRouteWidget entra aqui perfeitamente */}
+          <DailyRouteWidget />
+
         </div>
 
         {/* Action Cards */}
@@ -227,39 +216,21 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card 
-            onClick={() => router.push('/product-requests')}
-            className="bg-orange-50 border-orange-200 dark:bg-orange-950/20 dark:border-orange-900/50 cursor-pointer hover:shadow-md hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-all group"
-          >
-            <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 h-full">
-              <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-semibold text-orange-900 dark:text-orange-400 flex items-center gap-2">
-                  <Package className="h-5 w-5 sm:h-6 sm:w-6 text-orange-700 dark:text-orange-300" />
-                  Solicitações de Produtos
-                </h3>
-                <p className="text-sm sm:text-base text-orange-700 dark:text-orange-400/80">
-                  Gerencie as solicitações de produtos feitas pelos técnicos durante as visitas.
-                </p>
-              </div>
-              <div className="w-full sm:w-auto bg-orange-600 text-white px-4 py-2 rounded-md font-medium text-sm flex justify-center items-center gap-2 group-hover:bg-orange-700 transition-colors">
-                Ver Pedidos <ChevronRight className="h-4 w-4" />
-              </div>
-            </CardContent>
-          </Card>
+          {/* O novo card de produtos, já importado e renderizando */}
+          <ProductRequestsWidget />
+
         </div>
 
-        {/* Time Attendance Widget */}
-        <TimeAttendanceWidget />
-
-        {/* Daily Routes Widget */}
-        <DailyRouteWidget />
-
-        {/* Main Content Grid (Team List expandido por não precisar dividir com Notifications) */}
-        <div className="grid gap-4 grid-cols-1">
-          <div className="space-y-4">
+        {/* LADO A LADO: Ponto e Equipe dividindo a tela com os mesmos breakpoints dos Action Cards */}
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-2 items-start">
+          <div className="w-full overflow-hidden">
+            <TimeAttendanceWidget />
+          </div>
+          <div className="w-full overflow-hidden">
             <TeamList />
           </div>
         </div>
+        
       </main>
     </div>
   );
