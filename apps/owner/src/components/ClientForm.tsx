@@ -18,12 +18,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { IMaskInput } from 'react-imask';
 import { UseFormReturn } from 'react-hook-form';
 import { ClientFormData } from '@piscineiro/shared';
 import React from 'react';
-import { format } from 'date-fns';
+import { format, addMonths, parseISO } from 'date-fns'; // Ferramentas de Data
 
 interface ClientFormProps {
   form: UseFormReturn<ClientFormData>; 
@@ -32,18 +31,18 @@ interface ClientFormProps {
 
 export function ClientForm({ form, onSubmit }: ClientFormProps) {
   const daysOfWeek = [
-    'Segunda-feira',
-    'Terça-feira',
-    'Quarta-feira',
-    'Quinta-feira',
-    'Sexta-feira',
-    'Sábado',
-    'Domingo'
+    'Segunda-feira', 'Terça-feira', 'Quarta-feira', 
+    'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'
   ];
 
-  // Auto-calculate visitFrequency based on number of selected visitDays
+  // Observa o tipo de plano atual em tempo real para alterar o texto do label dinamicamente
+  const currentPlan = form.watch('planType');
+
+  // Auto-cálculos assistidos por IA
   React.useEffect(() => {
     const subscription = form.watch((value, { name }) => {
+      
+      // 1. Calcula a Frequência baseado nos dias clicados
       if (name === 'visitDays') {
         const selectedDaysCount = value.visitDays?.length || 0;
         let frequency: 'weekly' | 'biweekly' | 'monthly' = 'weekly';
@@ -53,9 +52,30 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
         } else if (selectedDaysCount >= 3) {
           frequency = 'monthly';
         }
-        
         form.setValue('visitFrequency', frequency);
       }
+
+      // 2. A MÁGICA DA RENOVAÇÃO: Calcula a próxima data de renovação
+      if (name === 'contractStartDate' || name === 'planType') {
+        const startDateStr = form.getValues('contractStartDate');
+        const plan = form.getValues('planType');
+
+        if (startDateStr && plan) {
+          try {
+            const startDate = parseISO(startDateStr);
+            let monthsToAdd = 1; // Padrão Mensal
+
+            if (plan === 'semestral') monthsToAdd = 6;
+            if (plan === 'anual') monthsToAdd = 12;
+
+            const renewalDate = addMonths(startDate, monthsToAdd);
+            form.setValue('nextRenewalDate', format(renewalDate, 'yyyy-MM-dd'));
+          } catch (e) {
+            console.error("Data inválida digitada");
+          }
+        }
+      }
+
     });
     return () => subscription.unsubscribe();
   }, [form]);
@@ -63,6 +83,7 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
   return (
     <Form {...form}>
       <form id="client-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4">
+        
         <FormField
           control={form.control}
           name="name"
@@ -70,7 +91,7 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
             <FormItem>
               <FormLabel className="text-sm font-medium">Nome Completo</FormLabel>
               <FormControl>
-                <Input placeholder="John Doe" {...field} className="text-sm" />
+                <Input placeholder="Nome do Cliente" {...field} className="text-sm" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -205,7 +226,12 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                 name="serviceValue"
                 render={({ field: { onChange, value, ...field } }) => (
                 <FormItem>
-                    <FormLabel className="text-sm font-medium">Valor Mensalidade</FormLabel>
+                    {/* LABEL DINÂMICO BASEADO NO PLANO */}
+                    <FormLabel className="text-sm font-medium">
+                      {currentPlan === 'semestral' ? 'Valor Total do Contrato (Semestral)' :
+                       currentPlan === 'anual' ? 'Valor Total do Contrato (Anual)' : 
+                       'Valor da Mensalidade'}
+                    </FormLabel>
                     <FormControl>
                     <IMaskInput
                         mask="R$ num"
@@ -223,7 +249,6 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                         value={value ? String(value) : ''}
                         unmask={true}
                         onAccept={(value) => {
-                            // Garante que o valor seja um número válido para o JS (ponto flutuante)
                             const numericValue = Number(value.replace(',', '.'));
                             onChange(isNaN(numericValue) ? 0 : numericValue);
                         }}
@@ -258,6 +283,69 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
                 )}
             />
         </div>
+
+        {/* NOVO BLOCO: Tipo de Plano e Datas de Contrato */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 border-t border-border pt-4 mt-2">
+            
+            <FormField
+              control={form.control}
+              name="planType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Tipo de Plano</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="text-sm">
+                        <SelectValue placeholder="Selecione o plano" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="mensal">Mensal</SelectItem>
+                      <SelectItem value="semestral">Semestral</SelectItem>
+                      <SelectItem value="anual">Anual</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="contractStartDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium">Início do Contrato</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} className="text-sm" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="nextRenewalDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-indigo-600 dark:text-indigo-400">Data de Renovação</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="date" 
+                      {...field} 
+                      className="text-sm bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 cursor-not-allowed" 
+                      disabled 
+                      title="Calculado automaticamente baseado no Tipo de Plano"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+        </div>
+
       </form>
     </Form>
   );

@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { addMonths, parseISO, format } from 'date-fns'; // Adicionado para cálculo de data inicial se necessário
 import { 
     ClientFormData, 
     clientFormSchema, 
@@ -47,6 +48,8 @@ export function useClients() {
             lastSandChange: '',
             nextSandChange: '',
             contractStartDate: '',
+            planType: 'mensal', // NOVO CAMPO
+            nextRenewalDate: '', // NOVO CAMPO
             type: 'monthly',
             workerId: undefined,
             chlorineType: undefined,
@@ -55,6 +58,11 @@ export function useClients() {
 
     const openFormToCreate = () => {
         setEditingClient(null);
+        
+        // Data de hoje e cálculo inicial para daqui 1 mês
+        const todayStr = new Date().toISOString().split('T')[0];
+        const nextMonthStr = format(addMonths(parseISO(todayStr), 1), 'yyyy-MM-dd');
+
         form.reset({
             name: '',
             address: '',
@@ -70,7 +78,9 @@ export function useClients() {
             filterSandKg: 0,
             lastSandChange: '',
             nextSandChange: '',
-            contractStartDate: new Date().toISOString().split('T')[0],
+            contractStartDate: todayStr,
+            planType: 'mensal',
+            nextRenewalDate: nextMonthStr,
             type: 'monthly',
             workerId: undefined,
             chlorineType: undefined,
@@ -79,11 +89,9 @@ export function useClients() {
     };
 
     const openFormToEdit = (client: any) => {
-        // Se o cliente vem do banco (snake_case), mapeamos para o formato do formulário
         const mappedClient = client.pool_volume !== undefined ? mapClientFromDB(client) : client;
         
         setEditingClient(client);
-        // Map client data to form
         form.reset({
             name: mappedClient.name,
             address: mappedClient.address,
@@ -100,6 +108,8 @@ export function useClients() {
             lastSandChange: mappedClient.lastSandChange || '',
             nextSandChange: mappedClient.nextSandChange || '',
             contractStartDate: mappedClient.contractStartDate || '',
+            planType: mappedClient.planType || 'mensal',
+            nextRenewalDate: mappedClient.nextRenewalDate || '',
             type: mappedClient.type || 'monthly',
             workerId: mappedClient.workerId || undefined,
             chlorineType: mappedClient.chlorineType || undefined,
@@ -131,20 +141,15 @@ export function useClients() {
 
         setIsSubmitting(true);
         try {
-            // Usa o mapeador compartilhado para garantir consistência
             const dbMappedData = mapClientToDB(data, user.id);
             
-            // Adiciona o tenant_id
             const dbData = {
                 ...dbMappedData,
                 tenant_id: tenant.id
             };
 
-            // Remove campos vazios que podem causar erro nas colunas de data/número
-            // Clean up undefined values
             const cleanData = Object.fromEntries(
                 Object.entries(dbData).map(([key, value]) => {
-                    // Strings vazias em campos de data devem ser null
                     if ((key.includes('date') || key.includes('change')) && value === '') {
                         return [key, null];
                     }
@@ -152,10 +157,7 @@ export function useClients() {
                 }).filter(([_, v]) => v !== undefined)
             );
 
-            console.log('Dados formatados para o banco:', JSON.stringify(cleanData, null, 2));
-
             if (editingClient) {
-                // Ao atualizar, removemos o tenant_id e o id (que o map não gera mas por segurança)
                 const { tenant_id, ...updateData } = cleanData;
                 
                 const result = await supabase
@@ -163,28 +165,17 @@ export function useClients() {
                     .update(updateData)
                     .eq('id', editingClient.id);
 
-                if (result.error) {
-                    console.error('ERRO SUPABASE UPDATE:', JSON.stringify(result.error, null, 2));
-                    // Adicionando detalhes do erro na mensagem para facilitar o debug
-                    throw new Error(`Supabase Update Error: ${result.error.message} - ${result.error.details || ''} - ${result.error.hint || ''}`);
-                }
+                if (result.error) throw new Error(result.error.message);
                 toast.success('Cliente atualizado com sucesso!');
             } else {
-                // Ao invés de inserir direto, mandamos para nossa API segura
                 const response = await fetch('/api/clientes', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(cleanData),
                 });
 
                 const result = await response.json();
-
-                if (!response.ok) {
-                    console.error('ERRO NA API DE INSERT:', result.error);
-                    throw new Error(`Erro ao criar cliente: ${result.error}`);
-                }
+                if (!response.ok) throw new Error(`Erro ao criar cliente: ${result.error}`);
                 
                 toast.success('Cliente criado com acesso gerado com sucesso!');
             }
@@ -192,9 +183,7 @@ export function useClients() {
             refreshClients();
             closeForm();
         } catch (error: any) {
-            console.error('Erro detalhado ao salvar cliente:', error);
-            const errorMessage = error.message || error.details || 'Erro desconhecido';
-            toast.error(`Erro ao salvar cliente: ${errorMessage}`);
+            toast.error(`Erro ao salvar cliente: ${error.message || 'Erro desconhecido'}`);
         } finally {
             setIsSubmitting(false);
         }
@@ -202,54 +191,20 @@ export function useClients() {
 
     const handleDelete = async () => {
         if (!clientToDelete) return;
-
         try {
-            const { error } = await supabase
-                .from('clients')
-                .delete()
-                .eq('id', clientToDelete);
-
-            if (error) {
-                console.error('Database error deleting client (raw):', error);
-                throw error;
-            }
-
+            const { error } = await supabase.from('clients').delete().eq('id', clientToDelete);
+            if (error) throw error;
             toast.success('Cliente excluído com sucesso!');
             refreshClients();
             closeAlert();
         } catch (error: any) {
-            console.error('Full catch error deleting client (raw):', error);
-            
-            // Log detalhado para o usuário ver no console
-            const errorReport = {
-                message: error?.message,
-                details: error?.details,
-                hint: error?.hint,
-                code: error?.code,
-                allKeys: Object.keys(error || {})
-            };
-            console.error('Error report:', errorReport);
-            
-            const detail = error.details || error.message || 'Erro de integridade no banco de dados (verifique dependências)';
-            toast.error(`Erro ao excluir cliente: ${detail}`);
+            toast.error(`Erro ao excluir cliente: ${error.message}`);
         }
     };
 
     return {
-        clients,
-        refreshClients,
-        form,
-        handleFormSubmit,
-        handleDelete,
-        openFormToEdit,
-        openFormToCreate,
-        closeForm,
-        openAlert,
-        closeAlert,
-        isSubmitting,
-        isFormOpen,
-        isAlertOpen,
-        editingClient,
-        authLoading,
+        clients, refreshClients, form, handleFormSubmit, handleDelete,
+        openFormToEdit, openFormToCreate, closeForm, openAlert, closeAlert,
+        isSubmitting, isFormOpen, isAlertOpen, editingClient, authLoading,
     };
 }
