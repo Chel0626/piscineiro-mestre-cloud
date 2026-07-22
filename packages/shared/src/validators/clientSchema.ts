@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-// Removemos z.coerce.number() para evitar conflitos de tipo com o zodResolver
+// Schema principal de validação do formulário de clientes
 export const clientFormSchema = z.object({
   name: z.string().min(2, { message: 'O nome deve ter no mínimo 2 caracteres.' }),
   address: z.string().min(5, { message: 'O endereço parece muito curto.' }),
@@ -10,16 +10,20 @@ export const clientFormSchema = z.object({
   poolVolume: z.number().min(0, { message: 'O volume não pode ser negativo.' }),
   serviceValue: z.number().min(0, { message: 'O valor não pode ser negativo.' }),
   
-  // Mudança: de visitDay para visitFrequency e visitDays
+  // Frequência e dias de visita
   visitFrequency: z.enum(['weekly', 'biweekly', 'monthly'], { message: "Por favor, selecione a frequência de visitas." }),
   visitDays: z.array(z.string()).min(1, { message: "Por favor, selecione pelo menos um dia da visita." })
     .max(4, { message: "Máximo de 4 dias por semana." }),
 
-  paymentDueDate: z.number().min(1, { message: "O dia do vencimento deve ser um número." })
+  paymentDueDate: z.number()
     .min(1, { message: "O dia deve ser entre 1 e 31." })
     .max(31, { message: "O dia deve ser entre 1 e 31." }),
 
-  // Campo opcional para armazenar a ordem dos clientes em cada dia
+  // Novos campos integrados de Plano e Renovação de Contrato
+  planType: z.enum(['mensal', 'semestral', 'anual']).optional().or(z.literal('')),
+  nextRenewalDate: z.string().optional().or(z.literal('')),
+
+  // Campos de controle de rota e histórico de reajuste
   routeOrder: z.record(z.string(), z.number()).optional(),
   reajusteHistory: z.array(z.object({
     date: z.string(),
@@ -31,18 +35,14 @@ export const clientFormSchema = z.object({
     reason: z.string().optional(),
   })).optional(),
 
-  // Campos do filtro (opcionais - nem toda piscina tem filtro)
+  // Filtro e tratamentos
   filterModel: z.string().optional().or(z.literal('')),
-  // Simplificando ao máximo: aceita number ou undefined.
-  // A conversão deve ser feita no componente (onChange) antes de chegar aqui.
   filterSandKg: z.number().optional(),
   lastSandChange: z.string().optional().or(z.literal('')),
   nextSandChange: z.string().optional().or(z.literal('')),
   
-  // Data de início do contrato
+  // Datas e metadados
   contractStartDate: z.string().optional(),
-  
-  // Tipo de cliente (ad-hoc ou monthly/undefined)
   type: z.string().optional(),
   coordinates: z.any().optional(),
   visitDay: z.string().optional(), // Deprecated
@@ -68,11 +68,11 @@ export const legacyClientSchema = z.object({
   paymentDueDate: z.number(),
 });
 
-// Exportamos o tipo inferido para manter a consistência em todo o app.
+// Tipos inferidos para manter a consistência em todo o app
 export type ClientFormData = z.infer<typeof clientFormSchema>;
 export type LegacyClientData = z.infer<typeof legacyClientSchema>;
 
-// Tipo extendido para incluir campos de pagamento (usado apenas na leitura de dados)
+// Tipo estendido para incluir campos de pagamento (usado na leitura de dados)
 export type ClientWithPayment = ClientFormData & {
   id: string;
   lastPaymentDate?: string;
@@ -85,5 +85,6 @@ export function migrateClientData(legacyData: LegacyClientData): ClientFormData 
     ...legacyData,
     visitFrequency: 'weekly' as const,
     visitDays: [legacyData.visitDay],
+    planType: 'mensal',
   };
 }

@@ -22,10 +22,15 @@ export const mapClientFromDB = (data: any): ClientFormData & { id: string; activ
     lastSandChange: data.last_sand_change || undefined,
     nextSandChange: data.next_sand_change || undefined,
     contractStartDate: data.contract_start_date || undefined,
+    
+    // Novos campos mapeados do Banco para o Front
+    planType: data.plan_type || 'mensal',
+    nextRenewalDate: data.next_renewal_date || undefined,
+
     paymentDueDate: data.payment_due_date || 10,
     type: data.type || 'residential',
     coordinates: data.coordinates || undefined,
-    active: data.active !== false, // Default to true if not specified
+    active: data.active !== false,
     lastPaymentDate: data.last_payment_date || undefined,
     paymentStatus: data.payment_status || undefined,
     chlorineType: data.chlorine_type || undefined,
@@ -44,13 +49,17 @@ export const mapClientToDB = (data: ClientFormData, userId: string) => ({
   pool_volume: data.poolVolume,
   service_value: data.serviceValue,
   visit_frequency: data.visitFrequency,
-  // visit_day desativado em favor de visit_days
   visit_days: data.visitDays,
   filter_model: data.filterModel,
   filter_sand_kg: data.filterSandKg,
   last_sand_change: data.lastSandChange,
   next_sand_change: data.nextSandChange,
   contract_start_date: data.contractStartDate,
+  
+  // Novos campos mapeados do Front para o Banco
+  plan_type: data.planType || null,
+  next_renewal_date: data.nextRenewalDate || null,
+
   payment_due_date: data.paymentDueDate,
   type: data.type,
   coordinates: data.coordinates,

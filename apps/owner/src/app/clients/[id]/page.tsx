@@ -14,6 +14,7 @@ import { ClientFormData } from '@piscineiro/shared';
 import { EquipmentCard, EquipmentData, MaintenanceEvent } from '@/components/EquipmentCard';
 import { FinancialCard, FinancialData } from '@/components/FinancialCard';
 import { toast } from 'sonner';
+import { UseFormReturn } from 'react-hook-form'; // Adicionado para corrigir a tipagem
 
 interface Visit {
     id: string;
@@ -32,7 +33,7 @@ export default function ClientDetailsPage() {
     const [visits, setVisits] = useState<Visit[]>([]);
     const [loading, setLoading] = useState(true);
 
-    // Reuse hook for editing logic
+    // Tipagem explícita adicionada aqui para corrigir o erro de build da Vercel
     const {
         form,
         handleFormSubmit,
@@ -40,7 +41,14 @@ export default function ClientDetailsPage() {
         closeForm,
         isFormOpen,
         isSubmitting
-    } = useClients();
+    } = useClients() as {
+        form: UseFormReturn<ClientFormData>;
+        handleFormSubmit: (data: ClientFormData) => Promise<void>;
+        openFormToEdit: (client: any) => void;
+        closeForm: () => void;
+        isFormOpen: boolean;
+        isSubmitting: boolean;
+    };
 
     useEffect(() => {
         if (client && shouldEdit && !isFormOpen) {
