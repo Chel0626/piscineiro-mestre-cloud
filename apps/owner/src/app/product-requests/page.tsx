@@ -17,7 +17,8 @@ import {
   User, 
   Calendar,
   ShoppingCart,
-  MapPin
+  MapPin,
+  Calculator
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { toast } from 'sonner';
@@ -35,7 +36,7 @@ interface ProductRequest {
   client_id: string;
   client_name: string;
   client_phone: string;
-  products: any[]; // Alterado para JSONB
+  products: any[]; // JSONB
   status: 'pending' | 'approved' | 'rejected' | 'completed';
   provided_by?: 'empresa' | 'cliente';
   created_at: string;
@@ -56,13 +57,15 @@ export default function ProductRequestsPage() {
   const router = useRouter();
   const { tenant } = useAuth();
   const [requests, setRequests] = useState<ProductRequest[]>([]);
+  const [catalogue, setCatalogue] = useState<any[]>([]); // Estado para guardar os preços dos produtos
   const [loading, setLoading] = useState(true);
 
   const fetchRequests = async () => {
     if (!tenant) return;
     
     try {
-      const { data, error } = await supabase
+      // 1. Busca as solicitações
+      const { data: requestsData, error: reqError } = await supabase
         .from('product_requests')
         .select(`
           *,
@@ -72,14 +75,33 @@ export default function ProductRequestsPage() {
         .eq('tenant_id', tenant.id)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      setRequests(data as any || []);
+      if (reqError) throw reqError;
+      setRequests(requestsData as any || []);
+
+      // 2. Busca o catálogo de produtos para pegar os preços atualizados
+      const { data: productsData, error: prodError } = await supabase
+        .from('products')
+        .select('id, name, price')
+        .eq('tenant_id', tenant.id);
+        
+      if (!prodError && productsData) {
+        setCatalogue(productsData);
+      }
+
     } catch (error: any) {
       console.error('Erro ao buscar solicitações:', JSON.stringify(error, null, 2));
       toast.error(`Erro ao carregar solicitações: ${error.message || ''}`);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Função auxiliar para descobrir o preço do item cruzando com o catálogo
+  const getItemPrice = (product: any) => {
+    if (typeof product === 'object' && product.price !== undefined) return Number(product.price);
+    const name = typeof product === 'object' ? product.name : product;
+    const catItem = catalogue.find(p => p.name === name);
+    return catItem ? Number(catItem.price) : 0;
   };
 
   const handleUpdateStatus = async (id: string, status: 'approved' | 'rejected', providedBy?: 'empresa' | 'cliente') => {
@@ -124,15 +146,25 @@ export default function ProductRequestsPage() {
     const products = request.products || [];
 
     let message = `Olá, ${clientName}, espero encontrar-lhe bem!\n`;
-    message += `Preciso dos seguintes produtos para a próxima manutenção:\n`;
+    message += `Abaixo está a relação de produtos necessários para a próxima manutenção da sua piscina:\n\n`;
+    
+    let total = 0;
     
     products.forEach((product: any) => {
       const name = typeof product === 'object' ? product.name : product;
-      const qty = typeof product === 'object' ? `(${product.quantity})` : '';
-      message += `- ${name} ${qty}\n`;
+      const qty = typeof product === 'object' ? (product.quantity || 1) : 1;
+      const price = getItemPrice(product);
+      const itemTotal = price * qty;
+      
+      total += itemTotal;
+      
+      const formattedItemTotal = itemTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      message += `✅ ${qty}x ${name} - ${formattedItemTotal}\n`;
     });
     
-    message += `\nPosso pegar ou você providencia?`;
+    const formattedTotal = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    message += `\n*Total estimado: ${formattedTotal}*\n`;
+    message += `\nPosso providenciar os produtos e enviar o link de pagamento, ou você prefere comprá-los por conta própria?`;
 
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
@@ -199,6 +231,13 @@ export default function ProductRequestsPage() {
     const config = statusConfig[request.status] || statusConfig.pending;
     const StatusIcon = config.icon;
 
+    // Calcula o total geral da solicitação
+    const requestTotal = (request.products || []).reduce((acc, curr) => {
+        const qty = typeof curr === 'object' ? (curr.quantity || 1) : 1;
+        const price = getItemPrice(curr);
+        return acc + (price * qty);
+    }, 0);
+
     return (
       <Card className={`border-l-4 ${
         request.status === 'pending' ? 'border-l-yellow-500' : 
@@ -232,35 +271,53 @@ export default function ProductRequestsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {/* Products List - Visual like PWA */}
           <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-lg p-3">
             <div className="flex items-center gap-2 mb-2">
               <ShoppingCart className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-medium text-slate-700">Produtos Solicitados</span>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {(request.products || []).map((product: any, index: number) => {
                 const name = typeof product === 'object' ? product.name : product;
-                const qty = typeof product === 'object' ? product.quantity : null;
+                const qty = typeof product === 'object' ? (product.quantity || 1) : 1;
+                const price = getItemPrice(product);
+                const itemTotal = price * qty;
                 
                 return (
                   <div 
                     key={index} 
-                    className="flex items-center justify-between bg-card rounded-md px-3 py-2 text-sm shadow-sm border"
+                    className="flex flex-col bg-card rounded-md px-3 py-2 text-sm shadow-sm border border-slate-200"
                   >
-                    <div className="flex items-center gap-2">
-                      <Package className="h-4 w-4 text-blue-500" />
-                      <span>{name}</span>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Package className="h-4 w-4 text-blue-500" />
+                        <span className="font-medium">{name}</span>
+                      </div>
+                      <span className="font-bold text-slate-700">
+                         {itemTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                      </span>
                     </div>
-                    {qty !== null && (
-                      <Badge variant="outline" className="font-bold border-blue-200 text-blue-700">
-                        {qty}
-                      </Badge>
-                    )}
+                    {/* Linha com Detalhe do Preço Unitário e Quantidade */}
+                    <div className="flex justify-between mt-1 text-xs text-muted-foreground">
+                        <span>{qty} {qty > 1 ? 'unidades' : 'unidade'}</span>
+                        <span>{price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} un</span>
+                    </div>
                   </div>
                 );
               })}
             </div>
+            
+            {/* TOTAL DO PEDIDO */}
+            <div className="flex justify-between items-center mt-3 pt-3 border-t border-slate-200">
+               <div className="flex items-center gap-1 text-slate-600">
+                   <Calculator className="h-4 w-4" />
+                   <span className="text-sm font-semibold">Total Estimado</span>
+               </div>
+               <span className="text-base font-bold text-blue-700">
+                   {requestTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+               </span>
+            </div>
+
           </div>
 
           {/* Technician Info */}
@@ -279,7 +336,7 @@ export default function ProductRequestsPage() {
                 className="w-full border-green-600 text-green-600 hover:bg-green-50"
                 onClick={() => handleSendWhatsApp(request)}
               >
-                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
+                <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp c/ Orçamento
               </Button>
               <div className="flex gap-2 w-full">
                 <DropdownMenu>
@@ -298,7 +355,7 @@ export default function ProductRequestsPage() {
                     >
                       <div className="flex flex-col">
                         <span className="font-bold">🏢 Empresa</span>
-                        <span className="text-[10px] text-muted-foreground">Piscineiro leva o produto</span>
+                        <span className="text-[10px] text-muted-foreground">Empresa leva e cobra</span>
                       </div>
                     </DropdownMenuItem>
                     <DropdownMenuItem 
@@ -336,7 +393,7 @@ export default function ProductRequestsPage() {
                 className="w-full bg-green-600 hover:bg-green-700"
                 onClick={() => handleCompleteRequest(request.id)}
               >
-                <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir
+                <CheckCircle2 className="mr-1 h-3 w-3" /> Concluir Entrega
               </Button>
             </>
           )}
@@ -347,7 +404,7 @@ export default function ProductRequestsPage() {
               className="w-full"
               onClick={() => handleSendWhatsApp(request)}
             >
-              <MessageCircle className="mr-1 h-3 w-3" /> Enviar WhatsApp
+              <MessageCircle className="mr-1 h-3 w-3" /> Reenviar WhatsApp
             </Button>
           )}
         </CardFooter>
