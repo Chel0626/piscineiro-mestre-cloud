@@ -41,7 +41,6 @@ interface ProductSuggestion {
   unit: string;
 }
 
-
 const formSchema = z.object({
   waterCondition: z.enum(['cristalina', 'turva', 'verde', 'leitosa'], { message: 'Selecione a condição da água.' }),
   ph: z.coerce.number().min(0, { message: 'pH inválido.' }),
@@ -627,16 +626,27 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     let message = `🏊 Relatório da Manutenção - ${client.name}\n`;
     message += `\n📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
     if (data.departureTime) message += `⏰ *Saída:* ${data.departureTime}\n`;
+    
     message += `\n💧 Parâmetros da Água:\n`;
     if (data.ph) message += `• pH: ${data.ph} (Ideal: 7,2 - 7,6)\n`;
     if (data.cloro) message += `• Cloro: ${data.cloro} ppm (Ideal: 1 - 3 ppm)\n`;
     if (data.alcalinidade) message += `• Alcalinidade: ${data.alcalinidade} ppm (Ideal: 80 - 120 ppm)\n`;
     if (data.waterCondition) message += `• Condição: ${data.waterCondition}\n`;
+    
     if (data.checklist) message += `\n🔄 Processos Realizados:\n${data.checklist}\n`;
     if (data.productsUsed) message += `\n🧪 Produtos Utilizados:\n${data.productsUsed}\n`;
-    if (data.productsToRequest) message += `\n📦 Solicitação de Produtos:\n${data.productsToRequest}\n`;
-    if (data.notes) message += `\n📝 Obs:\n${data.notes}\n`;
+    
+    // --- CONSTRUÇÃO DA SOLICITAÇÃO DE PRODUTOS CORRIGIDA ---
+    if (data.productsToRequest || data.other_products) {
+      message += `\n📦 Solicitação de Produtos:\n`;
+      if (data.productsToRequest) message += `${data.productsToRequest}\n`;
+      // Adiciona o campo other_products se ele existir
+      if (data.other_products) message += `*Obs do Pedido:* ${data.other_products}\n`;
+    }
+    
+    if (data.notes) message += `\n📝 Obs Geral:\n${data.notes}\n`;
     if (data.photo_url) message += `\n📸 Foto da Piscina:\n${data.photo_url}\n`;
+    
     message += `\n✅ Visita concluída!\n`;
     message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
     
@@ -818,7 +828,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 onClick={() => {
                   setIsAbsent(true);
                   setStep(5);
-                  form.setValue('description', 'CLIENTE AUSENTE - Não foi possível realizar a manutenção completa.');
+                  form.setValue('notes', 'CLIENTE AUSENTE - Não foi possível realizar a manutenção completa.');
                 }}
                 className="w-full h-12 text-base font-bold border-orange-500 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30"
               >

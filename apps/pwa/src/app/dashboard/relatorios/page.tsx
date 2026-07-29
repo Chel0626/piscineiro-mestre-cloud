@@ -36,7 +36,6 @@ export default function ReportsPage() {
         setLoading(true);
         
         // REQUISIÇÃO ÚNICA (O N+1 morre aqui)
-        // Busca os clientes e junta com as visitas mais recentes deles, limitando a 10 visitas por cliente
         const { data: clientsData, error } = await supabase
           .from('clients')
           .select(`
@@ -46,11 +45,13 @@ export default function ReportsPage() {
             reports:visits (
               id,
               date,
+              water_condition, 
               ph,
               chlorine,
               alkalinity,
               checklist,
               products_used,
+              products_to_request, 
               description,
               photo_url,
               departure_time
@@ -82,7 +83,7 @@ export default function ReportsPage() {
     }
 
     fetchLatestReports();
-  }, [tenant?.id]); // Dependência corrigida para não gerar loops
+  }, [tenant?.id]);
 
   const handleSendWhatsApp = async (report: any, clientName: string, clientPhone: string) => {
     try {
@@ -112,21 +113,29 @@ export default function ReportsPage() {
       
       const reportDate = new Date(report.date).toLocaleDateString('pt-BR');
       
-      let message = `🏊 *Relatório de Visita - ${clientName}*\n`;
-      message += `📅 Data: ${reportDate}\n`;
-      if (report.departure_time) message += `⏰ Saída: ${report.departure_time}\n`;
+      let message = `🏊 Relatório da Manutenção - ${clientName}\n`;
+      message += `\n📅 Data: ${reportDate}\n`;
+      if (report.departure_time) message += `⏰ *Saída:* ${report.departure_time}\n`;
       
-      message += `\n💧 *Parâmetros:*\n`;
-      if (report.ph) message += `• pH: ${report.ph}\n`;
-      if (report.chlorine) message += `• Cloro: ${report.chlorine} ppm\n`;
-      if (report.alkalinity) message += `• Alcalinidade: ${report.alkalinity} ppm\n`;
+      message += `\n💧 Parâmetros da Água:\n`;
+      if (report.ph) message += `• pH: ${report.ph} (Ideal: 7,2 - 7,6)\n`;
+      if (report.chlorine) message += `• Cloro: ${report.chlorine} ppm (Ideal: 1 - 3 ppm)\n`;
+      if (report.alkalinity) message += `• Alcalinidade: ${report.alkalinity} ppm (Ideal: 80 - 120 ppm)\n`;
+      if (report.water_condition) message += `• Condição: ${report.water_condition}\n`;
       
-      if (report.checklist) message += `\n🔄 *Serviços:*\n${report.checklist}\n`;
-      if (report.products_used) message += `\n🧪 *Produtos:*\n${report.products_used}\n`;
-      if (report.description) message += `\n📝 *Obs:* ${report.description}\n`;
-      if (report.photo_url) message += `\n📸 *Foto:* ${report.photo_url}\n`;
+      if (report.checklist) message += `\n🔄 Processos Realizados:\n${report.checklist}\n`;
+      if (report.products_used) message += `\n🧪 Produtos Utilizados:\n${report.products_used}\n`;
       
-      message += `\n✅ Visita concluída!`;
+      if (report.products_to_request) {
+        message += `\n📦 Solicitação de Produtos:\n${report.products_to_request}\n`;
+      }
+      
+      if (report.description) message += `\n📝 Obs Geral:\n${report.description}\n`;
+      
+      if (report.photo_url) message += `\n📸 Foto da Piscina:\n${report.photo_url}\n`;
+      
+      message += `\n✅ Visita concluída!\n`;
+      message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
       
       const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
       window.open(whatsappUrl, '_blank');
