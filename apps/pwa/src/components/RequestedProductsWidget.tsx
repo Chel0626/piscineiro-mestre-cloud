@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, ChevronDown, ChevronUp, CheckCircle, PackageSearch, User, Scissors } from 'lucide-react';
+import { ShoppingCart, ChevronDown, ChevronUp, CheckCircle, PackageSearch, User, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -13,8 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 
 interface RequestItem {
@@ -212,38 +218,32 @@ export function RequestedProductsWidget() {
       </CardHeader>
       {isOpen && (
         <CardContent className="space-y-4 pt-1">
-          {/* Filtro de Dias da Semana */}
-          <div className="flex gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar scroll-smooth">
-            <button
-              onClick={() => setSelectedDay('all')}
-              className={cn(
-                "whitespace-nowrap px-4 py-1.5 rounded-full text-xs font-bold transition-all border",
-                selectedDay === 'all'
-                  ? "bg-blue-600 text-white border-blue-600 shadow-md scale-105"
-                  : "bg-white dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700 hover:border-blue-300"
-              )}
-            >
-              Todos ({requests.length})
-            </button>
-            {DAYS_OF_WEEK.map(day => {
-              const count = requests.filter(r => r.visitDays.includes(day)).length;
-              if (count === 0) return null; // Opcional: só mostrar dias com solicitações
+          {/* Filtro de Dias da Semana em Formato Select */}
+          <div className="bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 ml-2">
+              <Filter className="h-4 w-4" />
+              Dia
+            </div>
+            <Select value={selectedDay} onValueChange={setSelectedDay}>
+              <SelectTrigger className="bg-slate-50 dark:bg-slate-800 border-none h-9 w-[160px] sm:w-[200px] rounded-lg font-bold text-xs focus:ring-1 focus:ring-blue-500">
+                <SelectValue placeholder="Selecione o dia" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all" className="font-bold h-10 text-xs">
+                  Todos ({requests.length})
+                </SelectItem>
+                {DAYS_OF_WEEK.map(day => {
+                  const count = requests.filter(r => r.visitDays.includes(day)).length;
+                  if (count === 0) return null; // Esconde dias sem solicitações
 
-              return (
-                <button
-                  key={day}
-                  onClick={() => setSelectedDay(day)}
-                  className={cn(
-                    "whitespace-nowrap px-4 py-1.5 rounded-full text-xs font-bold transition-all border",
-                    selectedDay === day
-                      ? "bg-blue-600 text-white border-blue-600 shadow-md scale-105"
-                      : "bg-white dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700 hover:border-blue-300"
-                  )}
-                >
-                  {day.split('-')[0]} ({count})
-                </button>
-              );
-            })}
+                  return (
+                    <SelectItem key={day} value={day} className="font-bold h-10 text-xs">
+                      {day.split('-')[0]} ({count})
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1 no-scrollbar">
@@ -254,7 +254,6 @@ export function RequestedProductsWidget() {
             ) : sortedRequests.map(request => {
               const isWorkerLeads = request.status === 'approved' && request.providedBy === 'empresa';
               const isPending = request.status === 'pending' || (request.status === 'approved' && !request.providedBy);
-              const isClientLeads = request.status === 'approved' && request.providedBy === 'cliente';
 
               return (
                 <div 
