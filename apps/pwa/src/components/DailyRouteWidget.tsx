@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench, MapPin as MapPinIcon, Clock } from 'lucide-react';
+import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
@@ -102,13 +102,12 @@ function SortableClientCard({
           : 'bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700'
       }`}
     >
-      {/* Cabeçalho clicável - toda área é clicável para abrir o checkout, exceto o chevron */}
+      {/* Cabeçalho clicável */}
       <div
         onClick={onCheckout}
         className="flex items-center justify-between gap-3 p-4 cursor-pointer hover:bg-white/50 dark:hover:bg-gray-700/30 active:bg-white/80 dark:active:bg-gray-700/50 transition-colors"
       >
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          {/* Indicador visual circular com seta - clique aqui para expandir */}
           <div 
             onClick={(e) => {
               e.stopPropagation();
@@ -172,7 +171,6 @@ function SortableClientCard({
           </div>
         </div>
         
-        {/* Indicador de arrastar (apenas visual) */}
         <div 
           {...attributes}
           {...listeners}
@@ -185,7 +183,6 @@ function SortableClientCard({
         </div>
       </div>
 
-      {/* Conteúdo expandido */}
       {isExpanded && (
         <div className="px-4 pb-4 space-y-3 border-t border-gray-200 dark:border-gray-700 pt-3">
           <div className="p-3 rounded bg-white dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm space-y-1">
@@ -241,10 +238,8 @@ export function DailyRouteWidget() {
   const { user, tenant, role } = useAuth();
   const { getClientsForDay, isClientMovedAway } = useAppTemporaryReschedule();
 
-  // Permitir acesso para owner, solo e worker
   const canReschedule = role === 'owner' || role === 'solo' || role === 'worker';
   
-  // Estados
   const [visitedToday, setVisitedToday] = useState<Set<string>>(new Set());
   const [showAllPending, setShowAllPending] = useState(false);
   const [showAllCompleted, setShowAllCompleted] = useState(false);
@@ -254,106 +249,20 @@ export function DailyRouteWidget() {
   const [items, setItems] = useState<string[]>([]);
   const isFirstLoad = useRef(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const lastLoadTimeRef = useRef<number>(0); // Cache timestamp usando ref
-  const lastLoadDateRef = useRef<string>(''); // Data da última carga
+  const lastLoadTimeRef = useRef<number>(0); 
+  const lastLoadDateRef = useRef<string>(''); 
   
-  // Modal de checkout
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   
-  // Modal de serviço avulso
   const [avulsoModalOpen, setAvulsoModalOpen] = useState(false);
   const [selectedAvulsoService, setSelectedAvulsoService] = useState<DailyClient | null>(null);
   
-  // Estados para Roteiro Temporário
   const [showSearchDialog, setShowSearchDialog] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [temporaryClients, setTemporaryClients] = useState<Set<string>>(new Set());
   const [scheduledServices, setScheduledServices] = useState<DailyClient[]>([]);
-  
-  // Point Tracking state
-  const [isClockedIn, setIsClockedIn] = useState(false);
-  const [lastEntry, setLastEntry] = useState<any>(null);
-  const [isClocking, setIsClocking] = useState(false);
 
-  // Carregar status do ponto
-  useEffect(() => {
-    const checkClockStatus = async () => {
-      if (!user) return;
-      
-      try {
-        const { data, error } = await supabase
-          .from('time_entries')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('timestamp', { ascending: false })
-          .limit(1);
-
-        if (data && data.length > 0) {
-          const last = data[0];
-          setLastEntry(last);
-          setIsClockedIn(last.type === 'clock_in');
-        }
-      } catch (err) {
-        console.error("Erro ao carregar status do ponto:", err);
-      }
-    };
-    checkClockStatus();
-  }, [user]);
-
-  const handleClockToggle = async () => {
-    if (isClocking) return;
-    setIsClocking(true);
-    
-    if (!navigator.geolocation) {
-      toast.error("Geolocalização não suportada.");
-      setIsClocking(false);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          const { latitude, longitude, accuracy } = position.coords;
-          const newType = isClockedIn ? 'clock_out' : 'clock_in';
-          
-          const { data, error } = await supabase
-            .from('time_entries')
-            .insert({
-              user_id: user.id,
-              tenant_id: tenant?.id,
-              type: newType,
-              latitude,
-              longitude,
-              accuracy,
-              timestamp: new Date().toISOString()
-            })
-            .select()
-            .single();
-
-          if (error) throw error;
-
-          setIsClockedIn(newType === 'clock_in');
-          setLastEntry(data);
-          toast.success(newType === 'clock_in' ? "Ponto batido! Bom trabalho." : "Ponto encerrado. Até logo!");
-        } catch (error) {
-          console.error(error);
-          toast.error("Erro ao registrar ponto.");
-        } finally {
-          setIsClocking(false);
-        }
-      },
-      (error) => {
-        let msg = "Erro ao obter localização.";
-        if (error.code === 1) msg = "Permissão de localização negada. Por favor, habilite o GPS.";
-        toast.error(msg);
-        setIsClocking(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  };
-
-  // Drag & drop
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
@@ -363,14 +272,13 @@ export function DailyRouteWidget() {
 
   const today = getCurrentDayName();
 
-  // Carregar visitas do dia com cache inteligente
   useEffect(() => {
     const loadVisitedToday = async (forceReload = false) => {
       if (!user || !tenant || clients.length === 0) return;
 
       const now = Date.now();
       const currentDate = format(new Date(), 'yyyy-MM-dd');
-      const CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
+      const CACHE_DURATION = 5 * 60 * 1000; 
       
       const dayChanged = lastLoadDateRef.current !== currentDate;
       
@@ -411,7 +319,6 @@ export function DailyRouteWidget() {
     }
   }, [authLoading, clients, user, tenant]);
 
-  // Carregar serviços avulsos agendados para hoje
   useEffect(() => {
     if (!user || !tenant) return;
     
@@ -445,7 +352,6 @@ export function DailyRouteWidget() {
         })) as unknown as DailyClient[];
         setScheduledServices(services);
         
-        // Também atualizar o status de visitados para os avulsos concluídos
         const completedAvulsoIds = data
           .filter(item => item.details?.status === 'completed')
           .map(item => item.id);
@@ -474,19 +380,16 @@ export function DailyRouteWidget() {
     };
   }, [user, tenant]);
 
-  // Função para forçar atualização manual
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    lastLoadTimeRef.current = 0; // Invalida cache
+    lastLoadTimeRef.current = 0; 
     
-    // Recarregar dados
     if (user && tenant && clients.length > 0) {
       const visitedIds = new Set<string>();
       const todayStart = startOfDay(new Date()).toISOString();
       const todayEnd = endOfDay(new Date()).toISOString();
 
       try {
-        // Usar tabela 'visits' em vez da view 'client_visits' (que não tem user_id)
         const { data: visits, error } = await supabase
           .from('visits')
           .select('client_id')
@@ -501,7 +404,6 @@ export function DailyRouteWidget() {
           visits.forEach(v => visitedIds.add(v.client_id));
         }
 
-        // Também buscar avulsos concluídos
         const { data: avulsos } = await supabase
           .from('ad_hoc_clients')
           .select('id')
@@ -526,15 +428,11 @@ export function DailyRouteWidget() {
     setIsRefreshing(false);
   };
 
-  // Carregar ordem salva
   useEffect(() => {
     const loadOrder = async () => {
       if (!user) return;
 
-      // Calcular clientes que deveriam estar no roteiro de hoje
       const originalClients = clients.filter(client => {
-        // Se houver um workerId definido, o cliente só aparece para esse worker específico
-        // Se não houver workerId, o cliente aparece para o dono/solo (fluxo atual)
         if (role === 'worker' && client.workerId !== user.id) {
           return false;
         }
@@ -567,17 +465,12 @@ export function DailyRouteWidget() {
         const savedOrder = (data.client_order as string[]) || [];
         const savedTemporary = (data.temporary_clients as string[]) || [];
         
-        // Restaurar temporários
         if (savedTemporary.length > 0) {
            setTemporaryClients(new Set(savedTemporary));
         }
         
-        // Mesclar ordem salva com clientes atuais
-        // 1. Manter a ordem salva, mas remover IDs que não deveriam mais estar aqui (ex: movidos para outro dia depois de salvar)
-        // NOTA: Para temporários, eles não estão em currentDayClientIds, então precisamos garantir que eles não sejam removidos se estiverem em savedTemporary
         const validSavedOrder = savedOrder.filter(id => currentDayClientIds.includes(id) || savedTemporary.includes(id));
         
-        // 2. Adicionar novos clientes que apareceram depois (ex: temporários adicionados agora)
         const newClients = currentDayClientIds.filter(id => !savedOrder.includes(id));
         
         setItems([...validSavedOrder, ...newClients]);
@@ -592,7 +485,6 @@ export function DailyRouteWidget() {
     }
   }, [authLoading, clients, getClientsForDay, isClientMovedAway, scheduledServices, user]);
 
-  // Salvar ordem quando mudar
   useEffect(() => {
     const saveOrder = async () => {
       if (isFirstLoad.current) {
@@ -625,10 +517,8 @@ export function DailyRouteWidget() {
     }
   }, [items, temporaryClients, user]);
 
-  // Obter clientes do dia
   const allDailyClients: DailyClient[] = (() => {
     const originalClients = clients.filter(client => {
-      // Se houver um workerId definido, o cliente só aparece para esse worker específico no PWA
       if (role === 'worker' && client.workerId !== user?.id) {
         return false;
       }
@@ -654,7 +544,6 @@ export function DailyRouteWidget() {
       }
     });
 
-    // Adicionar clientes temporários
     const temporaryClientsList: DailyClient[] = clients
       .filter(c => temporaryClients.has(c.id))
       .map(c => ({ ...c, isTemporary: true as const }));
@@ -662,16 +551,14 @@ export function DailyRouteWidget() {
     return [...originalClients, ...rescheduledClients, ...temporaryClientsList, ...scheduledServices];
   })();
 
-  // Função para adicionar cliente temporário ao roteiro
   const handleAddTemporaryClient = (clientId: string) => {
     setTemporaryClients(prev => new Set([...prev, clientId]));
-    setItems(prev => [...prev, clientId]); // Adiciona ao final da lista ordenada
+    setItems(prev => [...prev, clientId]); 
     setSearchQuery('');
     setShowSearchDialog(false);
     toast.success('Cliente adicionado ao roteiro temporário');
   };
 
-  // Filtrar clientes disponíveis para busca (todos exceto os que já estão no roteiro)
   const availableClientsForSearch = clients.filter(client => {
     if (!client || !client.id) return false;
     const isInDailyRoute = allDailyClients.some(c => c && c.id === client.id);
@@ -679,7 +566,6 @@ export function DailyRouteWidget() {
     return !isInDailyRoute && !isTemporary;
   });
 
-  // Filtrar clientes pela busca
   const filteredClients = searchQuery.trim()
     ? availableClientsForSearch.filter(client =>
         client && (
@@ -714,13 +600,11 @@ export function DailyRouteWidget() {
 
   const handleFinalize = async (clientId: string) => {
     console.log('🔥 Finalizando visita para cliente:', clientId);
-    setLoadingClientId(clientId); // Mostrar loading
+    setLoadingClientId(clientId); 
     try {
-      // Verifica se é um serviço avulso
       const isAvulso = scheduledServices.some(s => s.id === clientId);
       
       if (isAvulso) {
-        // Atualiza o status do serviço avulso
         const { data: currentService } = await supabase
             .from('ad_hoc_clients')
             .select('details')
@@ -733,7 +617,6 @@ export function DailyRouteWidget() {
             details: { ...currentDetails, status: 'completed' }
         }).eq('id', clientId);
       } else {
-        // Adiciona visita simples sem dados detalhados para clientes normais
         await supabase.from('visits').insert({
             client_id: clientId,
             user_id: user?.id,
@@ -743,16 +626,15 @@ export function DailyRouteWidget() {
         });
       }
 
-      // Adicionar cliente à lista de visitados
       setVisitedToday(prev => new Set(prev).add(clientId));
-      lastLoadTimeRef.current = 0; // Invalida cache
+      lastLoadTimeRef.current = 0; 
       
       toast.success('Visita finalizada com sucesso!');
     } catch (error) {
       console.error('Erro ao finalizar visita:', error);
       toast.error('Erro ao finalizar visita');
     } finally {
-      setLoadingClientId(null); // Remover loading
+      setLoadingClientId(null); 
     }
   };
 
@@ -781,7 +663,6 @@ export function DailyRouteWidget() {
     );
   }
 
-  // Ordenar clientes conforme ordem salva
   const orderedClients = items
     .map(id => allDailyClients.find(c => c && c.id === id))
     .filter((c): c is DailyClient => !!c);
@@ -829,52 +710,7 @@ export function DailyRouteWidget() {
 
         {isExpanded && (
           <CardContent>
-            {/* Registro de Ponto */}
-            <div className="mb-6 p-4 bg-blue-50 dark:bg-indigo-900/10 rounded-xl border border-blue-200 dark:border-indigo-800/40 flex items-center justify-between gap-3">
-              <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-blue-800/70 dark:text-indigo-400 uppercase tracking-widest mb-1">
-                  Ponto Mobile
-                </span>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${isClockedIn ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse' : 'bg-slate-400'}`} />
-                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    {isClockedIn ? 'TRABALHANDO' : 'FORA DE SERVIÇO'}
-                  </span>
-                </div>
-                {lastEntry && (
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                    {lastEntry.type === 'clock_in' ? 'Início' : 'Fim'}: {new Date(lastEntry.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                )}
-              </div>
-              
-              <Button
-                variant={isClockedIn ? "destructive" : "default"}
-                size="sm"
-                onClick={handleClockToggle}
-                disabled={isClocking}
-                className={cn(
-                  "h-10 px-5 shadow-md font-bold transition-all active:scale-95",
-                  !isClockedIn && "bg-indigo-600 hover:bg-indigo-700 text-white border-b-4 border-indigo-800"
-                )}
-              >
-                {isClocking ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : isClockedIn ? (
-                  <>
-                    <Clock className="mr-2 h-4 w-4" />
-                    ENCERRAR
-                  </>
-                ) : (
-                  <>
-                    <MapPinIcon className="mr-2 h-4 w-4" />
-                    BATER PONTO
-                  </>
-                )}
-              </Button>
-            </div>
 
-            {/* Botão Roteiro Temporário - apenas para Owner e Solo */}
             {canReschedule && (
               <div className="mb-6">
                 <Button
@@ -889,7 +725,6 @@ export function DailyRouteWidget() {
               </div>
             )}
 
-            {/* Clientes pendentes */}
             {pendingClients.length > 0 && (
               <div className="space-y-3 mb-6">
                 <h4 className="text-sm font-medium text-gray-600 dark:text-gray-300">Pendentes</h4>
@@ -933,7 +768,6 @@ export function DailyRouteWidget() {
               </div>
             )}
 
-            {/* Clientes concluídos */}
             {completedClients.length > 0 && (
               <div className="space-y-3">
                 <h4 className="text-sm font-medium text-gray-600 dark:text-gray-300">Concluídos</h4>
@@ -969,13 +803,11 @@ export function DailyRouteWidget() {
         )}
       </Card>
 
-      {/* Modal de checkout */}
       <CheckoutModal
         isOpen={checkoutModalOpen}
         onClose={() => setCheckoutModalOpen(false)}
         clientId={selectedClientId}
         onSuccess={(photoUrl) => {
-          // Adicionar cliente à lista de visitados quando finalizar com sucesso
           if (selectedClientId) {
             console.log('✅ Checkout concluído com sucesso para:', selectedClientId);
             setVisitedToday(prev => {
@@ -983,16 +815,11 @@ export function DailyRouteWidget() {
               next.add(selectedClientId);
               return next;
             });
-            lastLoadTimeRef.current = 0; // Invalida cache para próxima carga automática
-            
-            // NÃO chamamos handleRefresh aqui para evitar race condition que sobrescreve
-            // o estado local setVisitedToday com dados do banco que podem ainda estar indexando.
-            // O estado local já garante que o cliente suma de "Pendentes" e vá para "Concluídos".
+            lastLoadTimeRef.current = 0; 
           }
         }}
       />
 
-      {/* Modal de Serviço Avulso (Edição/Finalização) */}
       <ClienteAvulsoModal
         isOpen={avulsoModalOpen}
         onClose={() => {
@@ -1002,7 +829,6 @@ export function DailyRouteWidget() {
         existingService={selectedAvulsoService}
       />
 
-      {/* Dialog de Busca de Clientes Temporários */}
       <Dialog open={showSearchDialog} onOpenChange={setShowSearchDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>

@@ -11,8 +11,7 @@ import { useClients } from "@/hooks/useClients";
 import { usePayments } from "@/hooks/usePayments";
 import { PaymentNotifications } from "@/components/PaymentNotifications";
 import { DailyRouteWidget } from "@/components/DailyRouteWidget";
-import { TimeAttendanceWidget } from "@/components/TimeAttendanceWidget";
-import { ProductRequestsWidget } from "@/components/ProductRequestsWidget"; // <--- NOVO IMPORT AQUI
+import { ProductRequestsWidget } from "@/components/ProductRequestsWidget";
 import { Header } from "@/components/Header";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
@@ -221,14 +220,9 @@ export default function DashboardPage() {
 
         </div>
 
-        {/* LADO A LADO: Ponto e Equipe dividindo a tela com os mesmos breakpoints dos Action Cards */}
-        <div className="grid gap-4 grid-cols-1 md:grid-cols-2 items-start">
-          <div className="w-full overflow-hidden">
-            <TimeAttendanceWidget />
-          </div>
-          <div className="w-full overflow-hidden">
-            <TeamList />
-          </div>
+        {/* Equipe - Agora ocupando o bloco de forma limpa */}
+        <div className="w-full overflow-hidden">
+          <TeamList />
         </div>
         
       </main>
