@@ -636,12 +636,9 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     if (data.checklist) message += `\n🔄 Processos Realizados:\n${data.checklist}\n`;
     if (data.productsUsed) message += `\n🧪 Produtos Utilizados:\n${data.productsUsed}\n`;
     
-    // --- CONSTRUÇÃO DA SOLICITAÇÃO DE PRODUTOS CORRIGIDA ---
-    if (data.productsToRequest || data.other_products) {
+    if (data.productsToRequest) {
       message += `\n📦 Solicitação de Produtos:\n`;
-      if (data.productsToRequest) message += `${data.productsToRequest}\n`;
-      // Adiciona o campo other_products se ele existir
-      if (data.other_products) message += `*Obs do Pedido:* ${data.other_products}\n`;
+      message += `${data.productsToRequest}\n`;
     }
     
     if (data.notes) message += `\n📝 Obs Geral:\n${data.notes}\n`;
@@ -1033,16 +1030,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                         ))}
                       </div>
                     )}
-
-                    <FormControl>
-                      <div className="relative mt-2">
-                        <textarea 
-                          className="flex min-h-[80px] w-full rounded-xl border-2 bg-muted/10 px-4 py-3 text-sm focus-visible:ring-primary font-medium transition-all focus:bg-background" 
-                          {...field} 
-                          placeholder="Notas adicionais sobre produtos..." 
-                        />
-                      </div>
-                    </FormControl>
                   </FormItem>
                 )}
               />
@@ -1289,38 +1276,6 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                       );
                     })
                   }
-                </div>
-
-                {/* Observações Adicionais */}
-                <div className="space-y-3 pt-2">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground px-1 flex items-center gap-2">
-                    <MessageSquare className="h-3 w-3" />
-                    Observações Adicionais / Outros Itens
-                  </Label>
-                  <div className="relative">
-                    <Textarea 
-                      placeholder="Ex: Precisa trocar areia do filtro, motobomba com barulho..."
-                      className={cn(
-                        "min-h-[100px] text-sm resize-none rounded-2xl border-2 transition-all duration-200",
-                        form.getValues('other_products') && initialProductRequestIds.size === 0 && Object.keys(selectedProductsToRequest).length === 0
-                          ? "border-blue-500/30 bg-blue-500/5 focus-visible:ring-blue-500"
-                          : "bg-muted/30 focus-visible:ring-orange-500"
-                      )}
-                      {...form.register('other_products')}
-                    />
-                    {form.getValues('other_products') && !initialProductRequestIds.has('other_products') && (
-                      <div className="absolute top-2 right-4 pointer-events-none">
-                        <span className={cn(
-                          "text-[10px] font-black uppercase px-1.5 py-0.5 rounded border",
-                          activeProductRequestStatus === 'approved'
-                            ? "text-green-500/60 bg-green-50/50 border-green-200/50"
-                            : "text-blue-500/60 bg-blue-50/50 border-blue-200/50"
-                        )}>
-                          {activeProductRequestStatus === 'approved' ? 'Aprovado' : 'Pendente'}
-                        </span>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
             </CardContent>

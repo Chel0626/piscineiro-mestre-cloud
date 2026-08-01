@@ -81,7 +81,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           products_used: data.productsUsed,
           checklist: data.checklist,
           products_to_request: data.productsToRequest,
-          description: data.notes, // <--- CORREÇÃO AQUI: Restaurado de 'notes' para 'description'
+          description: data.notes, 
           departure_time: data.departureTime,
           photo_url: photoUrl
         })
@@ -113,17 +113,8 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         productsToSave.push(...mappedProducts);
       }
 
-      // Adicionar `other_products` como notes na product_request
-      let productRequestNotes: string | undefined = undefined;
-      if (data.other_products && data.other_products.trim().length > 0) {
-        productRequestNotes = data.other_products.trim();
-      }
-
-      if (productsToSave.length > 0 || productRequestNotes) {
-        const payload = {
-          ...prepareProductRequest(productsToSave),
-          notes: productRequestNotes,
-        };
+      if (productsToSave.length > 0) {
+        const payload = prepareProductRequest(productsToSave);
 
         if (existingProductRequestId) {
           const { error: requestError } = await supabase
@@ -184,7 +175,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         .eq('id', clientId);
 
       // ====================================================================
-      // 4. DISPARO DA NOTIFICAÇÃO PUSH (CHAMANDO A EDGE FUNCTION DA NUVEM)
+      // 4. DISPARO DA NOTIFICAÇÃO PUSH 
       // ====================================================================
       try {
         console.log('Disparando notificação push para o cliente...');
@@ -193,7 +184,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
             clientId: clientId,
             titulo: '💦 Manutenção Concluída!',
             mensagem: 'O piscineiro acabou de finalizar a visita. Clique aqui para ver o relatório completo e as fotos!',
-            description: data.notes, // <--- GARANTINDO QUE A OBSERVAÇÃO VÁ PRO PUSH
+            description: data.notes, 
             url: '/'
           }
         });
@@ -206,7 +197,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       } catch (pushException) {
         console.error('Falha na comunicação com a Edge Function:', pushException);
       }
-      // ====================================================================
 
       setVisitData({
         ...data,
