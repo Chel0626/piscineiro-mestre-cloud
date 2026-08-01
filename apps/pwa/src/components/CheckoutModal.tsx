@@ -81,7 +81,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           products_used: data.productsUsed,
           checklist: data.checklist,
           products_to_request: data.productsToRequest,
-          notes: data.notes,
+          description: data.notes, // <--- CORREÇÃO AQUI: Restaurado de 'notes' para 'description'
           departure_time: data.departureTime,
           photo_url: photoUrl
         })
@@ -103,7 +103,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         visit_id: visit.id
       });
 
-      // CÓDIGO CORRIGIDO AQUI
       const productsToSave: any[] = [];
       if (structuredRequestedProducts && structuredRequestedProducts.length > 0) {
         const mappedProducts = structuredRequestedProducts.map((p: any) => ({
@@ -194,6 +193,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
             clientId: clientId,
             titulo: '💦 Manutenção Concluída!',
             mensagem: 'O piscineiro acabou de finalizar a visita. Clique aqui para ver o relatório completo e as fotos!',
+            description: data.notes, // <--- GARANTINDO QUE A OBSERVAÇÃO VÁ PRO PUSH
             url: '/'
           }
         });
