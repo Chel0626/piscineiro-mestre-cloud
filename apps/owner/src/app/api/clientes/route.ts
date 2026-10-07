@@ -6,13 +6,17 @@ export async function POST(request: Request) {
     try {
         const body = await request.json();
         
-        // Inicializa o cliente do Supabase com poderes de ADMIN
+        // 📍 RASTREADOR 1: O que chegou do formulário?
+        console.log("========================================");
+        console.log("📦 DADOS RECEBIDOS DO FRONTEND:");
+        console.log(body);
+        console.log("========================================");
+        
         const supabaseAdmin = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!
         );
 
-        // 1. Pega o telefone limpo para gerar o email fictício
         const telefoneLimpo = body.phone ? body.phone.replace(/\D/g, '') : '';
         if (!telefoneLimpo) {
             return NextResponse.json({ error: 'Telefone é obrigatório para gerar o acesso.' }, { status: 400 });
@@ -20,7 +24,6 @@ export async function POST(request: Request) {
         
         const fakeEmail = `${telefoneLimpo}@clientes.piscineiromestre.app`;
 
-        // 2. Cria o usuário no sistema de Auth (gerando a senha padrão)
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
             email: fakeEmail,
             password: '123456',
@@ -32,29 +35,50 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Erro ao criar credenciais de acesso.' }, { status: 400 });
         }
 
-        // 3. Adiciona o ID de autenticação aos dados do cliente
         const dadosDoCliente = {
-            ...body,
-            auth_user_id: authData.user.id
+            auth_user_id: authData.user.id,
+            name: body.name,
+            address: body.address,
+            neighborhood: body.neighborhood,
+            phone: body.phone,
+            pool_volume: body.poolVolume,
+            visit_days: body.visitDays,
+            visit_frequency: body.visitFrequency,
+            service_value: body.serviceValue,
+            payment_due_date: body.paymentDueDate,
+            plan_type: body.planType,
+            contract_start_date: body.contractStartDate,
+            next_renewal_date: body.nextRenewalDate,
+            active: true
         };
 
-        // 4. Salva o cliente na tabela do banco de dados
+        Object.keys(dadosDoCliente).forEach(key => 
+            dadosDoCliente[key as keyof typeof dadosDoCliente] === undefined && delete dadosDoCliente[key as keyof typeof dadosDoCliente]
+        );
+
         const { data: novoCliente, error: dbError } = await supabaseAdmin
-            .from('clients') // ou 'clientes', verifique o nome exato da sua tabela
+            .from('clients') 
             .insert([dadosDoCliente])
             .select()
             .single();
 
         if (dbError) {
-            // Se falhar ao salvar no banco, deletamos o usuário criado no Auth para manter a consistência
             await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
-            console.error('Erro no DB:', dbError);
-            return NextResponse.json({ error: 'Erro ao salvar cliente no banco.' }, { status: 400 });
+            
+            // 📍 RASTREADOR 2: Qual foi o erro exato do Supabase?
+            console.error("========================================");
+            console.error("🚨 ALERTA DE ERRO NO BANCO DE DADOS 🚨");
+            console.error("Mensagem:", dbError.message);
+            console.error("Detalhes completos:", dbError);
+            console.error("========================================");
+            
+            return NextResponse.json({ error: `Erro no banco: ${dbError.message}` }, { status: 400 });
         }
 
         return NextResponse.json({ success: true, client: novoCliente });
 
     } catch (error: any) {
+        console.error("🔥 ERRO GERAL NO SERVIDOR:", error);
         return NextResponse.json({ error: error.message || 'Erro interno no servidor' }, { status: 500 });
     }
 }
