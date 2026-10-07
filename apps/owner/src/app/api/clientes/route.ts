@@ -6,24 +6,19 @@ export async function POST(request: Request) {
     try {
         const body = await request.json();
         
-        // 📍 RASTREADOR 1: O que chegou do formulário?
-        console.log("========================================");
-        console.log("📦 DADOS RECEBIDOS DO FRONTEND:");
-        console.log(body);
-        console.log("========================================");
-        
         const supabaseAdmin = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
             process.env.SUPABASE_SERVICE_ROLE_KEY!
         );
 
+        // 1. MÁGICA DA CRIAÇÃO RÁPIDA: Sem telefone obrigatório
         const telefoneLimpo = body.phone ? body.phone.replace(/\D/g, '') : '';
-        if (!telefoneLimpo) {
-            return NextResponse.json({ error: 'Telefone é obrigatório para gerar o acesso.' }, { status: 400 });
-        }
         
-        const fakeEmail = `${telefoneLimpo}@clientes.piscineiromestre.app`;
+        // Se não tem telefone, gera um número único na hora para o sistema não travar
+        const identificadorUnico = telefoneLimpo || `cliente_${Date.now()}`;
+        const fakeEmail = `${identificadorUnico}@clientes.piscineiromestre.app`;
 
+        // 2. Cria o usuário no sistema de Auth (gerando a senha padrão)
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
             email: fakeEmail,
             password: '123456',
@@ -35,9 +30,12 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Erro ao criar credenciais de acesso.' }, { status: 400 });
         }
 
+        // 3. O DE/PARA DA MÁGICA COM TENANT_ID
         const dadosDoCliente = {
+            tenant_id: body.tenantId || body.tenant_id, // 👈 VINCULA À SUA EMPRESA!
+            worker_id: body.workerId || body.worker_id, // 👈 VINCULA AO TÉCNICO RESPONSÁVEL!
             auth_user_id: authData.user.id,
-            name: body.name,
+            name: body.name || 'Cliente sem nome',
             address: body.address,
             neighborhood: body.neighborhood,
             phone: body.phone,
@@ -52,10 +50,15 @@ export async function POST(request: Request) {
             active: true
         };
 
-        Object.keys(dadosDoCliente).forEach(key => 
-            dadosDoCliente[key as keyof typeof dadosDoCliente] === undefined && delete dadosDoCliente[key as keyof typeof dadosDoCliente]
-        );
+        // Limpeza inteligente: Remove propriedades vazias para o Supabase usar os padrões do banco
+        Object.keys(dadosDoCliente).forEach(key => {
+            const value = dadosDoCliente[key as keyof typeof dadosDoCliente];
+            if (value === undefined || value === null || value === '') {
+                delete dadosDoCliente[key as keyof typeof dadosDoCliente];
+            }
+        });
 
+        // 4. Salva o cliente na tabela do banco de dados
         const { data: novoCliente, error: dbError } = await supabaseAdmin
             .from('clients') 
             .insert([dadosDoCliente])
@@ -63,15 +66,9 @@ export async function POST(request: Request) {
             .single();
 
         if (dbError) {
+            // Se der erro no banco, apaga o login falso criado para não sujar sua base
             await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
-            
-            // 📍 RASTREADOR 2: Qual foi o erro exato do Supabase?
-            console.error("========================================");
-            console.error("🚨 ALERTA DE ERRO NO BANCO DE DADOS 🚨");
-            console.error("Mensagem:", dbError.message);
-            console.error("Detalhes completos:", dbError);
-            console.error("========================================");
-            
+            console.error("🚨 ALERTA DE ERRO NO BANCO DE DADOS 🚨", dbError.message);
             return NextResponse.json({ error: `Erro no banco: ${dbError.message}` }, { status: 400 });
         }
 
