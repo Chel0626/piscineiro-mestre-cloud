@@ -54,11 +54,6 @@ export default function DashboardPage() {
     .filter(c => getPaymentStatus(c) === 'paid')
     .reduce((acc, c) => acc + (Number((c as any).serviceValue) || Number((c as any).service_value) || 0), 0);
 
-  const totalGeral = totalVencido + totalPendente + totalPago;
-  const percVencido = totalGeral > 0 ? Math.round((totalVencido / totalGeral) * 100) : 0;
-  const percPendente = totalGeral > 0 ? Math.round((totalPendente / totalGeral) * 100) : 0;
-  const percPago = totalGeral > 0 ? Math.round((totalPago / totalGeral) * 100) : 0;
-
   const donutData = [
     { name: 'Vencido', value: totalVencido, color: '#ef4444' },    
     { name: 'Pendente', value: totalPendente, color: '#f59e0b' },  
@@ -164,18 +159,27 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[13px] font-medium text-slate-600 dark:text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#65a30d]" />
-                  <span>Pago ({percPago}%)</span>
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-slate-600 dark:text-slate-400">
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#65a30d] flex-shrink-0" />
+                    <span>Recebido</span>
+                  </div>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{formatCurrency(totalPago)}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" />
-                  <span>Pendente ({percPendente}%)</span>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] flex-shrink-0" />
+                    <span>A receber</span>
+                  </div>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{formatCurrency(totalPendente)}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
-                  <span>Vencido ({percVencido}%)</span>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#ef4444] flex-shrink-0" />
+                    <span>Vencido</span>
+                  </div>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{formatCurrency(totalVencido)}</span>
                 </div>
               </div>
             </div>
