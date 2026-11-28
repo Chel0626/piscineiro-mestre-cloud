@@ -2,6 +2,10 @@ import { withSentryConfig } from "@sentry/nextjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Gera a pasta .next/standalone auto-contida para imagens Docker enxutas
+  output: 'standalone',
+  // Em monorepo, inclui arquivos da raiz (node_modules hoisted + workspaces) no standalone
+  outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -47,6 +51,14 @@ export default withSentryConfig(nextConfig, {
   org: "vrbtech",
 
   project: "piscineiromestre",
+
+  // Token de upload de sourcemaps; ausente em builds Docker/produção sem CI
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Sem SENTRY_AUTH_TOKEN, desabilita o upload de sourcemaps para o build não quebrar
+  sourcemaps: {
+    disable: !process.env.SENTRY_AUTH_TOKEN,
+  },
 
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,
