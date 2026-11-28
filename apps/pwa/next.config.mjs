@@ -1,11 +1,14 @@
 import { withSentryConfig } from "@sentry/nextjs";
+import { fileURLToPath } from "node:url";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Gera a pasta .next/standalone auto-contida para imagens Docker enxutas
   output: 'standalone',
-  // Em monorepo, inclui arquivos da raiz (node_modules hoisted + workspaces) no standalone
-  outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
+  // Em monorepo, inclui arquivos da raiz (node_modules hoisted + workspaces) no standalone.
+  // Usa fileURLToPath para resolver um caminho nativo do SO; new URL(...).pathname geraria
+  // "/C:/..." no Windows, quebrando a saida do standalone (os error / diretorio errado).
+  outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   eslint: {
     ignoreDuringBuilds: true,
   },
