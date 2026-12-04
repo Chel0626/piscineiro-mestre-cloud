@@ -44,22 +44,27 @@ export function usePayments() {
     }
   };
 
-  const getPaymentStatus = (client: ClientWithPayment) => {
+  const getPaymentStatus = (client: ClientWithPayment): 'paid' | 'due_today' | 'overdue' | 'pending' => {
     const today = new Date();
     const currentDay = today.getDate();
     const currentMonth = today.getMonth();
     const currentYear = today.getFullYear();
-    
-    // Se tem status manual definido como pago
-    if (client.paymentStatus === 'paid' && client.lastPaymentDate) {
-      const paymentDate = new Date(client.lastPaymentDate + 'T00:00:00');
-      const paymentMonth = paymentDate.getMonth();
-      const paymentYear = paymentDate.getFullYear();
-      
-      // Se o pagamento foi neste mês e ano
-      if (paymentMonth === currentMonth && paymentYear === currentYear) {
-        return 'paid';
-      }
+
+    // Verifica se o cliente já pagou neste mês/ano corrente
+    const paidThisMonth = (() => {
+      if (!client.lastPaymentDate) return false;
+      const lastPayment = new Date(client.lastPaymentDate + 'T00:00:00');
+      return lastPayment.getMonth() === currentMonth && lastPayment.getFullYear() === currentYear;
+    })();
+
+    // Se tem status manual definido como pago e o pagamento foi neste mês
+    if (client.paymentStatus === 'paid' && paidThisMonth) {
+      return 'paid';
+    }
+
+    // Se já há pagamento registrado neste mês, considera pago
+    if (paidThisMonth) {
+      return 'paid';
     }
 
     // Se está marcado como vencido manualmente
@@ -67,18 +72,14 @@ export function usePayments() {
       return 'overdue';
     }
 
-    // Verifica vencimento automático
-    const dueDay = parseInt(client.paymentDate || '5'); // Dia de vencimento padrão
-    
-    // Se já passou do dia de vencimento e não pagou este mês
+    // Verifica vencimento automático pelo dia de vencimento (paymentDueDate, 1-31)
+    const dueDay = client.paymentDueDate ?? 10; // Default coerente com mapClientFromDB
+
+    if (currentDay === dueDay) {
+      return 'due_today';
+    }
+
     if (currentDay > dueDay) {
-      // Verifica se já pagou este mês (caso o status não esteja 'paid' por algum motivo)
-      if (client.lastPaymentDate) {
-        const lastPayment = new Date(client.lastPaymentDate + 'T00:00:00');
-        if (lastPayment.getMonth() === currentMonth && lastPayment.getFullYear() === currentYear) {
-          return 'paid';
-        }
-      }
       return 'overdue';
     }
 
