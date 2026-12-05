@@ -52,13 +52,6 @@ export default function SetupMockPage() {
         phone: '11999999999',
         updated_at: new Date().toISOString()
       });
-      
-      await supabase.from('subscriptions').upsert({
-          user_id: user.id,
-          status: 'active',
-          plan_id: 'pro',
-          updated_at: new Date().toISOString()
-      });
 
       // 3. Criar Clientes Mockup
       addLog('Criando clientes de exemplo...');
