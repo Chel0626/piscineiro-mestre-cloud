@@ -12,14 +12,10 @@ import { AuthContextProvider, useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
-import { useSubscription } from '@/hooks/useSubscription';
-import { PlanSelection } from '@/components/PlanSelection';
-
 function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, authLoading, role } = useAuth();
-  const { hasActiveSubscription, isLoading: subscriptionLoading } = useSubscription();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
   const isProtectedRoute = pathname.startsWith('/dashboard');
@@ -120,42 +116,6 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
           </div>
-        </div>
-      );
-    }
-
-    if (subscriptionLoading) {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
-          <div className="flex flex-col items-center gap-4">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-            <p className="text-gray-500 dark:text-gray-400">Verificando assinatura...</p>
-          </div>
-        </div>
-      );
-    }
-
-    if (!hasActiveSubscription) {
-      return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-900 overflow-y-auto">
-          <div className="flex justify-end p-4 relative z-50">
-             <Button 
-                variant="ghost" 
-                onClick={async () => {
-                  try {
-                    await supabase.auth.signOut();
-                    window.location.href = '/login';
-                  } catch (error) {
-                    console.error('Erro ao sair:', error);
-                    toast.error('Erro ao sair. Tente novamente.');
-                  }
-                }}
-                className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-              >
-                Sair
-              </Button>
-          </div>
-          <PlanSelection />
         </div>
       );
     }
