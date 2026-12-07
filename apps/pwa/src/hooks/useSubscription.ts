@@ -23,6 +23,7 @@ export function useSubscription(): SubscriptionState {
     if (authLoading) return;
 
     if (!user) {
+      // Sem usuário logado: o AppLayout/middleware cuidam do redirect para /login.
       setState({ hasActiveSubscription: false, isPro: false, isLoading: false });
       return;
     }
@@ -63,29 +64,33 @@ export function useSubscription(): SubscriptionState {
            console.error('Error fetching subscription:', error);
         }
 
+        // App aberto: todo usuário autenticado nasce com acesso ativo, sem
+        // depender de assinatura e sem nunca cair na tela de planos. Mantemos a
+        // estrutura de subscriptions para refatorar depois, mas o acesso é
+        // sempre liberado.
         if (!data) {
            setState({
-            hasActiveSubscription: false,
-            isPro: false,
-            isLoading: false
+            hasActiveSubscription: true,
+            isPro: true,
+            isLoading: false,
+            planId: 'open_access',
+            status: 'active'
           });
           return;
         }
 
-        const isActive = ['active', 'trialing', 'authorized'].includes(data.status);
-        const isPro = isActive && data.plan_id !== 'free';
-
         setState({
-          hasActiveSubscription: isActive,
-          isPro: isPro,
+          hasActiveSubscription: true,
+          isPro: true,
           isLoading: false,
-          planId: data.plan_id,
-          status: data.status
+          planId: data.plan_id ?? 'open_access',
+          status: data.status ?? 'active'
         });
 
       } catch (err) {
+        // Mesmo em erro, não bloqueia o acesso (app aberto).
         console.error('Unexpected error in useSubscription:', err);
-        setState({ hasActiveSubscription: false, isPro: false, isLoading: false });
+        setState({ hasActiveSubscription: true, isPro: true, isLoading: false, planId: 'open_access', status: 'active' });
       }
     };
 
