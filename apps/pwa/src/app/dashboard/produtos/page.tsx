@@ -32,7 +32,8 @@ export default function ProdutosPrecosPage() {
       const { data, error } = await supabase
         .from('products')
         .select('id, name, price')
-        .eq('tenant_id', tenant.id);
+        .eq('tenant_id', tenant.id)
+        .eq('active', true);
 
       if (error) throw error;
 
