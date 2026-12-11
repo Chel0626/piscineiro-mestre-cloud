@@ -34,8 +34,17 @@ export function getItemPrice(product: any, prices: PriceEntry[]): number {
     return Number(product.price) || 0;
   }
   const name = typeof product === 'object' ? product?.name : product;
-  const entry = prices.find((p) => p.name === name);
+  const key = normalizeName(name);
+  const entry = prices.find((p) => normalizeName(p.name) === key);
   return entry ? Number(entry.price) || 0 : 0;
+}
+
+/**
+ * Normaliza um nome para o cruzamento preço↔item, reduzindo falhas de match
+ * por diferenças de capitalização ou espaços nas extremidades.
+ */
+export function normalizeName(name: unknown): string {
+  return String(name ?? '').trim().toLowerCase();
 }
 
 /**

@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { PriceEntry, buildWhatsappBudget } from '@/lib/pricing';
+import { PriceEntry, buildWhatsappBudget, getItemPrice, formatBRL } from '@/lib/pricing';
 
 interface RequestItem {
   id: string;
@@ -387,25 +387,39 @@ export function RequestedProductsWidget() {
                     {(request.products || []).map((item: any, idx: number) => {
                       const name = typeof item === 'object' ? item.name : item;
                       const qty = typeof item === 'object' ? item.quantity : null;
-                      
+                      const unitPrice = getItemPrice(item, tenantPrices);
+                      const itemTotal = unitPrice * (qty || 1);
+                      const hasPrice = unitPrice > 0;
+
                       return (
                         <div key={idx} className={cn(
-                          "text-sm flex justify-between p-2 rounded-lg",
+                          "text-sm flex justify-between items-center gap-2 p-2 rounded-lg",
                           isPending 
                             ? "bg-yellow-100/30 dark:bg-yellow-900/30"
                             : isWorkerLeads ? 'bg-blue-100/40 dark:bg-blue-900/40' : 'bg-green-100/40 dark:bg-green-900/20'
                         )}>
-                          <span className="font-medium text-slate-700 dark:text-slate-200">{name}</span>
-                          {qty !== null && (
-                            <span className={cn(
-                              "font-black",
-                              isPending
-                                ? "text-yellow-700 dark:text-yellow-400"
-                                : isWorkerLeads ? 'text-blue-700' : 'text-green-700'
-                            )}>
-                              {qty} un
-                            </span>
-                          )}
+                          <span className="font-medium text-slate-700 dark:text-slate-200 min-w-0 truncate">{name}</span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {hasPrice ? (
+                              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                {formatBRL(itemTotal)}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-medium text-muted-foreground italic">
+                                sem preço
+                              </span>
+                            )}
+                            {qty !== null && (
+                              <span className={cn(
+                                "font-black",
+                                isPending
+                                  ? "text-yellow-700 dark:text-yellow-400"
+                                  : isWorkerLeads ? 'text-blue-700' : 'text-green-700'
+                              )}>
+                                {qty} un
+                              </span>
+                            )}
+                          </div>
                         </div>
                       );
                     })}
