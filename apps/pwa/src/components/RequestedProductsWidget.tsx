@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { PriceEntry, buildWhatsappBudget } from '@/lib/pricing';
 
 interface RequestItem {
   id: string;
@@ -61,9 +62,33 @@ export function RequestedProductsWidget() {
   const [selectedDay, setSelectedDay] = useState<string>('all');
   const [isUpdatingProvider, setIsUpdatingProvider] = useState(false);
   const [selectedRequestForProvider, setSelectedRequestForProvider] = useState<ProductRequest | null>(null);
+  const [tenantPrices, setTenantPrices] = useState<PriceEntry[]>([]);
 
   useEffect(() => {
     if (!user || !tenant) return;
+
+    // Busca não bloqueante dos preços do tenant para o orçamento no WhatsApp.
+    const fetchPrices = async () => {
+      if (!tenant?.id) return;
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select('id, name, price')
+          .eq('tenant_id', tenant.id);
+        if (error) throw error;
+        setTenantPrices(
+          (data || []).map((row) => ({
+            id: String(row.id),
+            name: row.name,
+            price: Number(row.price) || 0,
+          }))
+        );
+      } catch (err) {
+        console.error('Erro ao buscar preços dos produtos:', err);
+        setTenantPrices([]);
+      }
+    };
+    fetchPrices();
 
     const fetchRequests = async () => {
         if (!tenant?.id || !user?.id) return;
@@ -165,12 +190,9 @@ export function RequestedProductsWidget() {
     let message = `Olá, ${clientName}, espero encontrar-lhe bem!\n`;
     message += `Abaixo está a relação de produtos necessários para a próxima manutenção da sua piscina:\n\n`;
 
-    products.forEach((item: any) => {
-      const name = typeof item === 'object' ? item.name : item;
-      const qty = typeof item === 'object' ? (item.quantity || 1) : 1;
-      message += `✅ ${qty}x ${name}\n`;
-    });
-
+    const { lines, total } = buildWhatsappBudget(products, tenantPrices);
+    message += lines;
+    message += `\n*Total estimado: ${total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
     message += `\nPosso providenciar os produtos e enviar o link de pagamento, ou você prefere comprá-los por conta própria?`;
 
     const encodedMessage = encodeURIComponent(message);

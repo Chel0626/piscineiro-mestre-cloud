@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Users, Briefcase } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { X, Users, Briefcase, Tag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { supabase } from '@/lib/supabase';
@@ -19,6 +20,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const router = useRouter();
   const [isClienteAvulsoModalOpen, setIsClienteAvulsoModalOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -66,6 +68,16 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <h3 className="text-sm font-medium text-muted-foreground px-2">Ferramentas</h3>
             {/* Calculadora disponível para todos as funções na sidebar */}
             <ProductCalculatorDialog />
+            <RoleGuard allowedRoles={['solo', 'owner']}>
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={() => { router.push('/dashboard/produtos'); handleLinkClick(); }}
+              >
+                <Tag className="mr-2 h-4 w-4" />
+                Preços de Produtos
+              </Button>
+            </RoleGuard>
             <RoleGuard allowedRoles={['solo', 'owner']}>
               <Button 
                 variant="outline" 
