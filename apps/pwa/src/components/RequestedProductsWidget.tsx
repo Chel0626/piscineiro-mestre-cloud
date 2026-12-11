@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, ChevronDown, ChevronUp, CheckCircle, PackageSearch, User, Filter } from 'lucide-react';
+import { ShoppingCart, ChevronDown, ChevronUp, CheckCircle, PackageSearch, User, Filter, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -35,6 +35,7 @@ interface ProductRequest {
   clientId: string;
   clientName: string;
   clientAddress: string;
+  clientPhone?: string;
   products: any[]; // JSONB
   status: 'pending' | 'approved' | 'completed';
   providedBy: 'empresa' | 'cliente';
@@ -72,7 +73,7 @@ export function RequestedProductsWidget() {
             // Buscamos os pedidos pendentes ou aprovados
             let query = supabase
                 .from('product_requests')
-                .select('*, clients(address, neighborhood, visit_days)') // Busca dados do cliente para o endereço e dias de visita
+                .select('*, clients(address, neighborhood, visit_days, phone)') // Busca dados do cliente para o endereço, dias de visita e telefone
                 .eq('tenant_id', tenant.id)
                 .in('status', ['pending', 'approved']);
 
@@ -94,6 +95,7 @@ export function RequestedProductsWidget() {
                     // Prioriza o endereço salvo no pedido, senão pega do cadastro do cliente
                     clientAddress: d.client_address || 
                                   (d.clients ? `${d.clients.address}${d.clients.neighborhood ? ', ' + d.clients.neighborhood : ''}` : 'Endereço não informado'),
+                    clientPhone: d.client_phone || d.clients?.phone || undefined,
                     products: d.products || d.items || [],
                     status: d.status,
                     providedBy: d.provided_by || null as any, // Not set yet for some
@@ -146,6 +148,34 @@ export function RequestedProductsWidget() {
       console.error('Erro ao concluir solicitação:', error);
       toast.error('Erro ao atualizar solicitação.');
     }
+  };
+
+  const handleSendWhatsApp = (request: ProductRequest) => {
+    const phone = request.clientPhone;
+    if (!phone) {
+      toast.error('Cliente não possui telefone cadastrado.');
+      return;
+    }
+
+    const cleanPhone = phone.replace(/\D/g, '');
+    const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+    const clientName = request.clientName || 'Cliente';
+    const products = request.products || [];
+
+    let message = `Olá, ${clientName}, espero encontrar-lhe bem!\n`;
+    message += `Abaixo está a relação de produtos necessários para a próxima manutenção da sua piscina:\n\n`;
+
+    products.forEach((item: any) => {
+      const name = typeof item === 'object' ? item.name : item;
+      const qty = typeof item === 'object' ? (item.quantity || 1) : 1;
+      message += `✅ ${qty}x ${name}\n`;
+    });
+
+    message += `\nPosso providenciar os produtos e enviar o link de pagamento, ou você prefere comprá-los por conta própria?`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   const handleUpdateProvider = async (requestId: string, provider: 'empresa' | 'cliente') => {
@@ -316,6 +346,15 @@ export function RequestedProductsWidget() {
                         onClick={() => handleMarkAsDone(request.id)}
                       >
                         <CheckCircle className="h-4 w-4 mr-1" /> Finalizar
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        disabled={!request.clientPhone}
+                        className="whitespace-nowrap border-green-600 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/30"
+                        onClick={() => handleSendWhatsApp(request)}
+                      >
+                        <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
                       </Button>
                     </div>
                   </div>
