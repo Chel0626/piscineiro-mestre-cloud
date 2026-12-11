@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { ClientWithPayment } from '@/lib/validators/clientSchema';
 
 export function usePayments() {
-  const markAsPaid = async (clientId: string) => {
+  const markAsPaid = async (clientId: string): Promise<{ success: boolean }> => {
     try {
       const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
       
@@ -20,13 +20,15 @@ export function usePayments() {
       if (error) throw error;
       
       toast.success('Pagamento marcado como realizado!');
+      return { success: true };
     } catch (error) {
       console.error('Erro ao marcar pagamento:', error);
       toast.error('Erro ao marcar pagamento');
+      return { success: false };
     }
   };
 
-  const markAsOverdue = async (clientId: string) => {
+  const markAsOverdue = async (clientId: string): Promise<{ success: boolean }> => {
     try {
       const { error } = await supabase
         .from('clients')
@@ -38,9 +40,11 @@ export function usePayments() {
       if (error) throw error;
       
       toast.success('Cliente marcado como inadimplente');
+      return { success: true };
     } catch (error) {
       console.error('Erro ao marcar como vencido:', error);
       toast.error('Erro ao atualizar status');
+      return { success: false };
     }
   };
 

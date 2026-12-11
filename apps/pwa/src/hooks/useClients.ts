@@ -25,6 +25,7 @@ export interface UseClientsReturn {
   isAlertOpen: boolean;
   editingClient: (ClientFormData & { id: string; }) | null;
   authLoading: boolean;
+  refetch: () => Promise<void>;
 }
 
 const defaultFormValues: Partial<ClientFormData> = {
@@ -136,6 +137,6 @@ export function useClients(): UseClientsReturn {
     return {
         clients, form, handleFormSubmit, handleDelete, openFormToEdit,
         openFormToCreate, closeForm, openAlert, closeAlert, isSubmitting,
-        isFormOpen, isAlertOpen, editingClient, authLoading,
+        isFormOpen, isAlertOpen, editingClient, authLoading, refetch,
     };
 }

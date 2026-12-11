@@ -12,7 +12,7 @@ import { ClientWithPayment } from '@/lib/validators/clientSchema';
 import { toast } from 'sonner';
 
 export function PaymentsDueWidget() {
-  const { clients, authLoading } = useClients();
+  const { clients, authLoading, refetch } = useClients();
   const { markAsPaid, getPaymentStatus } = usePayments();
   const router = useRouter();
   const [isExpanded, setIsExpanded] = useState(true);
@@ -34,7 +34,10 @@ export function PaymentsDueWidget() {
 
   const handleMarkAsPaid = async (clientId: string, e: React.MouseEvent) => {
     e.stopPropagation(); // Impede que clique no card
-    await markAsPaid(clientId);
+    const { success } = await markAsPaid(clientId);
+    if (success) {
+      await refetch();
+    }
   };
 
   const handleSendWhatsApp = (client: ClientWithPayment, e: React.MouseEvent) => {
