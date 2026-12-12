@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { ClientFormData } from '@/lib/validators/clientSchema';
-import { CheckoutModal } from '@/components/CheckoutModal';
 import { ClienteAvulsoModal } from '@/components/ClienteAvulsoModal';
 import { DayReschedule } from '@/components/DayReschedule';
 import { useAppTemporaryReschedule } from '@/hooks/useAppTemporaryReschedule';
@@ -237,6 +237,7 @@ export function DailyRouteWidget() {
   const { clients, authLoading } = useClients();
   const { user, tenant, role } = useAuth();
   const { getClientsForDay, isClientMovedAway } = useAppTemporaryReschedule();
+  const router = useRouter();
 
   const canReschedule = role === 'owner' || role === 'solo' || role === 'worker';
   
@@ -251,9 +252,6 @@ export function DailyRouteWidget() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const lastLoadTimeRef = useRef<number>(0); 
   const lastLoadDateRef = useRef<string>(''); 
-  
-  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
-  const [selectedClientId, setSelectedClientId] = useState<string>('');
   
   const [avulsoModalOpen, setAvulsoModalOpen] = useState(false);
   const [selectedAvulsoService, setSelectedAvulsoService] = useState<DailyClient | null>(null);
@@ -593,8 +591,7 @@ export function DailyRouteWidget() {
       setSelectedAvulsoService(client);
       setAvulsoModalOpen(true);
     } else {
-      setSelectedClientId(clientId);
-      setCheckoutModalOpen(true);
+      router.push('/dashboard/visita/' + clientId);
     }
   };
 
@@ -802,23 +799,6 @@ export function DailyRouteWidget() {
           </CardContent>
         )}
       </Card>
-
-      <CheckoutModal
-        isOpen={checkoutModalOpen}
-        onClose={() => setCheckoutModalOpen(false)}
-        clientId={selectedClientId}
-        onSuccess={(photoUrl) => {
-          if (selectedClientId) {
-            console.log('✅ Checkout concluído com sucesso para:', selectedClientId);
-            setVisitedToday(prev => {
-              const next = new Set(prev);
-              next.add(selectedClientId);
-              return next;
-            });
-            lastLoadTimeRef.current = 0; 
-          }
-        }}
-      />
 
       <ClienteAvulsoModal
         isOpen={avulsoModalOpen}

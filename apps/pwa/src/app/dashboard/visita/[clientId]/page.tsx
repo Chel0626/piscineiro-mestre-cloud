@@ -1,35 +1,24 @@
 'use client';
 
 import { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { useClientDetails } from '@/hooks/useClientDetails';
 import { useAuth } from '@/context/AuthContext';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { VisitForm, VisitFormData } from '@/components/VisitForm';
-import { ChevronDown, ChevronRight, ClipboardList } from 'lucide-react';
+import { ArrowLeft, ClipboardList } from 'lucide-react';
 
-interface CheckoutModalProps {
-  clientId: string;
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess?: (photoUrl?: string | null) => void;
-}
+export default function RegistrarVisitaPage() {
+  const params = useParams();
+  const router = useRouter();
+  const clientId = params.clientId as string;
 
-export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: CheckoutModalProps) {
   const { client, isLoading } = useClientDetails(clientId);
   const { tenant, role } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({ visit: true });
-  const [visitData, setVisitData] = useState<VisitFormData | null>(null);
-
-  const toggleSection = (section: string) => {
-    setOpenSections(prev => ({
-      ...prev,
-      [section]: !prev[section]
-    }));
-  };
 
   const handleVisitSubmit = async (data: VisitFormData, structuredProducts?: any[], structuredRequestedProducts?: any[], photoBlob?: Blob | null, existingProductRequestId?: string | null) => {
     if (!clientId || !client) return;
@@ -81,7 +70,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
           products_used: data.productsUsed,
           checklist: data.checklist,
           products_to_request: data.productsToRequest,
-          description: data.notes, 
+          description: data.notes,
           departure_time: data.departureTime,
           photo_url: photoUrl
         })
@@ -91,7 +80,6 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       if (visitError) throw visitError;
 
       // 2. Create or Update Product Request
-      let createdProductRequest = false;
       const prepareProductRequest = (products: any[]) => ({
         tenant_id: (client as any)?.tenant_id || tenant?.id,
         client_id: clientId,
@@ -121,25 +109,23 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
             .from('product_requests')
             .update(payload)
             .eq('id', existingProductRequestId);
-          
+
           if (requestError) {
             console.error("Error updating product request:", requestError);
             toast.error("Erro ao atualizar solicitação de produtos.");
           } else {
             toast.success('Solicitação de produtos atualizada!');
-            createdProductRequest = true;
           }
         } else {
           const { error: requestError } = await supabase
             .from('product_requests')
             .insert(payload);
-            
+
           if (requestError) {
             console.error("Error creating product request:", requestError);
             toast.error("Erro ao criar solicitação de produtos.");
           } else {
             toast.success('Solicitação de produtos salva!');
-            createdProductRequest = true;
           }
         }
       }
@@ -155,15 +141,15 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
       if (data.chlorineType === 'peroxido') {
         const currentStartDate = (client as any).peroxideStartDate;
         if (!currentStartDate) {
-           clientUpdate.peroxide_start_date = today;
+          clientUpdate.peroxide_start_date = today;
         } else {
-           const startDate = new Date(currentStartDate);
-           const diffTime = new Date().getTime() - startDate.getTime();
-           const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-           
-           if (diffDays > 21) {
-             clientUpdate.peroxide_start_date = today;
-           }
+          const startDate = new Date(currentStartDate);
+          const diffTime = new Date().getTime() - startDate.getTime();
+          const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+          if (diffDays > 21) {
+            clientUpdate.peroxide_start_date = today;
+          }
         }
       } else {
         clientUpdate.peroxide_start_date = null;
@@ -175,7 +161,7 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         .eq('id', clientId);
 
       // ====================================================================
-      // 4. DISPARO DA NOTIFICAÇÃO PUSH 
+      // 4. DISPARO DA NOTIFICAÇÃO PUSH
       // ====================================================================
       try {
         console.log('Disparando notificação push para o cliente...');
@@ -184,11 +170,11 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
             clientId: clientId,
             titulo: '💦 Manutenção Concluída!',
             mensagem: 'O piscineiro acabou de finalizar a visita. Clique aqui para ver o relatório completo e as fotos!',
-            description: data.notes, 
+            description: data.notes,
             url: '/'
           }
         });
-        
+
         if (pushError) {
           console.error('A Edge Function retornou um erro:', pushError);
         } else {
@@ -198,16 +184,9 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
         console.error('Falha na comunicação com a Edge Function:', pushException);
       }
 
-      setVisitData({
-        ...data,
-        photo_url: photoUrl
-      } as any);
-      
       toast.success('Check-out realizado com sucesso!');
-      if (onSuccess) {
-        onSuccess(photoUrl);
-      }
-      return photoUrl; 
+      router.push('/dashboard');
+      return photoUrl;
     } catch (error: any) {
       console.error('Erro ao salvar visita:', error);
       toast.error(error.message || 'Não foi possível realizar o check-out.');
@@ -217,83 +196,72 @@ export function CheckoutModal({ clientId, isOpen, onClose, onSuccess }: Checkout
     }
   };
 
-  const handleClose = () => {
-    setVisitData(null);
-    setOpenSections({});
-    onClose();
+  const handleBack = () => {
+    router.push('/dashboard');
   };
 
   if (isLoading) {
     return (
-      <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Carregando...</DialogTitle>
-            <DialogDescription>Aguarde enquanto carregamos os dados.</DialogDescription>
-          </DialogHeader>
-          <div className="p-6">Carregando dados do cliente...</div>
-        </DialogContent>
-      </Dialog>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4 sm:p-6">
+        <div className="max-w-4xl mx-auto">
+          <p className="text-sm">Carregando dados do cliente...</p>
+        </div>
+      </div>
     );
   }
 
   if (!client) {
     return (
-      <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Cliente não encontrado</DialogTitle>
-            <DialogDescription>O cliente solicitado não foi encontrado.</DialogDescription>
-          </DialogHeader>
-          <div className="p-6">Não foi possível carregar os dados do cliente.</div>
-        </DialogContent>
-      </Dialog>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4 sm:p-6">
+        <div className="max-w-4xl mx-auto space-y-4">
+          <Button
+            variant="outline"
+            onClick={handleBack}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Voltar
+          </Button>
+          <p className="text-sm">Não foi possível carregar os dados do cliente.</p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-bold text-blue-700 dark:text-blue-300">
-            Check-out - {client.name}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-gray-600 dark:text-gray-400">
-            {client.address} • {client.neighborhood}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4 p-1">
-          <Card className="border-blue-200 dark:border-blue-800">
-            <CardHeader 
-              className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-              onClick={() => toggleSection('visit')}
-            >
-              <CardTitle className="flex items-center justify-between text-lg">
-                <div className="flex items-center gap-2">
-                  <ClipboardList className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  Registrar Nova Visita
-                </div>
-                {openSections.visit ? (
-                  <ChevronDown className="h-5 w-5" />
-                ) : (
-                  <ChevronRight className="h-5 w-5" />
-                )}
-              </CardTitle>
-            </CardHeader>
-            {openSections.visit && (
-              <CardContent>
-                <VisitForm
-                  onSubmit={handleVisitSubmit}
-                  isLoading={isSubmitting}
-                  clientId={clientId}
-                  onFinish={handleClose}
-                />
-              </CardContent>
-            )}
-          </Card>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4 sm:p-6">
+      <div className="max-w-4xl mx-auto space-y-4">
+        <div>
+          <Button
+            variant="outline"
+            onClick={handleBack}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Voltar
+          </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        <Card className="border-blue-200 dark:border-blue-800">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl font-bold text-blue-700 dark:text-blue-300">
+              <ClipboardList className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              Check-out - {client.name}
+            </CardTitle>
+            <CardDescription className="text-sm text-gray-600 dark:text-gray-400">
+              {client.address} • {client.neighborhood}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <VisitForm
+              onSubmit={handleVisitSubmit}
+              isLoading={isSubmitting}
+              clientId={clientId}
+              onFinish={handleBack}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }
