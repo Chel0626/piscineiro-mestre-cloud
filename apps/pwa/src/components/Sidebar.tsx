@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { X, Users, Briefcase, Tag } from 'lucide-react';
+import { X, Users, Briefcase, Tag, MessageSquarePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { supabase } from '@/lib/supabase';
@@ -88,6 +88,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 Cliente Avulso
               </Button>
             </RoleGuard>
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={() => { router.push('/dashboard/sugestao'); handleLinkClick(); }}
+            >
+              <MessageSquarePlus className="mr-2 h-4 w-4" />
+              Sugestões e Problemas
+            </Button>
           </div>
 
           <RoleGuard allowedRoles={['solo', 'owner']}>
