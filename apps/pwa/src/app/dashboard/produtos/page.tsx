@@ -15,7 +15,6 @@ import {
   buildPriceMap,
   mergeStandardWithPrices,
   parsePriceInput,
-  formatBRL,
 } from '@/lib/pricing';
 
 export default function ProdutosPrecosPage() {
@@ -45,10 +44,10 @@ export default function ProdutosPrecosPage() {
       const map = buildPriceMap(entries);
       setTenantPrices(map);
 
-      // Pré-preenche os inputs com os preços gravados.
+      // Pré-preenche os inputs com os preços gravados, já no formato brasileiro (ex.: "21,50").
       const inputs: Record<string, string> = {};
       for (const [name, entry] of map.entries()) {
-        inputs[name] = String(entry.price);
+        inputs[name] = Number(entry.price).toFixed(2).replace('.', ',');
       }
       setPriceInputs(inputs);
     } catch (error) {
@@ -69,7 +68,19 @@ export default function ProdutosPrecosPage() {
   }, [tenant?.id]);
 
   const handleInputChange = (name: string, value: string) => {
-    setPriceInputs((prev) => ({ ...prev, [name]: value }));
+    // Aceita apenas dígitos, vírgula e ponto enquanto digita (sem formatar ainda).
+    const cleaned = value.replace(/[^\d.,]/g, '');
+    setPriceInputs((prev) => ({ ...prev, [name]: cleaned }));
+  };
+
+  // Ao sair do campo, normaliza para o formato brasileiro com 2 casas (ex.: "225" -> "225,00").
+  const handleInputBlur = (name: string) => {
+    const raw = priceInputs[name];
+    if (raw === undefined || String(raw).trim() === '') return;
+    const parsed = parsePriceInput(raw);
+    if (parsed === null) return; // deixa como está; a validação no salvar avisa
+    const formatted = parsed.toFixed(2).replace('.', ',');
+    setPriceInputs((prev) => ({ ...prev, [name]: formatted }));
   };
 
   const handleSave = async () => {
@@ -180,30 +191,39 @@ export default function ProdutosPrecosPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="divide-y">
-            {products.map((product) => (
-              <div
-                key={product.name}
-                className="flex items-center justify-between gap-4 py-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium truncate">{product.name}</p>
-                  <p className="text-xs text-muted-foreground">Unidade: {product.unit}</p>
+          <div className="space-y-2">
+            {products.map((product) => {
+              const hasPrice = (priceInputs[product.name] ?? '').trim() !== '';
+              return (
+                <div
+                  key={product.name}
+                  className={`flex items-center justify-between gap-4 rounded-xl border p-3 transition-colors ${
+                    hasPrice
+                      ? 'border-blue-200 bg-blue-50/50 dark:border-blue-900/50 dark:bg-blue-900/10'
+                      : 'border-muted bg-muted/20'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold truncate">{product.name}</p>
+                    <p className="text-xs text-muted-foreground">Unidade: {product.unit}</p>
+                  </div>
+                  <div className="relative w-32 sm:w-40">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
+                      R$
+                    </span>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      className="h-11 rounded-xl border-2 pl-9 text-right font-bold tabular-nums focus-visible:ring-blue-500"
+                      value={priceInputs[product.name] ?? ''}
+                      onChange={(e) => handleInputChange(product.name, e.target.value)}
+                      onBlur={() => handleInputBlur(product.name)}
+                    />
+                  </div>
                 </div>
-                <div className="w-32 sm:w-40">
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    inputMode="decimal"
-                    placeholder="Sem preço"
-                    className={product.price === null ? 'text-muted-foreground' : ''}
-                    value={priceInputs[product.name] ?? ''}
-                    onChange={(e) => handleInputChange(product.name, e.target.value)}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <Separator />
@@ -226,10 +246,7 @@ export default function ProdutosPrecosPage() {
       </Card>
 
       <p className="text-xs text-muted-foreground text-center">
-        Exemplo de preço cadastrado:{' '}
-        {products.find((p) => p.price !== null)
-          ? formatBRL(products.find((p) => p.price !== null)!.price as number)
-          : '—'}
+        {products.filter((p) => p.price !== null).length} de {products.length} produtos com preço cadastrado
       </p>
     </div>
   );
