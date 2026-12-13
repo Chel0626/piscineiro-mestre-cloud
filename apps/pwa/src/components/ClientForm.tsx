@@ -26,6 +26,7 @@ import { ClientFormData } from '@/lib/validators/clientSchema';
 import { useAuth } from '@/context/AuthContext';
 import React from 'react';
 import { format } from 'date-fns';
+import { UserPlus } from 'lucide-react';
 
 interface ClientFormProps {
   // O formulário e a função de submit agora usam o mesmo tipo
@@ -36,6 +37,44 @@ interface ClientFormProps {
 export function ClientForm({ form, onSubmit }: ClientFormProps) {
   const { role } = useAuth();
   const isWorker = role === 'worker';
+
+  // Contact Picker API: disponível em HTTPS no Chrome/Android. Em iOS/Safari e
+  // desktop a API não existe, então o botão de importar só aparece quando suportada.
+  const [contactsSupported, setContactsSupported] = React.useState(false);
+  React.useEffect(() => {
+    const nav = navigator as any;
+    setContactsSupported(!!(nav?.contacts && typeof nav.contacts.select === 'function'));
+  }, []);
+
+  const handleImportContact = async () => {
+    const nav = navigator as any;
+    if (!nav?.contacts?.select) return;
+    try {
+      const contacts = await nav.contacts.select(['name', 'tel'], { multiple: false });
+      if (!contacts || contacts.length === 0) return;
+      const contact = contacts[0];
+
+      // Nome: a API retorna um array de nomes.
+      const pickedName = Array.isArray(contact.name) ? contact.name[0] : contact.name;
+      if (pickedName) {
+        form.setValue('name', String(pickedName), { shouldValidate: true });
+      }
+
+      // Telefone: array de números. Pega o primeiro e normaliza para dígitos,
+      // descartando código do país +55 se vier, para casar com a máscara (DDD + número).
+      const rawTel = Array.isArray(contact.tel) ? contact.tel[0] : contact.tel;
+      if (rawTel) {
+        let digits = String(rawTel).replace(/\D/g, '');
+        if (digits.startsWith('55') && digits.length > 11) {
+          digits = digits.slice(2);
+        }
+        form.setValue('phone', digits, { shouldValidate: true });
+      }
+    } catch (err) {
+      // Usuário cancelou o seletor ou a API falhou — silencioso, sem bloquear o formulário.
+      console.warn('Importação de contato cancelada ou indisponível:', err);
+    }
+  };
 
   const daysOfWeek = [
     'Segunda-feira',
@@ -69,6 +108,18 @@ export function ClientForm({ form, onSubmit }: ClientFormProps) {
   return (
     <Form {...form}>
       <form id="client-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4">
+        {contactsSupported && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleImportContact}
+            className="w-full border-blue-300 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-900/20"
+          >
+            <UserPlus className="mr-2 h-4 w-4" />
+            Importar da agenda
+          </Button>
+        )}
+
         <FormField
           control={form.control}
           name="name"
