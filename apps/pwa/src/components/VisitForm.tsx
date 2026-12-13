@@ -964,72 +964,15 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 control={form.control}
                 name="productsUsed"
                 render={({ field }) => (
-                  <FormItem className="space-y-4">
+                  <FormItem className="space-y-2">
                     <FormLabel className="text-sm font-bold uppercase tracking-tight">Outros Produtos Utilizados</FormLabel>
-                    
-                    <div className="flex gap-2">
-                       <Select onValueChange={(val) => {
-                         const product = productOptions.find(p => p.id === val);
-                         if (product) {
-                           const current = productsUsedList.find(p => p.id === val);
-                           if (current) {
-                             setProductsUsedList(prev => {
-                               const updated = prev.map(p => p.id === val ? { ...p, quantity: p.quantity + 1 } : p);
-                               form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
-                               return updated;
-                             });
-                           } else {
-                             setProductsUsedList(prev => {
-                               const updated = [...prev, { id: product.id, name: product.name, quantity: 1, unit: (product as any).unit || 'un' }];
-                               form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
-                               return updated;
-                             });
-                           }
-                         }
-                       }}>
-                         <SelectTrigger className="flex-1 h-12 rounded-xl border-2">
-                           <SelectValue placeholder="Adicionar outro produto..." />
-                         </SelectTrigger>
-                         <SelectContent>
-                           {productOptions.filter(p => !selectedProductIds.has(p.id)).map(p => (
-                             <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                           ))}
-                         </SelectContent>
-                       </Select>
-                    </div>
-
-                    {productsUsedList.length > 0 && (
-                      <div className="space-y-2">
-                        {productsUsedList.map(p => (
-                          <div key={p.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl border-2 border-muted">
-                            <div className="flex-1">
-                              <p className="text-xs font-bold uppercase">{p.name}</p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="number"
-                                inputMode="decimal"
-                                min={0}
-                                value={p.quantity}
-                                onChange={(e) => {
-                                  const val = parseFloat(e.target.value);
-                                  const newQty = isNaN(val) ? 0 : val;
-                                  setProductsUsedList(prev => {
-                                    const updated = newQty <= 0
-                                      ? prev.filter(item => item.id !== p.id)
-                                      : prev.map(item => item.id === p.id ? { ...item, quantity: newQty } : item);
-                                    form.setValue('productsUsed', formatProductsToString([...suggestedProducts.filter(sp => selectedProductIds.has(sp.id)), ...updated]));
-                                    return updated;
-                                  });
-                                }}
-                                className="w-16 h-9 text-center font-bold rounded-xl border-2 border-muted bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              />
-                              <span className="text-[10px] font-bold uppercase text-muted-foreground">{p.unit}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        placeholder="Descreva outros produtos utilizados, se houver (ex: Cloro 2kg, Algicida 100ml)"
+                        className="min-h-24 rounded-xl border-2"
+                      />
+                    </FormControl>
                   </FormItem>
                 )}
               />
