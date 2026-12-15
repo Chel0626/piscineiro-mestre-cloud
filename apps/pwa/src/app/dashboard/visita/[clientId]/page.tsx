@@ -185,7 +185,9 @@ export default function RegistrarVisitaPage() {
       }
 
       toast.success('Check-out realizado com sucesso!');
-      router.push('/dashboard');
+      // NÃO navegar aqui: o VisitForm mostra o passo 6 (sucesso) com as opções
+      // "Enviar Relatório WhatsApp" e "Fechar". A navegação de volta ao dashboard
+      // acontece via onFinish (handleBack), acionado por esses botões.
       return photoUrl;
     } catch (error: any) {
       console.error('Erro ao salvar visita:', error);
