@@ -1,0 +1,38 @@
+# Dependencias e builds (reconstruidos dentro da imagem).
+# CRITICO: nunca copiar node_modules do host (Windows) para a imagem (Alpine/Linux),
+# pois sobrescreve binarios nativos do npm ci e corrompe o build/runtime.
+**/node_modules
+**/.next
+**/out
+**/build
+**/dist
+
+# Git e worktrees (pesados, desnecessarios na imagem)
+.git
+.gitignore
+.worktrees
+**/.github
+
+# Ambiente e segredos (nunca entram na imagem)
+**/.env
+**/.env.*
+
+# Artefatos de agentes/workflows
+**/.agents
+
+# Editores / OS
+**/.vscode
+**/.DS_Store
+
+# Logs e caches
+**/*.log
+**/.turbo
+**/coverage
+**/.vercel
+
+# O proprio Docker e docs
+Dockerfile
+**/Dockerfile
+.dockerignore
+README.md
+**/README.md
