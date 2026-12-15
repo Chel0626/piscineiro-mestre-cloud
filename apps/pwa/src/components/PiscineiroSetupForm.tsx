@@ -3,86 +3,99 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User } from 'lucide-react';
+import { IMaskInput } from 'react-imask';
+import { Loader2 } from 'lucide-react';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { piscineiroProfileSchema, type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
-import { toast } from 'sonner';
 
 interface PiscineiroSetupFormProps {
   onComplete: (profile: PiscineiroProfile) => void;
   onSkip?: () => void;
   initialData?: PiscineiroProfile | null;
   isEditing?: boolean;
+  email: string;
+  /** Faz upload do avatar e retorna a URL pública (com cache-busting). */
+  onAvatarUpload: (file: File) => Promise<string>;
 }
 
-export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing = false }: PiscineiroSetupFormProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    watch,
-    formState: { errors }
-  } = useForm<PiscineiroProfile>({
+export function PiscineiroSetupForm({
+  onComplete,
+  onSkip,
+  initialData,
+  isEditing = false,
+  email,
+  onAvatarUpload,
+}: PiscineiroSetupFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const form = useForm<PiscineiroProfile>({
     resolver: zodResolver(piscineiroProfileSchema),
     defaultValues: {
-      disponivel: true,
-      aceitaEmergencia: false,
-    }
+      name: '',
+      phone: '',
+      city: '',
+      email,
+      avatarUrl: '',
+    },
   });
 
   // Atualizar form quando initialData mudar
   useEffect(() => {
     if (initialData) {
-      reset({
-        ...initialData,
-        disponivel: initialData.disponivel ?? true,
-        aceitaEmergencia: initialData.aceitaEmergencia ?? false,
+      form.reset({
+        name: initialData.name ?? '',
+        phone: initialData.phone ?? '',
+        city: initialData.city ?? '',
+        email: initialData.email || email,
+        avatarUrl: initialData.avatarUrl ?? '',
       });
     }
-  }, [initialData, reset]);
+  }, [initialData, email, form]);
 
-  const watchedValues = watch();
-  
-  // Calcular progresso do formulário
-  const calculateProgress = () => {
-    const requiredFields = ['nome', 'sobrenome', 'email', 'telefone'];
-    const filledFields = requiredFields.filter(field => {
-      const value = watchedValues[field as keyof PiscineiroProfile];
-      return value && value !== '';
-    });
-    return (filledFields.length / requiredFields.length) * 100;
+  const name = form.watch('name');
+  const avatarUrl = form.watch('avatarUrl');
+
+  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await onAvatarUpload(file);
+      form.setValue('avatarUrl', url, { shouldValidate: true, shouldDirty: true });
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const onSubmit = async (data: PiscineiroProfile) => {
     setIsSubmitting(true);
     try {
-      // Adicionar timestamps
-      const profileData = {
-        ...data,
-        criadoEm: new Date(),
-        atualizadoEm: new Date(),
-      };
-
-      // Aqui você salvaria no Firebase/Firestore
-      console.log('Perfil do piscineiro:', profileData);
-      
-      toast.success('Perfil criado com sucesso!');
-      onComplete(profileData);
-    } catch (error) {
-      console.error('Erro ao salvar perfil:', error);
-      toast.error('Erro ao criar perfil. Tente novamente.');
+      await onComplete({ ...data, email });
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  const progress = calculateProgress();
 
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
@@ -91,133 +104,141 @@ export function PiscineiroSetupForm({ onComplete, onSkip, initialData, isEditing
           {isEditing ? 'Editar seu perfil profissional' : 'Complete seu perfil profissional'}
         </h1>
         <p className="text-gray-600 dark:text-gray-400 text-sm sm:text-base break-words">
-          {isEditing 
-            ? 'Atualize suas informações profissionais' 
-            : 'Vamos configurar seu perfil para que seus clientes possam te conhecer melhor'
-          }
+          {isEditing
+            ? 'Atualize suas informações profissionais'
+            : 'Vamos configurar seu perfil para que seus clientes possam te conhecer melhor'}
         </p>
-        <div className="w-full max-w-md mx-auto">
-          <Progress value={progress} className="h-2" />
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{Math.round(progress)}% completo</p>
-        </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base sm:text-lg break-words">Informações Básicas</CardTitle>
-                <CardDescription className="text-sm break-words">
-                  Dados principais para identificação
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4 overflow-hidden">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="nome" className="text-sm font-medium break-words">Nome *</Label>
-                    <Input
-                      id="nome"
-                      {...register('nome')}
-                      placeholder="Seu nome"
-                      className="w-full"
-                    />
-                    {errors.nome && (
-                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.nome.message}</p>
-                    )}
-                  </div>
-                  <div>
-                    <Label htmlFor="sobrenome" className="text-sm font-medium break-words">Sobrenome *</Label>
-                    <Input
-                      id="sobrenome"
-                      {...register('sobrenome')}
-                      placeholder="Seu sobrenome"
-                      className="w-full"
-                    />
-                    {errors.sobrenome && (
-                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.sobrenome.message}</p>
-                    )}
-                  </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base sm:text-lg break-words">Informações Básicas</CardTitle>
+              <CardDescription className="text-sm break-words">
+                Dados principais para identificação
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 overflow-hidden">
+              {/* Foto */}
+              <div className="flex flex-col items-center gap-3">
+                <Avatar className="w-20 h-20">
+                  <AvatarImage src={avatarUrl || undefined} alt={name || 'Avatar'} />
+                  <AvatarFallback className="bg-blue-600 text-white text-lg">
+                    {getInitials(name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <Button type="button" variant="outline" size="sm" disabled={isUploading} asChild>
+                    <label className="cursor-pointer">
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Enviando...
+                        </>
+                      ) : (
+                        'Alterar foto'
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleAvatarChange}
+                        disabled={isUploading}
+                      />
+                    </label>
+                  </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="email" className="text-sm font-medium break-words">Email *</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      {...register('email')}
-                      placeholder="seu@email.com"
-                      className="w-full"
-                    />
-                    {errors.email && (
-                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.email.message}</p>
-                    )}
-                  </div>
-                  <div>
-                    <Label htmlFor="telefone" className="text-sm font-medium break-words">Telefone *</Label>
-                    <Input
-                      id="telefone"
-                      {...register('telefone')}
-                      placeholder="(11) 99999-9999"
-                      className="w-full"
-                    />
-                    {errors.telefone && (
-                      <p className="text-sm text-red-600 dark:text-red-400 break-words">{errors.telefone.message}</p>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
 
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">Nome</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Seu nome" {...field} className="text-sm" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-        <div className="flex justify-between items-center mt-6 pt-6 border-t">
-          {onSkip && (
-            <Button type="button" variant="outline" onClick={onSkip}>
-              Pular por agora
-            </Button>
-          )}
-          <div className="flex gap-2 ml-auto">
-            {/* 
-            {currentTab !== 'basico' && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  const tabs = ['basico', 'localizacao', 'profissional', 'sobre', 'configuracoes'];
-                  const currentIndex = tabs.indexOf(currentTab);
-                  if (currentIndex > 0) {
-                    setCurrentTab(tabs[currentIndex - 1]);
-                  }
-                }}
-              >
-                Anterior
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium">Telefone</FormLabel>
+                      <FormControl>
+                        <IMaskInput
+                          mask="(00) 00000-0000"
+                          value={field.value || ''}
+                          unmask={true}
+                          onAccept={(value) => field.onChange(value)}
+                          placeholder="(19) 99999-9999"
+                          className="flex h-9 sm:h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium">Cidade de atuação</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Sua cidade" {...field} value={field.value || ''} className="text-sm" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">Email</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        {...field}
+                        value={field.value || ''}
+                        readOnly
+                        disabled
+                        className="text-sm"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-between items-center mt-6 pt-6 border-t">
+            {onSkip && (
+              <Button type="button" variant="outline" onClick={onSkip}>
+                Pular por agora
               </Button>
             )}
-            {currentTab !== 'configuracoes' ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  const tabs = ['basico', 'localizacao', 'profissional', 'sobre', 'configuracoes'];
-                  const currentIndex = tabs.indexOf(currentTab);
-                  if (currentIndex < tabs.length - 1) {
-                    setCurrentTab(tabs[currentIndex + 1]);
-                  }
-                }}
-              >
-                Próximo
+            <div className="flex gap-2 ml-auto">
+              <Button type="submit" disabled={isSubmitting || isUploading}>
+                {isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Finalizar Cadastro'}
               </Button>
-            ) : (
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Salvando...' : (isEditing ? 'Salvar Alterações' : 'Finalizar Cadastro')}
-              </Button>
-            )}
-            */}
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Salvando...' : (isEditing ? 'Salvar Alterações' : 'Finalizar Cadastro')}
-            </Button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </Form>
     </div>
   );
 }

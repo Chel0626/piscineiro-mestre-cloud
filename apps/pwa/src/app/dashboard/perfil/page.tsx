@@ -6,41 +6,44 @@ import { PiscineiroSetupForm } from '@/components/PiscineiroSetupForm';
 import { type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { uploadAvatar } from '@/lib/uploadAvatar';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 export default function PerfilPage() {
   const router = useRouter();
   const { user, authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [currentProfile, setCurrentProfile] = useState<PiscineiroProfile | null>(null);
+  const [accountType, setAccountType] = useState<string | null>(null);
 
   useEffect(() => {
     const loadProfile = async () => {
       if (!user) return;
-      
+
       try {
         const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .maybeSingle();
-        
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
         if (data) {
-          // Map DB columns to PiscineiroProfile
-          const profile: PiscineiroProfile = {
-              nome: data.name?.split(' ')[0] || '',
-              sobrenome: data.name?.split(' ').slice(1).join(' ') || '',
-              email: data.email,
-              empresa: data.company_name,
-              avatarUrl: data.avatar_url,
-              criadoEm: new Date(data.created_at || Date.now()),
-              atualizadoEm: new Date(data.updated_at || Date.now())
-          } as PiscineiroProfile;
-          setCurrentProfile(profile);
+          setAccountType(data.account_type ?? null);
+          setCurrentProfile({
+            name: data.name ?? '',
+            phone: data.phone ?? '',
+            city: data.city ?? '',
+            email: data.email ?? user.email ?? '',
+            avatarUrl: data.avatar_url ?? '',
+          });
         }
       } catch (error) {
         console.error('Erro ao carregar perfil:', error);
+        toast.error('Erro ao carregar perfil.');
       } finally {
         setIsLoading(false);
       }
@@ -53,28 +56,49 @@ export default function PerfilPage() {
     }
   }, [user, authLoading, router]);
 
+  const handleAvatarUpload = async (file: File): Promise<string> => {
+    if (!user) throw new Error('Usuário não autenticado.');
+    try {
+      return await uploadAvatar(file, user.id);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro ao enviar a imagem.';
+      toast.error(msg);
+      throw error;
+    }
+  };
+
   const handleProfileUpdate = async (profile: PiscineiroProfile) => {
     if (!user) return;
 
     try {
       const dbProfile = {
-          id: user.id,
-          name: `${profile.nome} ${profile.sobrenome}`.trim(),
-          email: user.email,
-          company_name: profile.empresa || null,
-          avatar_url: profile.avatarUrl || null,
-          updated_at: new Date().toISOString()
+        id: user.id,
+        name: profile.name,
+        phone: profile.phone,
+        city: profile.city || null,
+        email: user.email,
+        avatar_url: profile.avatarUrl || null,
+        account_type: accountType ?? user.user_metadata?.account_type ?? 'owner',
+        updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase
-        .from('profiles')
-        .upsert(dbProfile);
+      const { error } = await supabase.from('profiles').upsert(dbProfile);
 
       if (error) throw error;
 
-      router.push('/dashboard');
+      setCurrentProfile({
+        name: profile.name,
+        phone: profile.phone,
+        city: profile.city ?? '',
+        email: user.email ?? '',
+        avatarUrl: profile.avatarUrl ?? '',
+      });
+
+      toast.success('Perfil atualizado!');
     } catch (error) {
       console.error('Erro ao atualizar perfil:', error);
+      const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+      toast.error(`Erro ao atualizar perfil: ${msg}`);
     }
   };
 
@@ -93,8 +117,8 @@ export default function PerfilPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 py-8">
       <div className="max-w-4xl mx-auto p-6">
         <div className="mb-6">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => router.back()}
             className="flex items-center gap-2"
           >
@@ -102,12 +126,13 @@ export default function PerfilPage() {
             Voltar
           </Button>
         </div>
-        
 
-        <PiscineiroSetupForm 
+        <PiscineiroSetupForm
           onComplete={handleProfileUpdate}
           initialData={currentProfile}
           isEditing={true}
+          email={user?.email ?? ''}
+          onAvatarUpload={handleAvatarUpload}
         />
       </div>
     </div>

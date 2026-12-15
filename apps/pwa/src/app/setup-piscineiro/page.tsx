@@ -6,6 +6,7 @@ import { PiscineiroSetupForm } from '@/components/PiscineiroSetupForm';
 import { type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { uploadAvatar } from '@/lib/uploadAvatar';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -53,21 +54,31 @@ export default function PiscineiroSetupPage() {
     }
   }, [user, authLoading, router, role]);
 
+  const handleAvatarUpload = async (file: File): Promise<string> => {
+    if (!user) throw new Error('Usuário não autenticado.');
+    try {
+      return await uploadAvatar(file, user.id);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Erro ao enviar a imagem.';
+      toast.error(msg);
+      throw error;
+    }
+  };
+
   const handleProfileComplete = async (profile: PiscineiroProfile) => {
     if (!user) return;
 
     try {
       const dbProfile = {
           id: user.id,
-          name: `${profile.nome} ${profile.sobrenome}`.trim(),
+          name: profile.name,
+          phone: profile.phone,
+          city: profile.city || null,
           email: user.email,
+          avatar_url: profile.avatarUrl || null,
           account_type: user.user_metadata?.account_type || 'owner',
-          company_name: profile.empresa || null,
           updated_at: new Date().toISOString()
       };
-
-      console.log('Tentando salvar perfil:', dbProfile);
-      console.log('User ID:', user.id);
 
       const { error } = await supabase
         .from('profiles')
@@ -75,14 +86,14 @@ export default function PiscineiroSetupPage() {
 
       if (error) throw error;
 
+      toast.success('Perfil criado com sucesso!');
       router.push('/dashboard');
     } catch (error: any) {
-      console.error('Erro ao salvar perfil (RAW):', error);
-      console.error('Erro ao salvar perfil (JSON):', JSON.stringify(error, null, 2));
-      
+      console.error('Erro ao salvar perfil:', error);
+
       // Tenta extrair mensagem de erro de várias formas
       const msg = error?.message || error?.error_description || error?.statusText || 'Erro desconhecido';
-      
+
       toast.error(`Erro ao salvar perfil: ${msg}`);
     }
   };
@@ -118,6 +129,8 @@ export default function PiscineiroSetupPage() {
       <PiscineiroSetupForm 
         onComplete={handleProfileComplete}
         onSkip={handleSkip}
+        email={user?.email ?? ''}
+        onAvatarUpload={handleAvatarUpload}
       />
     </div>
   );

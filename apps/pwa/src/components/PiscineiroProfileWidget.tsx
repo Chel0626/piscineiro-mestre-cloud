@@ -1,16 +1,33 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ChevronDown, ChevronUp, MapPin, Briefcase, Star, ExternalLink, Edit } from 'lucide-react';
+import { ChevronDown, ChevronUp, MapPin, Phone, Mail, Star, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
 import Link from 'next/link';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+function formatPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 11) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  }
+  if (digits.length === 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  return phone;
+}
 
 export function PiscineiroProfileWidget() {
   const { user } = useAuth();
@@ -26,31 +43,29 @@ export function PiscineiroProfileWidget() {
         setProfile(null);
         return;
       }
-      
+
       setIsLoading(true);
       setError(null);
-      
+
       try {
         const { data, error } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', user.id)
           .single();
-        
+
         if (error && error.code !== 'PGRST116') {
-            throw error;
+          throw error;
         }
 
         if (data) {
           setProfile({
-            nome: data.name?.split(' ')[0] || '',
-            sobrenome: data.name?.split(' ').slice(1).join(' ') || '',
-            email: data.email,
-            empresa: data.company_name,
-            avatarUrl: data.avatar_url,
-            criadoEm: new Date(data.created_at),
-            atualizadoEm: new Date(data.updated_at)
-          } as PiscineiroProfile);
+            name: data.name ?? '',
+            phone: data.phone ?? '',
+            city: data.city ?? '',
+            email: data.email ?? user.email ?? '',
+            avatarUrl: data.avatar_url ?? '',
+          });
         } else {
           setProfile(null);
         }
@@ -101,9 +116,9 @@ export function PiscineiroProfileWidget() {
         <CardContent className="p-4">
           <div className="text-center text-red-500 dark:text-red-400">
             <p className="text-sm">{error}</p>
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               className="mt-2 border-red-200 dark:border-red-600 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-600 hover:text-red-600 dark:hover:text-white"
               onClick={() => window.location.reload()}
             >
@@ -132,51 +147,30 @@ export function PiscineiroProfileWidget() {
     );
   }
 
-  const getExperienceColor = (experiencia: string | undefined) => {
-    if (!experiencia) return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    switch (experiencia) {
-      case 'iniciante': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
-      case 'intermediario': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-      case 'avancado': return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
-      case 'expert': return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200';
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    }
-  };
-
-  const getExperienceLabel = (experiencia: string | undefined) => {
-    if (!experiencia) return 'Não informado';
-    switch (experiencia) {
-      case 'iniciante': return 'Iniciante';
-      case 'intermediario': return 'Intermediário';
-      case 'avancado': return 'Avançado';
-      case 'expert': return 'Expert';
-      default: return experiencia;
-    }
-  };
-
-  const getInitials = (nome: string, sobrenome: string) => {
-    return `${nome.charAt(0)}${sobrenome.charAt(0)}`.toUpperCase();
-  };
-
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
       <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 overflow-hidden">
         <CollapsibleTrigger asChild>
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             className="w-full p-4 h-auto hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
             <div className="flex items-center gap-3 w-full">
               <Avatar className="w-10 h-10">
-                <AvatarImage src={profile.avatarUrl || undefined} alt={`${profile.nome} ${profile.sobrenome}`} />
+                <AvatarImage src={profile.avatarUrl || undefined} alt={profile.name} />
                 <AvatarFallback className="bg-blue-600 text-white">
-                  {getInitials(profile.nome, profile.sobrenome)}
+                  {getInitials(profile.name)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 text-left min-w-0">
                 <p className="font-medium text-gray-900 dark:text-white truncate">
-                  {profile.nome} {profile.sobrenome}
+                  {profile.name}
                 </p>
+                {profile.city && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                    {profile.city}
+                  </p>
+                )}
               </div>
               {isOpen ? (
                 <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -186,14 +180,43 @@ export function PiscineiroProfileWidget() {
             </div>
           </Button>
         </CollapsibleTrigger>
-        
+
         <CollapsibleContent>
           <CardContent className="p-4 pt-0 space-y-4 border-t border-gray-200 dark:border-gray-700">
+            <div className="pt-4 space-y-2 text-sm text-gray-700 dark:text-gray-300">
+              {profile.phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-gray-400" />
+                  <span className="truncate">{formatPhone(profile.phone)}</span>
+                </div>
+              )}
+              {profile.email && (
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-gray-400" />
+                  <span className="truncate">{profile.email}</span>
+                </div>
+              )}
+              {profile.city && (
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-gray-400" />
+                  <span className="truncate">{profile.city}</span>
+                </div>
+              )}
+            </div>
+
+            {/* TODO Fase 2: média de avaliações (estrelas) do piscineiro */}
+            <div className="flex items-center gap-1 text-gray-300 dark:text-gray-600" aria-hidden="true">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star key={i} className="w-4 h-4" />
+              ))}
+              <span className="ml-1 text-xs text-gray-400 dark:text-gray-500">Em breve</span>
+            </div>
+
             <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
               <Link href="/dashboard/perfil">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="w-full border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 hover:text-gray-900 dark:hover:text-white"
                 >
                   <Edit className="w-3 h-3 mr-2" />
