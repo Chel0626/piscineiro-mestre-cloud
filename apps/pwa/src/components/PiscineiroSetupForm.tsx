@@ -24,8 +24,11 @@ import {
 } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { X } from 'lucide-react';
 import { piscineiroProfileSchema, type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
 import { brazilStates } from '@/lib/brazilStates';
+import { PISCINEIRO_SPECIALTIES } from '@/lib/specialties';
 
 interface PiscineiroSetupFormProps {
   onComplete: (profile: PiscineiroProfile) => void;
@@ -46,8 +49,10 @@ function getInitials(name: string): string {
 
 interface CityComboboxProps {
   uf: string;
-  value: string;
-  onChange: (value: string) => void;
+  /** Cidades já selecionadas (evita duplicar na lista e no dropdown). */
+  selected: string[];
+  /** Adiciona uma cidade à lista. */
+  onAdd: (value: string) => void;
 }
 
 interface IbgeCity {
@@ -57,11 +62,13 @@ interface IbgeCity {
 
 /**
  * Combobox leve de cidade: input de texto com dropdown filtrado pelos
- * municípios da UF selecionada (API pública do IBGE). Enquanto nenhuma UF
+ * municípios da UF selecionada (API pública do IBGE). Ao selecionar/confirmar,
+ * adiciona a cidade à lista (via onAdd) e limpa o input. Enquanto nenhuma UF
  * estiver selecionada, o campo fica desabilitado. Se o IBGE falhar, o usuário
  * ainda pode digitar a cidade livremente — a falha nunca bloqueia o salvamento.
  */
-function CityCombobox({ uf, value, onChange }: CityComboboxProps) {
+function CityCombobox({ uf, selected, onAdd }: CityComboboxProps) {
+  const [query, setQuery] = useState('');
   const [cities, setCities] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -114,28 +121,46 @@ function CityCombobox({ uf, value, onChange }: CityComboboxProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const filtered = value
-    ? cities.filter((c) => c.toLowerCase().includes(value.toLowerCase()))
-    : cities;
+  const addCity = (city: string) => {
+    const trimmed = city.trim();
+    if (!trimmed) return;
+    if (!selected.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      onAdd(trimmed);
+    }
+    setQuery('');
+    setIsOpen(false);
+  };
+
+  const filtered = cities.filter(
+    (c) =>
+      c.toLowerCase().includes(query.toLowerCase()) &&
+      !selected.some((s) => s.toLowerCase() === c.toLowerCase()),
+  );
 
   const placeholder = !uf
     ? 'Selecione o estado primeiro'
     : isLoading
       ? 'Carregando municípios...'
-      : 'Digite ou selecione a cidade';
+      : 'Digite a cidade e região';
 
   return (
     <div className="relative" ref={containerRef}>
       <Input
         placeholder={placeholder}
-        value={value}
+        value={query}
         disabled={!uf}
         className="text-sm"
         onChange={(e) => {
-          onChange(e.target.value);
+          setQuery(e.target.value);
           setIsOpen(true);
         }}
         onFocus={() => setIsOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addCity(query);
+          }
+        }}
         autoComplete="off"
       />
       {hasError && uf && (
@@ -150,10 +175,7 @@ function CityCombobox({ uf, value, onChange }: CityComboboxProps) {
               <button
                 type="button"
                 className="flex w-full items-center px-3 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-                onClick={() => {
-                  onChange(city);
-                  setIsOpen(false);
-                }}
+                onClick={() => addCity(city)}
               >
                 {city}
               </button>
@@ -185,6 +207,8 @@ export function PiscineiroSetupForm({
       state: '',
       email,
       avatarUrl: '',
+      cities: [],
+      specialties: [],
     },
   });
 
@@ -198,6 +222,8 @@ export function PiscineiroSetupForm({
         state: initialData.state ?? '',
         email: initialData.email || email,
         avatarUrl: initialData.avatarUrl ?? '',
+        cities: initialData.cities ?? [],
+        specialties: initialData.specialties ?? [],
       });
     }
   }, [initialData, email, form]);
@@ -253,9 +279,9 @@ export function PiscineiroSetupForm({
             <CardContent className="space-y-4 overflow-hidden">
               {/* Foto */}
               <div className="flex flex-col items-center gap-3">
-                <Avatar className="w-20 h-20">
+                <Avatar className="w-28 h-28 rounded-xl">
                   <AvatarImage src={avatarUrl || undefined} alt={name || 'Avatar'} />
-                  <AvatarFallback className="bg-blue-600 text-white text-lg">
+                  <AvatarFallback className="rounded-xl bg-blue-600 text-white text-2xl">
                     {getInitials(name)}
                   </AvatarFallback>
                 </Avatar>
@@ -328,8 +354,9 @@ export function PiscineiroSetupForm({
                         value={field.value || ''}
                         onValueChange={(value) => {
                           field.onChange(value);
-                          // Ao trocar de UF, limpa a cidade selecionada.
+                          // Ao trocar de UF, limpa a cidade legada e as cidades selecionadas.
                           form.setValue('city', '', { shouldValidate: false, shouldDirty: true });
+                          form.setValue('cities', [], { shouldValidate: false, shouldDirty: true });
                         }}
                       >
                         <FormControl>
@@ -353,20 +380,80 @@ export function PiscineiroSetupForm({
 
               <FormField
                 control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium">Cidade de atuação</FormLabel>
-                    <FormControl>
-                      <CityCombobox
-                        uf={form.watch('state') || ''}
-                        value={field.value || ''}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                name="cities"
+                render={({ field }) => {
+                  const selectedCities = field.value ?? [];
+                  return (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium">Cidades de atuação</FormLabel>
+                      <FormControl>
+                        <CityCombobox
+                          uf={form.watch('state') || ''}
+                          selected={selectedCities}
+                          onAdd={(city) => field.onChange([...selectedCities, city])}
+                        />
+                      </FormControl>
+                      {selectedCities.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          {selectedCities.map((city) => (
+                            <Badge key={city} variant="secondary" className="gap-1 pr-1">
+                              {city}
+                              <button
+                                type="button"
+                                aria-label={`Remover ${city}`}
+                                className="ml-0.5 rounded-sm opacity-70 hover:opacity-100"
+                                onClick={() =>
+                                  field.onChange(selectedCities.filter((c) => c !== city))
+                                }
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
+
+              <FormField
+                control={form.control}
+                name="specialties"
+                render={({ field }) => {
+                  const selected = field.value ?? [];
+                  const toggle = (value: string) =>
+                    field.onChange(
+                      selected.includes(value)
+                        ? selected.filter((v) => v !== value)
+                        : [...selected, value],
+                    );
+                  return (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium">Especialidades</FormLabel>
+                      <FormControl>
+                        <div className="flex flex-wrap gap-2">
+                          {PISCINEIRO_SPECIALTIES.map((spec) => {
+                            const isActive = selected.includes(spec.value);
+                            return (
+                              <Button
+                                key={spec.value}
+                                type="button"
+                                size="sm"
+                                variant={isActive ? 'default' : 'outline'}
+                                onClick={() => toggle(spec.value)}
+                              >
+                                {spec.label}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
 
               <FormField

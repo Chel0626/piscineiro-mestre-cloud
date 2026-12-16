@@ -69,15 +69,20 @@ export default function PiscineiroSetupPage() {
     if (!user) return;
 
     try {
+      const cities = profile.cities ?? [];
+      const specialties = profile.specialties ?? [];
       const dbProfile = {
           id: user.id,
           name: profile.name,
           phone: profile.phone,
-          city: profile.city || null,
+          // Legado: mantém `city` consistente com a primeira cidade da lista.
+          city: (cities[0] ?? profile.city) || null,
           state: profile.state || null,
           email: user.email,
           avatar_url: profile.avatarUrl || null,
           account_type: user.user_metadata?.account_type || 'owner',
+          cities,
+          specialties,
           updated_at: new Date().toISOString()
       };
 

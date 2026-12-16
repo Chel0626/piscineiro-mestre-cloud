@@ -40,6 +40,13 @@ export default function PerfilPage() {
             state: data.state ?? '',
             email: data.email ?? user.email ?? '',
             avatarUrl: data.avatar_url ?? '',
+            cities:
+              Array.isArray(data.cities) && data.cities.length
+                ? data.cities
+                : data.city
+                  ? [data.city]
+                  : [],
+            specialties: Array.isArray(data.specialties) ? data.specialties : [],
           });
         }
       } catch (error) {
@@ -72,15 +79,20 @@ export default function PerfilPage() {
     if (!user) return;
 
     try {
+      const cities = profile.cities ?? [];
+      const specialties = profile.specialties ?? [];
       const dbProfile = {
         id: user.id,
         name: profile.name,
         phone: profile.phone,
-        city: profile.city || null,
+        // Legado: mantém `city` consistente com a primeira cidade da lista.
+        city: (cities[0] ?? profile.city) || null,
         state: profile.state || null,
         email: user.email,
         avatar_url: profile.avatarUrl || null,
         account_type: accountType ?? user.user_metadata?.account_type ?? 'owner',
+        cities,
+        specialties,
         updated_at: new Date().toISOString(),
       };
 
@@ -91,10 +103,12 @@ export default function PerfilPage() {
       setCurrentProfile({
         name: profile.name,
         phone: profile.phone,
-        city: profile.city ?? '',
+        city: (cities[0] ?? profile.city) ?? '',
         state: profile.state ?? '',
         email: user.email ?? '',
         avatarUrl: profile.avatarUrl ?? '',
+        cities,
+        specialties,
       });
 
       toast.success('Perfil atualizado!');

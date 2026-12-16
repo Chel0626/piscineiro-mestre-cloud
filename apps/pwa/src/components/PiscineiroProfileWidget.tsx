@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
+import { specialtyLabel } from '@/lib/specialties';
 import Link from 'next/link';
 
 function getInitials(name: string): string {
@@ -30,9 +31,11 @@ function formatPhone(phone: string): string {
   return phone;
 }
 
-function formatLocation(city?: string, state?: string): string {
-  if (city && state) return `${city} - ${state}`;
-  return city ?? '';
+function formatLocation(cities?: string[], state?: string): string {
+  const list = (cities ?? []).filter(Boolean);
+  if (list.length === 0) return '';
+  const joined = list.join(', ');
+  return state ? `${joined} · ${state}` : joined;
 }
 
 interface PiscineiroProfileWidgetProps {
@@ -76,6 +79,13 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
           state: data.state ?? '',
           email: data.email ?? user.email ?? '',
           avatarUrl: data.avatar_url ?? '',
+          cities:
+            Array.isArray(data.cities) && data.cities.length
+              ? data.cities
+              : data.city
+                ? [data.city]
+                : [],
+          specialties: Array.isArray(data.specialties) ? data.specialties : [],
         });
       } else {
         setProfile(null);
@@ -126,7 +136,7 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
       <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
         <CardContent className="p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-blue-600 animate-pulse" />
+            <div className="w-10 h-10 rounded-xl bg-blue-600 animate-pulse" />
             <div className="flex-1">
               <div className="h-4 bg-blue-600 rounded animate-pulse mb-1" />
               <div className="h-3 bg-blue-600 rounded animate-pulse w-2/3" />
@@ -187,6 +197,11 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
     );
   }
 
+  // TODO Fase 2: puxar média e nº de avaliações pelo tenant dos piscineiros.
+  const rating = 0;
+  const reviewCount = 0;
+  const specialties = profile.specialties ?? [];
+
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
       <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 overflow-hidden">
@@ -196,9 +211,9 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
             className="w-full p-4 h-auto hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
             <div className="flex items-center gap-3 w-full">
-              <Avatar className="w-10 h-10">
+              <Avatar className="w-12 h-12 rounded-xl">
                 <AvatarImage src={profile.avatarUrl || undefined} alt={profile.name} />
-                <AvatarFallback className="bg-blue-600 text-white">
+                <AvatarFallback className="rounded-xl bg-blue-600 text-white">
                   {getInitials(profile.name)}
                 </AvatarFallback>
               </Avatar>
@@ -206,11 +221,21 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
                 <p className="font-medium text-gray-900 dark:text-white truncate">
                   {profile.name}
                 </p>
-                {profile.city && (
+                {(profile.cities?.length ?? 0) > 0 && (
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                    {formatLocation(profile.city, profile.state)}
+                    {formatLocation(profile.cities, profile.state)}
                   </p>
                 )}
+                <div className="flex items-center gap-1 mt-0.5">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {rating.toLocaleString('pt-BR', {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    })}{' '}
+                    · {reviewCount} avaliações
+                  </span>
+                </div>
               </div>
               {isOpen ? (
                 <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
@@ -236,20 +261,32 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
                   <span className="truncate">{profile.email}</span>
                 </div>
               )}
-              {profile.city && (
+              {(profile.cities?.length ?? 0) > 0 && (
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-gray-400" />
-                  <span className="truncate">{formatLocation(profile.city, profile.state)}</span>
+                  <span className="truncate">{formatLocation(profile.cities, profile.state)}</span>
+                </div>
+              )}
+              {specialties.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <Star className="w-4 h-4 text-gray-400" />
+                  <span className="truncate">
+                    {specialties.map(specialtyLabel).join(' · ')}
+                  </span>
                 </div>
               )}
             </div>
 
-            {/* TODO Fase 2: média de avaliações (estrelas) do piscineiro */}
-            <div className="flex items-center gap-1 text-gray-300 dark:text-gray-600" aria-hidden="true">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="w-4 h-4" />
-              ))}
-              <span className="ml-1 text-xs text-gray-400 dark:text-gray-500">Em breve</span>
+            {/* TODO Fase 2: média e nº de avaliações virão do tenant dos piscineiros. */}
+            <div className="flex items-center gap-1">
+              <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+              <span className="text-xs text-gray-600 dark:text-gray-300">
+                {rating.toLocaleString('pt-BR', {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}{' '}
+                · {reviewCount} avaliações
+              </span>
             </div>
 
             <div className="pt-2 border-t border-gray-200 dark:border-gray-700">

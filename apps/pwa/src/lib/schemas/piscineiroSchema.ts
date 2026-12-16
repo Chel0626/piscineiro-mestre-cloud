@@ -9,6 +9,10 @@ export const piscineiroProfileSchema = z.object({
   state: z.string().min(2, 'Selecione o estado').optional().or(z.literal('')),
   email: z.string().email('Email inválido'),
   avatarUrl: z.string().url().optional().or(z.literal('')),
+  // Várias cidades de atuação (uma UF só). Legado: coluna `city` (texto único).
+  cities: z.array(z.string()).optional(),
+  // Especialidades (lista fixa em @/lib/specialties).
+  specialties: z.array(z.string()).optional(),
 });
 
 export type PiscineiroProfile = z.infer<typeof piscineiroProfileSchema>;
