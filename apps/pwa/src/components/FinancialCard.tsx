@@ -19,7 +19,12 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
   const historyWithIndex = financial.reajusteHistory?.map((item, index) => ({ ...item, originalIndex: index })).reverse() || [];
 
   const handleSave = () => {
-    onSave(editData);
+    // Frequência sempre derivada dos dias selecionados (campo de frequência foi removido da UI).
+    const days = editData.visit_days && editData.visit_days.length > 0
+      ? editData.visit_days
+      : (editData.visit_day ? [editData.visit_day] : []);
+    const derivedFrequency: 'weekly' | 'biweekly' = days.length >= 2 ? 'biweekly' : 'weekly';
+    onSave({ ...editData, frequency: derivedFrequency });
     setIsEditing(false);
   };
 
@@ -34,17 +39,6 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
         <div className="font-semibold mb-4 dark:text-white">Editar Contrato</div>
         <div className="space-y-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Frequência</label>
-            <select
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2"
-              value={editData.frequency}
-              onChange={(e) => setEditData({ ...editData, frequency: e.target.value as 'weekly' | 'biweekly' })}
-            >
-              <option value="weekly">1x por semana</option>
-              <option value="biweekly">2x por semana</option>
-            </select>
-          </div>
-          <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Dia(s) da Visita</label>
             <div className="mt-1 space-y-2">
               {['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'].map((day) => (
@@ -55,26 +49,20 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
                     checked={editData.visit_days?.includes(day) || editData.visit_day === day}
                     onChange={(e) => {
                       const currentDays = editData.visit_days || (editData.visit_day ? [editData.visit_day] : []);
-                      let newDays;
-                      if (e.target.checked) {
-                        newDays = [...currentDays, day];
-                      } else {
-                        newDays = currentDays.filter(d => d !== day);
-                      }
-                      
-                      // Limitar seleção baseado na frequência
-                      if (editData.frequency === 'weekly' && newDays.length > 1) {
-                        // Se for semanal, mantém apenas o último selecionado
-                        newDays = [day];
-                      } else if (editData.frequency === 'biweekly' && newDays.length > 2) {
-                         // Se for quinzenal (2x), não deixa selecionar mais que 2
-                         return; 
-                      }
+                      const newDays = e.target.checked
+                        ? [...currentDays, day]
+                        : currentDays.filter(d => d !== day);
 
-                      setEditData({ 
-                        ...editData, 
+                      // Frequência é derivada automaticamente da quantidade de dias:
+                      // 1 dia = semanal; 2+ dias = mais de uma vez por semana.
+                      const derivedFrequency: 'weekly' | 'biweekly' =
+                        newDays.length >= 2 ? 'biweekly' : 'weekly';
+
+                      setEditData({
+                        ...editData,
                         visit_days: newDays,
-                        visit_day: newDays[0] || '' // Mantém compatibilidade
+                        visit_day: newDays[0] || '', // Mantém compatibilidade
+                        frequency: derivedFrequency,
                       });
                     }}
                     className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700 rounded"
@@ -86,7 +74,7 @@ export const FinancialCard: React.FC<FinancialCardProps> = ({ financial, onAdjus
               ))}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {editData.frequency === 'weekly' ? 'Selecione 1 dia.' : 'Selecione até 2 dias.'}
+              Selecione os dias de visita. A frequência é calculada automaticamente pelos dias escolhidos.
             </p>
           </div>
           <div className="flex justify-end gap-2 mt-4">
