@@ -195,15 +195,15 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
             variant="ghost"
             className="w-full p-4 h-auto hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
           >
-            <div className="flex flex-col items-center gap-2 w-full relative">
-              <Avatar className="w-20 h-20 border-2 border-blue-100 dark:border-blue-900 shadow-sm">
+            <div className="flex items-center gap-3 w-full">
+              <Avatar className="w-10 h-10">
                 <AvatarImage src={profile.avatarUrl || undefined} alt={profile.name} />
-                <AvatarFallback className="bg-blue-600 text-white text-xl font-semibold">
+                <AvatarFallback className="bg-blue-600 text-white">
                   {getInitials(profile.name)}
                 </AvatarFallback>
               </Avatar>
-              <div className="text-center min-w-0 w-full">
-                <p className="font-semibold text-gray-900 dark:text-white truncate">
+              <div className="flex-1 text-left min-w-0">
+                <p className="font-medium text-gray-900 dark:text-white truncate">
                   {profile.name}
                 </p>
                 {profile.city && (
@@ -213,9 +213,9 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
                 )}
               </div>
               {isOpen ? (
-                <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400 absolute top-0 right-0" />
+                <ChevronUp className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400 absolute top-0 right-0" />
+                <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               )}
             </div>
           </Button>
