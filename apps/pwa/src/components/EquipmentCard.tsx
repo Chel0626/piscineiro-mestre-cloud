@@ -124,7 +124,8 @@ export const EquipmentCard: React.FC<EquipmentCardProps> = ({ equipment, onRegis
         Próxima troca: <span className="font-bold">{equipment.next_change_forecast || '-'}</span>
       </div>
       <div className="w-full h-2 rounded bg-gray-200 dark:bg-gray-700 my-2">
-        <div className={`h-2 rounded ${getProgressColor(monthsLeft)}`} style={{ width: `${Math.max(0, Math.min(100, monthsLeft * 5))}%` }} />
+        {/* Progresso do ciclo de 24 meses: quanto da barra resta até a próxima troca. */}
+        <div className={`h-2 rounded ${getProgressColor(monthsLeft)}`} style={{ width: `${Math.max(0, Math.min(100, (monthsLeft / 24) * 100))}%` }} />
       </div>
       <div className="text-xs mb-2">
         {monthsLeft > 6 && <span className="text-green-700 dark:text-green-400">OK</span>}

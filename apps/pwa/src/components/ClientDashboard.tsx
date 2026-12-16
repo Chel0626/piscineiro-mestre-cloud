@@ -129,9 +129,9 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
       if (event.type === 'sand_change') {
         lastChangeDate = event.date;
         
-        // Calcula próxima troca (18 meses depois)
+        // Calcula próxima troca (24 meses depois)
         const date = new Date(event.date);
-        date.setMonth(date.getMonth() + 18);
+        date.setMonth(date.getMonth() + 24);
         nextChangeDate = date.toISOString().split('T')[0];
 
         updates.last_sand_change = lastChangeDate;
