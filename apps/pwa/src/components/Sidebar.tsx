@@ -62,7 +62,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         <div className="p-4 space-y-6">
-          <PiscineiroProfileWidget />
+          <PiscineiroProfileWidget onEditClick={handleLinkClick} />
           
           <div className="space-y-2">
             <h3 className="text-sm font-medium text-muted-foreground px-2">Ferramentas</h3>

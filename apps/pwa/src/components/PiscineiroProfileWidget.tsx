@@ -35,7 +35,12 @@ function formatLocation(city?: string, state?: string): string {
   return city ?? '';
 }
 
-export function PiscineiroProfileWidget() {
+interface PiscineiroProfileWidgetProps {
+  /** Chamado ao clicar em "Editar Perfil" — usado para fechar a sidebar no mobile. */
+  onEditClick?: () => void;
+}
+
+export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidgetProps = {}) {
   const { user } = useAuth();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -171,7 +176,7 @@ export function PiscineiroProfileWidget() {
         <CardContent className="p-4">
           <div className="text-center text-gray-500 dark:text-gray-400">
             <p className="text-sm">Perfil não encontrado</p>
-            <Link href="/dashboard/perfil">
+            <Link href="/dashboard/perfil" onClick={onEditClick}>
               <Button variant="outline" size="sm" className="mt-2 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600">
                 Criar Perfil
               </Button>
@@ -248,7 +253,7 @@ export function PiscineiroProfileWidget() {
             </div>
 
             <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
-              <Link href="/dashboard/perfil">
+              <Link href="/dashboard/perfil" onClick={onEditClick}>
                 <Button
                   variant="outline"
                   size="sm"
