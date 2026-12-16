@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { IMaskInput } from 'react-imask';
@@ -15,9 +15,17 @@ import {
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { piscineiroProfileSchema, type PiscineiroProfile } from '@/lib/schemas/piscineiroSchema';
+import { brazilStates } from '@/lib/brazilStates';
 
 interface PiscineiroSetupFormProps {
   onComplete: (profile: PiscineiroProfile) => void;
@@ -34,6 +42,127 @@ function getInitials(name: string): string {
   if (parts.length === 0) return '?';
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
+interface CityComboboxProps {
+  uf: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+interface IbgeCity {
+  id: number;
+  nome: string;
+}
+
+/**
+ * Combobox leve de cidade: input de texto com dropdown filtrado pelos
+ * municípios da UF selecionada (API pública do IBGE). Enquanto nenhuma UF
+ * estiver selecionada, o campo fica desabilitado. Se o IBGE falhar, o usuário
+ * ainda pode digitar a cidade livremente — a falha nunca bloqueia o salvamento.
+ */
+function CityCombobox({ uf, value, onChange }: CityComboboxProps) {
+  const [cities, setCities] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Buscar municípios da UF selecionada.
+  useEffect(() => {
+    if (!uf) {
+      setCities([]);
+      setHasError(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoading(true);
+    setHasError(false);
+
+    fetch(
+      `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios`,
+      { signal: controller.signal },
+    )
+      .then((res) => {
+        if (!res.ok) throw new Error('Falha ao buscar municípios');
+        return res.json() as Promise<IbgeCity[]>;
+      })
+      .then((data) => {
+        setCities(data.map((c) => c.nome));
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setCities([]);
+        setHasError(true);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [uf]);
+
+  // Fechar o dropdown ao clicar fora.
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filtered = value
+    ? cities.filter((c) => c.toLowerCase().includes(value.toLowerCase()))
+    : cities;
+
+  const placeholder = !uf
+    ? 'Selecione o estado primeiro'
+    : isLoading
+      ? 'Carregando municípios...'
+      : 'Digite ou selecione a cidade';
+
+  return (
+    <div className="relative" ref={containerRef}>
+      <Input
+        placeholder={placeholder}
+        value={value}
+        disabled={!uf}
+        className="text-sm"
+        onChange={(e) => {
+          onChange(e.target.value);
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        autoComplete="off"
+      />
+      {hasError && uf && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Não foi possível carregar os municípios. Você pode digitar a cidade manualmente.
+        </p>
+      )}
+      {isOpen && uf && filtered.length > 0 && (
+        <ul className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md">
+          {filtered.slice(0, 50).map((city) => (
+            <li key={city}>
+              <button
+                type="button"
+                className="flex w-full items-center px-3 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                onClick={() => {
+                  onChange(city);
+                  setIsOpen(false);
+                }}
+              >
+                {city}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export function PiscineiroSetupForm({
@@ -53,6 +182,7 @@ export function PiscineiroSetupForm({
       name: '',
       phone: '',
       city: '',
+      state: '',
       email,
       avatarUrl: '',
     },
@@ -65,6 +195,7 @@ export function PiscineiroSetupForm({
         name: initialData.name ?? '',
         phone: initialData.phone ?? '',
         city: initialData.city ?? '',
+        state: initialData.state ?? '',
         email: initialData.email || email,
         avatarUrl: initialData.avatarUrl ?? '',
       });
@@ -189,18 +320,54 @@ export function PiscineiroSetupForm({
 
                 <FormField
                   control={form.control}
-                  name="city"
+                  name="state"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">Cidade de atuação</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Sua cidade" {...field} value={field.value || ''} className="text-sm" />
-                      </FormControl>
+                      <FormLabel className="text-sm font-medium">Estado (UF)</FormLabel>
+                      <Select
+                        value={field.value || ''}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          // Ao trocar de UF, limpa a cidade selecionada.
+                          form.setValue('city', '', { shouldValidate: false, shouldDirty: true });
+                        }}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full text-sm">
+                            <SelectValue placeholder="Selecione o estado" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {brazilStates.map((uf) => (
+                            <SelectItem key={uf.sigla} value={uf.sigla}>
+                              {uf.nome} ({uf.sigla})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium">Cidade de atuação</FormLabel>
+                    <FormControl>
+                      <CityCombobox
+                        uf={form.watch('state') || ''}
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}

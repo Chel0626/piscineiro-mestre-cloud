@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronUp, MapPin, Phone, Mail, Star, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,57 +30,91 @@ function formatPhone(phone: string): string {
   return phone;
 }
 
+function formatLocation(city?: string, state?: string): string {
+  if (city && state) return `${city} - ${state}`;
+  return city ?? '';
+}
+
 export function PiscineiroProfileWidget() {
   const { user } = useAuth();
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [profile, setProfile] = useState<PiscineiroProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const loadProfile = useCallback(async () => {
+    if (!user) {
+      setIsLoading(false);
+      setProfile(null);
+      return;
+    }
+
+    setError(null);
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        throw error;
+      }
+
+      if (data) {
+        setProfile({
+          name: data.name ?? '',
+          phone: data.phone ?? '',
+          city: data.city ?? '',
+          state: data.state ?? '',
+          email: data.email ?? user.email ?? '',
+          avatarUrl: data.avatar_url ?? '',
+        });
+      } else {
+        setProfile(null);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar perfil:', error);
+      setError('Erro ao carregar perfil');
+      setProfile(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  // Carrega no mount e quando o usuário muda.
   useEffect(() => {
-    const loadProfile = async () => {
-      if (!user) {
-        setIsLoading(false);
-        setProfile(null);
-        return;
-      }
+    setIsLoading(true);
+    loadProfile();
+  }, [loadProfile]);
 
-      setIsLoading(true);
-      setError(null);
+  // Refaz o fetch ao voltar o foco para a aba/janela (sem polling).
+  useEffect(() => {
+    if (!user) return;
 
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-
-        if (error && error.code !== 'PGRST116') {
-          throw error;
-        }
-
-        if (data) {
-          setProfile({
-            name: data.name ?? '',
-            phone: data.phone ?? '',
-            city: data.city ?? '',
-            email: data.email ?? user.email ?? '',
-            avatarUrl: data.avatar_url ?? '',
-          });
-        } else {
-          setProfile(null);
-        }
-      } catch (error) {
-        console.error('Erro ao carregar perfil:', error);
-        setError('Erro ao carregar perfil');
-        setProfile(null);
-      } finally {
-        setIsLoading(false);
-      }
+    const handleFocus = () => loadProfile();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadProfile();
     };
 
-    loadProfile();
-  }, [user]);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [user, loadProfile]);
+
+  // Navegação SPA (ex. perfil → dashboard) não muda o foco da janela;
+  // refaz o fetch ao entrar numa rota /dashboard.
+  useEffect(() => {
+    if (user && pathname?.startsWith('/dashboard')) {
+      loadProfile();
+    }
+  }, [pathname, user, loadProfile]);
 
   if (isLoading) {
     return (
@@ -168,7 +203,7 @@ export function PiscineiroProfileWidget() {
                 </p>
                 {profile.city && (
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                    {profile.city}
+                    {formatLocation(profile.city, profile.state)}
                   </p>
                 )}
               </div>
@@ -199,7 +234,7 @@ export function PiscineiroProfileWidget() {
               {profile.city && (
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-gray-400" />
-                  <span className="truncate">{profile.city}</span>
+                  <span className="truncate">{formatLocation(profile.city, profile.state)}</span>
                 </div>
               )}
             </div>

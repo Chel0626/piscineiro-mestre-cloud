@@ -37,6 +37,7 @@ export default function PerfilPage() {
             name: data.name ?? '',
             phone: data.phone ?? '',
             city: data.city ?? '',
+            state: data.state ?? '',
             email: data.email ?? user.email ?? '',
             avatarUrl: data.avatar_url ?? '',
           });
@@ -76,6 +77,7 @@ export default function PerfilPage() {
         name: profile.name,
         phone: profile.phone,
         city: profile.city || null,
+        state: profile.state || null,
         email: user.email,
         avatar_url: profile.avatarUrl || null,
         account_type: accountType ?? user.user_metadata?.account_type ?? 'owner',
@@ -90,6 +92,7 @@ export default function PerfilPage() {
         name: profile.name,
         phone: profile.phone,
         city: profile.city ?? '',
+        state: profile.state ?? '',
         email: user.email ?? '',
         avatarUrl: profile.avatarUrl ?? '',
       });

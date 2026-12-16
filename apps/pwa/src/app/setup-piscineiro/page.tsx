@@ -74,6 +74,7 @@ export default function PiscineiroSetupPage() {
           name: profile.name,
           phone: profile.phone,
           city: profile.city || null,
+          state: profile.state || null,
           email: user.email,
           avatar_url: profile.avatarUrl || null,
           account_type: user.user_metadata?.account_type || 'owner',
