@@ -171,6 +171,24 @@ export function useProductRequests() {
       }
   };
 
+  const updateRequestProducts = async (requestId: string, products: ProductItem[], notes?: string) => {
+      try {
+          const { error } = await supabase
+            .from('product_requests')
+            .update({ products, ...(notes !== undefined ? { notes } : {}) })
+            .eq('id', requestId);
+
+          if (error) throw error;
+
+          toast.success('Solicitação atualizada com sucesso!');
+          return true;
+      } catch (error) {
+          console.error('Erro ao atualizar solicitação:', error);
+          toast.error('Erro ao atualizar solicitação');
+          return false;
+      }
+  };
+
   const updateStatus = async (requestId: string, status: 'approved' | 'rejected' | 'completed', providedBy?: 'empresa' | 'cliente') => {
       try {
           const updateData: any = { status };
@@ -208,6 +226,7 @@ export function useProductRequests() {
     isLoading, 
     createRequest, 
     createProductRequest: createRequest,
+    updateRequestProducts,
     updateStatus,
     approveRequest: (id: string, providedBy?: 'empresa' | 'cliente') => updateStatus(id, 'approved', providedBy),
     rejectRequest: (id: string) => updateStatus(id, 'rejected'),

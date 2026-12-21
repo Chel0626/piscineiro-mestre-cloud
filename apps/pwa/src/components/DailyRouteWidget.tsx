@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench } from 'lucide-react';
+import { ListChecks, CheckCircle, UserPlus, ChevronDown, ChevronUp, RefreshCw, Search, Plus, Wrench, ShoppingCart } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -56,6 +56,7 @@ function SortableClientCard({
   isExpanded,
   onToggleExpand,
   onCheckout,
+  onRequestProducts,
   onFinalize,
   isLoading,
   isDragEnabled,
@@ -66,6 +67,7 @@ function SortableClientCard({
   isExpanded: boolean;
   onToggleExpand: () => void;
   onCheckout: () => void;
+  onRequestProducts: () => void;
   onFinalize: () => void;
   isLoading: boolean;
   isDragEnabled: boolean;
@@ -202,6 +204,19 @@ function SortableClientCard({
             >
               <ListChecks className="mr-2 h-5 w-5" />
               REGISTRAR VISITA
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRequestProducts();
+              }}
+              disabled={isLoading}
+              className="flex-1 min-w-[140px] h-12 text-sm font-bold"
+            >
+              <ShoppingCart className="mr-2 h-5 w-5" />
+              SOLICITAR PRODUTOS
             </Button>
 
             {!client.isRescheduled && canReschedule && (
@@ -743,6 +758,7 @@ export function DailyRouteWidget() {
                           isExpanded={expandedClients.has(client.id)}
                           onToggleExpand={() => toggleClientExpansion(client.id)}
                           onCheckout={() => handleCheckout(client.id)}
+                          onRequestProducts={() => router.push('/dashboard/solicitar-produtos/' + client.id)}
                           onFinalize={() => handleFinalize(client.id)}
                           isLoading={loadingClientId === client.id}
                           isDragEnabled={canReschedule}
@@ -777,6 +793,7 @@ export function DailyRouteWidget() {
                       isExpanded={expandedClients.has(client.id)}
                       onToggleExpand={() => toggleClientExpansion(client.id)}
                       onCheckout={() => handleCheckout(client.id)}
+                      onRequestProducts={() => router.push('/dashboard/solicitar-produtos/' + client.id)}
                       onFinalize={() => handleFinalize(client.id)}
                       isLoading={loadingClientId === client.id}
                       isDragEnabled={false}
