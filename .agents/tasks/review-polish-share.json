@@ -1,0 +1,12 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "label": "Mensagem de erro assimétrica entre chamadores",
+      "blocking": false,
+      "confidence": "confirmed",
+      "detail": "Em erro real de compartilhamento, VisitForm exibe 'Não foi possível compartilhar o relatório.' e a página de relatórios exibe 'Erro ao preparar mensagem'. Considerar unificar o texto. Não altera comportamento nem falha requisito congelado."
+    }
+  ],
+  "reviewDoc": "c:\\dev\\piscineiro-mestre\\.worktrees\\polish-share\\.agents\\tasks\\review-polish-share.md"
+}
