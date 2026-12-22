@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { X, Users, Briefcase, Tag, MessageSquarePlus } from 'lucide-react';
+import { X, Users, Briefcase, Tag, MessageSquarePlus, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ import { ProductCalculatorDialog } from './ProductCalculatorDialog';
 import { BillingWidget } from './BillingWidget';
 import { PiscineiroProfileWidget } from './PiscineiroProfileWidget';
 import { ClienteAvulsoModal } from './ClienteAvulsoModal';
+import { SolicitarProdutosClienteModal } from './SolicitarProdutosClienteModal';
 import { Separator } from './ui/separator';
 import { ThemeToggle } from './ui/theme-toggle';
 import { RoleGuard } from '@/components/RoleGuard';
@@ -22,6 +23,7 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const router = useRouter();
   const [isClienteAvulsoModalOpen, setIsClienteAvulsoModalOpen] = useState(false);
+  const [isSolicitarProdutosModalOpen, setIsSolicitarProdutosModalOpen] = useState(false);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -91,6 +93,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <Button
               variant="outline"
               className="w-full justify-start"
+              onClick={() => setIsSolicitarProdutosModalOpen(true)}
+            >
+              <ShoppingCart className="mr-2 h-4 w-4" />
+              Solicitar Produtos
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start"
               onClick={() => { router.push('/dashboard/sugestao'); handleLinkClick(); }}
             >
               <MessageSquarePlus className="mr-2 h-4 w-4" />
@@ -139,6 +149,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       <ClienteAvulsoModal 
         isOpen={isClienteAvulsoModalOpen}
         onClose={() => setIsClienteAvulsoModalOpen(false)}
+      />
+
+      <SolicitarProdutosClienteModal
+        isOpen={isSolicitarProdutosModalOpen}
+        onClose={() => setIsSolicitarProdutosModalOpen(false)}
+        onNavigate={handleLinkClick}
       />
     </>
   );
