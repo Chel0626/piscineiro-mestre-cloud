@@ -226,7 +226,6 @@ export default function SolicitarProdutosPage() {
                           </Badge>
                         )}
                       </div>
-                      <span className="text-xs text-gray-500 dark:text-gray-400">{product.unit}</span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -282,7 +281,7 @@ export default function SolicitarProdutosPage() {
               className="w-full h-12 text-sm font-bold"
             >
               <ShoppingCart className="mr-2 h-5 w-5" />
-              {isSaving ? 'Enviando...' : 'Enviar Solicitação'}
+              {isSaving ? 'Salvando...' : 'Salvar Solicitação'}
             </Button>
           </CardContent>
         </Card>

@@ -202,8 +202,8 @@ function SortableClientCard({
               disabled={isLoading}
               className="flex-1 min-w-[140px] h-12 text-sm font-bold"
             >
-              <ListChecks className="mr-2 h-5 w-5" />
-              REGISTRAR VISITA
+              <ListChecks className="mr-2 h-5 w-5 shrink-0" />
+              <span className="min-w-0 truncate">REGISTRAR VISITA</span>
             </Button>
 
             <Button
@@ -215,8 +215,8 @@ function SortableClientCard({
               disabled={isLoading}
               className="flex-1 min-w-[140px] h-12 text-sm font-bold"
             >
-              <ShoppingCart className="mr-2 h-5 w-5" />
-              SOLICITAR PRODUTOS
+              <ShoppingCart className="mr-2 h-5 w-5 shrink-0" />
+              <span className="min-w-0 truncate">SOLICITAR PRODUTOS</span>
             </Button>
 
             {!client.isRescheduled && canReschedule && (
@@ -237,8 +237,8 @@ function SortableClientCard({
                 disabled={isLoading}
                 className="flex-1 min-w-[140px] h-12 text-sm font-bold bg-green-600 hover:bg-green-700"
               >
-                <CheckCircle className="mr-2 h-5 w-5" />
-                CONCLUIR
+                <CheckCircle className="mr-2 h-5 w-5 shrink-0" />
+                <span className="min-w-0 truncate">CONCLUIR</span>
               </Button>
             )}
           </div>
