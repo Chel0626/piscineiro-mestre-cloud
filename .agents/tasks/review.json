@@ -1,0 +1,8 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "Navegação pós-create ignora falha: no caminho de criação (!activeProductRequestId), handleSubmit navega para /dashboard mesmo se o insert falhar, pois createRequest captura o erro internamente e retorna undefined, deixando ok em true. Fazer createRequest devolver boolean (ou lançar) e condicionar a navegação ao sucesso, igualando o caminho de update. Não-bloqueante: sem corrupção nem duplicação de dados.",
+    "Item legado fora do catálogo some ao pré-carregar: produtos de um pedido em aberto que não casem por id nem por nome com STANDARD_PRODUCTS são descartados silenciosamente e não reaparecem na lista. Verificar se há pedidos legados com itens ad-hoc em produção. Não-bloqueante (possible)."
+  ],
+  "reviewDoc": "c:\\dev\\piscineiro-mestre\\.worktrees\\solicitar-produtos\\.agents\\tasks\\review.md"
+}
