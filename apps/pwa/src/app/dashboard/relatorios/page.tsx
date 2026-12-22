@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Clock, MessageSquare, User, Search, Filter } from "lucide-react";
 import { toast } from 'sonner';
+import { buildReportMessage, compartilharRelatorio } from '@/lib/shareReport';
 
 const DAYS_OF_WEEK = [
   { value: 'all', label: 'Todos os dias' },
@@ -27,6 +28,7 @@ export default function ReportsPage() {
   const [clientsReports, setClientsReports] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [dayFilter, setDayFilter] = useState('all');
+  const [sharingReportId, setSharingReportId] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchLatestReports() {
@@ -86,6 +88,7 @@ export default function ReportsPage() {
   }, [tenant?.id]);
 
   const handleSendWhatsApp = async (report: any, clientName: string, clientPhone: string) => {
+    if (sharingReportId) return;
     try {
       let targetPhone = '';
       let isToOwner = false;
@@ -108,38 +111,40 @@ export default function ReportsPage() {
         return;
       }
 
-      const cleanPhone = targetPhone.replace(/\D/g, '');
-      const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
-      
-      const reportDate = new Date(report.date).toLocaleDateString('pt-BR');
-      
-      let message = `🏊 Relatório da Manutenção - ${clientName}\n`;
-      message += `\n📅 Data: ${reportDate}\n`;
-      if (report.departure_time) message += `⏰ *Saída:* ${report.departure_time}\n`;
-      
-      message += `\n💧 Parâmetros da Água:\n`;
-      if (report.ph) message += `• pH: ${report.ph} (Ideal: 7,2 - 7,6)\n`;
-      if (report.chlorine) message += `• Cloro: ${report.chlorine} ppm (Ideal: 1 - 3 ppm)\n`;
-      if (report.alkalinity) message += `• Alcalinidade: ${report.alkalinity} ppm (Ideal: 80 - 120 ppm)\n`;
-      if (report.water_condition) message += `• Condição: ${report.water_condition}\n`;
-      
-      if (report.checklist) message += `\n🔄 Processos Realizados:\n${report.checklist}\n`;
-      if (report.products_used) message += `\n🧪 Produtos Utilizados:\n${report.products_used}\n`;
-      
-      if (report.products_to_request) {
-        message += `\n📦 Solicitação de Produtos:\n${report.products_to_request}\n`;
+      const reportInput = {
+        clientName,
+        date: new Date(report.date).toLocaleDateString('pt-BR'),
+        departureTime: report.departure_time,
+        ph: report.ph,
+        cloro: report.chlorine,
+        alcalinidade: report.alkalinity,
+        waterCondition: report.water_condition,
+        checklist: report.checklist,
+        productsUsed: report.products_used,
+        productsToRequest: report.products_to_request,
+        notes: report.description,
+        photoUrl: report.photo_url,
+      };
+      const textoLimpo = buildReportMessage(reportInput, { includePhotoUrl: false });
+      const textoComLink = buildReportMessage(reportInput, { includePhotoUrl: true });
+
+      setSharingReportId(report.id);
+      try {
+        const outcome = await compartilharRelatorio({
+          photoUrl: report.photo_url,
+          phone: targetPhone,
+          textoLimpo,
+          textoComLink,
+        });
+
+        if (outcome.status === 'error') {
+          toast.error('Erro ao preparar mensagem');
+        }
+      } finally {
+        setSharingReportId(null);
       }
-      
-      if (report.description) message += `\n📝 Obs Geral:\n${report.description}\n`;
-      
-      if (report.photo_url) message += `\n📸 Foto da Piscina:\n${report.photo_url}\n`;
-      
-      message += `\n✅ Visita concluída!\n`;
-      message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
-      
-      const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`;
-      window.open(whatsappUrl, '_blank');
     } catch (error) {
+      setSharingReportId(null);
       toast.error('Erro ao preparar mensagem');
     }
   };
@@ -227,6 +232,7 @@ export default function ReportsPage() {
                       variant="outline"
                       size="sm"
                       className="h-10 text-[11px] justify-between font-medium border-blue-100 bg-blue-50/50 hover:bg-blue-100 hover:text-blue-700 transition-colors"
+                      disabled={sharingReportId === report.id}
                       onClick={() => handleSendWhatsApp(report, client.client_name, client.client_phone)}
                     >
                       {new Date(report.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}

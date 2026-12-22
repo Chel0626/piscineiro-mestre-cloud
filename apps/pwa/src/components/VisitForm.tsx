@@ -33,6 +33,7 @@ import { STANDARD_PRODUCTS } from '@/lib/products';
 import { PhotoCapture } from './PhotoCapture';
 import { useProductRequests } from '@/hooks/useProductRequests';
 import { formatProductsToString, ProductUsage, calcularDiasAteProximaVisita } from '@/lib/visit-utils';
+import { buildReportMessage, compartilharRelatorio } from '@/lib/shareReport';
 
 interface ProductSuggestion {
   id: string;
@@ -76,6 +77,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const { getActiveRequestForClient } = useProductRequests();
   const [step, setStep] = useState(1);
   const [isAbsent, setIsAbsent] = useState(false);
+  const [isSharingReport, setIsSharingReport] = useState(false);
   const notificationShownRef = useRef<string | null>(null);
   
   // Renderizar estado de erro apenas se não estiver carregando e o cliente for nulo
@@ -617,41 +619,48 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     });
   };
 
-  const handleSendReportWhatsApp = () => {
+  const handleSendReportWhatsApp = async () => {
     if (!client?.phone) {
       toast.error('Cliente não possui telefone cadastrado.');
       return;
     }
+    if (isSharingReport) return;
+
     const data = form.getValues();
-    let message = `🏊 Relatório da Manutenção - ${client.name}\n`;
-    message += `\n📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
-    if (data.departureTime) message += `⏰ *Saída:* ${data.departureTime}\n`;
-    
-    message += `\n💧 Parâmetros da Água:\n`;
-    if (data.ph) message += `• pH: ${data.ph} (Ideal: 7,2 - 7,6)\n`;
-    if (data.cloro) message += `• Cloro: ${data.cloro} ppm (Ideal: 1 - 3 ppm)\n`;
-    if (data.alcalinidade) message += `• Alcalinidade: ${data.alcalinidade} ppm (Ideal: 80 - 120 ppm)\n`;
-    if (data.waterCondition) message += `• Condição: ${data.waterCondition}\n`;
-    
-    if (data.checklist) message += `\n🔄 Processos Realizados:\n${data.checklist}\n`;
-    if (data.productsUsed) message += `\n🧪 Produtos Utilizados:\n${data.productsUsed}\n`;
-    
-    if (data.productsToRequest) {
-      message += `\n📦 Solicitação de Produtos:\n`;
-      message += `${data.productsToRequest}\n`;
-    }
-    
-    if (data.notes) message += `\n📝 Obs Geral:\n${data.notes}\n`;
-    if (data.photo_url) message += `\n📸 Foto da Piscina:\n${data.photo_url}\n`;
-    
-    message += `\n✅ Visita concluída!\n`;
-    message += `\n🏊 _Relatório enviado automaticamente via Piscineiro Mestre_\n`;
-    
-    const phoneNumber = client.phone.replace(/\D/g, '');
-    window.open(`https://wa.me/55${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
-    
-    if (onFinish) {
-      onFinish();
+    const reportInput = {
+      clientName: client.name,
+      date: new Date(),
+      departureTime: data.departureTime,
+      ph: data.ph,
+      cloro: data.cloro,
+      alcalinidade: data.alcalinidade,
+      waterCondition: data.waterCondition,
+      checklist: data.checklist,
+      productsUsed: data.productsUsed,
+      productsToRequest: data.productsToRequest,
+      notes: data.notes,
+      photoUrl: data.photo_url,
+    };
+    const textoLimpo = buildReportMessage(reportInput, { includePhotoUrl: false });
+    const textoComLink = buildReportMessage(reportInput, { includePhotoUrl: true });
+
+    setIsSharingReport(true);
+    try {
+      const outcome = await compartilharRelatorio({
+        photoUrl: data.photo_url,
+        phone: client.phone,
+        textoLimpo,
+        textoComLink,
+      });
+
+      if (outcome.status === 'error') {
+        toast.error('Não foi possível compartilhar o relatório.');
+      }
+    } finally {
+      setIsSharingReport(false);
+      if (onFinish) {
+        onFinish();
+      }
     }
   };
 
@@ -1311,8 +1320,8 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
                 <p className="text-green-600 dark:text-green-300">Os dados foram salvos com sucesso.</p>
               </div>
               {(role === 'owner' || role === 'solo') && (
-                <Button onClick={handleSendReportWhatsApp} size="lg" className="w-full max-w-xs bg-green-600 hover:bg-green-700">
-                  <Send className="mr-2 h-5 w-5" /> Enviar Relatório WhatsApp
+                <Button onClick={handleSendReportWhatsApp} disabled={isSharingReport} size="lg" className="w-full max-w-xs bg-green-600 hover:bg-green-700">
+                  <Send className="mr-2 h-5 w-5" /> {isSharingReport ? 'Compartilhando...' : 'Enviar Relatório WhatsApp'}
                 </Button>
               )}
               {onFinish && (
