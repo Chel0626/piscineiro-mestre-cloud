@@ -13,6 +13,8 @@ import { IMaskInput } from 'react-imask';
 import { User, Wrench, DollarSign, FileText, CheckCircle, MessageCircle, Calendar, Search } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useClients } from '@/hooks/useClients';
+import { formatCurrency } from '@/lib/currency';
+import { compartilharRelatorio } from '@/lib/shareReport';
 
 interface ClienteAvulsoModalProps {
   isOpen: boolean;
@@ -72,6 +74,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
   }, [user]);
 
   const [serviceMode, setServiceMode] = useState<'execute' | 'schedule'>('execute');
+  const [modo, setModo] = useState<'orcamento' | 'realizado'>('realizado');
   const [scheduledDate, setScheduledDate] = useState('');
   const [selectedClientId, setSelectedClientId] = useState<string>('new');
   
@@ -103,6 +106,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         descricaoServico: existingService.descricaoServico || existingService.description || '',
       });
       setServiceMode('execute'); // Se já existe, estamos executando/finalizando
+      setModo('realizado');
       setSelectedClientId(existingService.clientId || 'new');
     } else if (!existingService && isOpen) {
       // Resetar se for novo
@@ -118,6 +122,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         descricaoServico: '',
       });
       setServiceMode('execute');
+      setModo('realizado');
       setSelectedClientId('new');
     }
   }, [existingService, isOpen]);
@@ -129,6 +134,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
   const [novaPeca, setNovaPeca] = useState({ nome: '', valor: '' });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [servicoConcluido, setServicoConcluido] = useState(false);
   const [currentStep, setCurrentStep] = useState(1); // 1: Cliente, 2: Serviço, 3: Finalização
 
@@ -247,9 +253,10 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         return;
       }
 
-      // Calcular próxima troca de areia se for o caso
+      // Calcular próxima troca de areia se for o caso.
+      // Orçamento não agenda a próxima troca (ainda não é serviço realizado).
       let nextSandChange = null;
-      if (clienteData.tipoServico === 'Troca de areia') {
+      if (modo === 'realizado' && clienteData.tipoServico === 'Troca de areia') {
         const today = new Date();
         today.setMonth(today.getMonth() + 18); // 1 ano e meio
         nextSandChange = today.toISOString().split('T')[0];
@@ -297,8 +304,9 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         }
       }
 
-      // 2. Atualizar Equipamento do Cliente (Se for Troca de Areia)
-      if (clienteData.tipoServico === 'Troca de areia' && finalClientId !== 'new') {
+      // 2. Atualizar Equipamento do Cliente (Se for Troca de Areia).
+      // Orçamento não altera o cadastro do cliente (nenhum serviço foi feito ainda).
+      if (modo === 'realizado' && clienteData.tipoServico === 'Troca de areia' && finalClientId !== 'new') {
         await supabase
             .from('clients')
             .update({
@@ -311,6 +319,12 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
       }
 
       // 3. Salvar o Serviço (Histórico)
+      // Orçamento: details.status='orcamento', NUNCA status='paid', não agenda próxima troca.
+      // Serviço Realizado: status='paid' (entra no useBilling) + details.status completed/scheduled.
+      const detailsStatus = modo === 'orcamento'
+        ? 'orcamento'
+        : (serviceMode === 'schedule' ? 'scheduled' : 'completed');
+
       const docData = {
         user_id: user.id,
         tenant_id: tenant?.id,
@@ -319,15 +333,14 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         phone: clienteData.telefone,
         service_type: clienteData.tipoServico,
         service_value: clienteData.valor,
-        ph: relatorioData.ph,
-        chlorine: relatorioData.cloro,
-        alkalinity: relatorioData.alcalinidade,
         service_description: relatorioData.descricaoServico,
         service_date: serviceMode === 'schedule' ? scheduledDate : new Date().toISOString(),
         month: new Date().toISOString().slice(0, 7),
         client_id: finalClientId !== 'new' ? finalClientId : null,
+        // Coluna de nível superior: apenas Serviço Realizado conta no faturamento (status='paid').
+        ...(modo === 'realizado' ? { status: 'paid' } : {}),
         details: {
-            status: serviceMode === 'schedule' ? 'scheduled' : 'completed',
+            status: detailsStatus,
             scheduledDate: serviceMode === 'schedule' ? scheduledDate : null,
             nextSandChange,
             pecasUtilizadas: clienteData.pecasUtilizadas,
@@ -344,8 +357,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
             .from('ad_hoc_clients')
             .update(docData)
             .eq('id', existingService.id);
-            
-        toast.success('Serviço finalizado com sucesso!');
+
+        toast.success(modo === 'orcamento' ? 'Orçamento salvo com sucesso!' : 'Serviço finalizado com sucesso!');
         setServicoConcluido(true);
       } else {
         // Criar novo serviço
@@ -353,7 +366,10 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
             .from('ad_hoc_clients')
             .insert(docData);
 
-        if (serviceMode === 'schedule') {
+        if (modo === 'orcamento') {
+          setServicoConcluido(true);
+          toast.success('Orçamento salvo com sucesso!');
+        } else if (serviceMode === 'schedule') {
           toast.success('Serviço agendado com sucesso!');
           handleClose(); // Fecha direto se for agendamento
         } else {
@@ -369,7 +385,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
     }
   };
 
-  const handleEnviarWhatsApp = () => {
+  const handleEnviarWhatsApp = async () => {
     if (!clienteData.telefone) {
       toast.error('Telefone não informado');
       return;
@@ -377,8 +393,46 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
     let message = '';
 
-    if (clienteData.tipoServico === 'Troca de areia' || clienteData.tipoServico === 'Manutenção hidráulica') {
-      // Relatório Técnico
+    if (modo === 'orcamento') {
+      // Orçamento: detalhes técnicos + validade, sem garantia e sem próxima troca.
+      message += `📋 *ORÇAMENTO DE SERVIÇO TÉCNICO*\n*MHM Piscinas & Serviços*\n\n`;
+      message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
+      message += `👤 Técnico: ${piscineiroName}\n`;
+      message += `📍 Cliente: ${clienteData.nome}\n\n`;
+
+      message += `🔧 *SERVIÇO:* ${clienteData.tipoServico}\n\n`;
+
+      message += `📋 *DETALHES TÉCNICOS:*\n`;
+      if (clienteData.tipoServico === 'Troca de areia') {
+        if (clienteData.equipamento) message += `Filtro: ${clienteData.equipamento}\n`;
+        if (clienteData.cargaUtilizada) {
+          const isNumber = /^\d+$/.test(clienteData.cargaUtilizada.trim());
+          const cargaTexto = isNumber ? `${clienteData.cargaUtilizada} kg de areia para filtro de piscinas` : clienteData.cargaUtilizada;
+          message += `Material: ${cargaTexto}\n`;
+        }
+      }
+
+      if (clienteData.tipoServico === 'Manutenção hidráulica') {
+        if (clienteData.problemaIdentificado) message += `Problema: ${clienteData.problemaIdentificado}\n`;
+        if (clienteData.solucaoAplicada) message += `Solução: ${clienteData.solucaoAplicada}\n`;
+        if (clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0) {
+          message += `\nPeças:\n`;
+          clienteData.pecasUtilizadas.forEach(peca => {
+            message += `- ${peca.nome}: ${formatCurrency(peca.valor)}\n`;
+          });
+        }
+      }
+
+      message += `\n💰 *Valor:* ${formatCurrency(clienteData.valor)}\n`;
+
+      if (relatorioData.descricaoServico) {
+        message += `\n📝 *Observações:* ${relatorioData.descricaoServico}\n`;
+      }
+
+      message += `\n⏳ Validade do orçamento: 7 dias\n`;
+
+    } else if (clienteData.tipoServico === 'Troca de areia' || clienteData.tipoServico === 'Manutenção hidráulica') {
+      // Relatório Técnico (Serviço Realizado)
       message += `🛠️ *RELATÓRIO DE SERVIÇO TÉCNICO*\n*MHM Piscinas & Serviços*\n\n`;
       message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
       message += `👤 Técnico: ${piscineiroName}\n`;
@@ -403,12 +457,12 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
         if (clienteData.pecasUtilizadas && clienteData.pecasUtilizadas.length > 0) {
           message += `\nPeças Utilizadas:\n`;
           clienteData.pecasUtilizadas.forEach(peca => {
-            message += `- ${peca.nome}: R$ ${peca.valor.toFixed(2)}\n`;
+            message += `- ${peca.nome}: ${formatCurrency(peca.valor)}\n`;
           });
         }
       }
 
-      message += `\n💰 *Valor Total:* R$ ${clienteData.valor.toFixed(2)}\n`;
+      message += `\n💰 *Valor Total:* ${formatCurrency(clienteData.valor)}\n`;
 
       if (relatorioData.descricaoServico) {
         message += `\n✅ *SITUAÇÃO:* ${relatorioData.descricaoServico}\n`;
@@ -429,7 +483,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
       message += `📅 Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
       message += `📍 Endereço: ${clienteData.endereco}\n`;
       message += `🔧 Serviço: ${clienteData.tipoServico}\n`;
-      message += `💰 Valor: R$ ${clienteData.valor.toFixed(2)}\n\n`;
+      message += `💰 Valor: ${formatCurrency(clienteData.valor)}\n\n`;
       
       if (relatorioData.descricaoServico) {
         message += `📝 *Descrição do Serviço:*\n${relatorioData.descricaoServico}\n\n`;
@@ -440,10 +494,24 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
     
     message += `\n\nEnviado via Piscineiro Mestre App`;
 
-    const phoneNumber = clienteData.telefone.replace(/\D/g, '');
-    const url = `https://wa.me/55${phoneNumber}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
-    toast.success('WhatsApp aberto com o relatório!');
+    // Compartilhamento nativo (navigator.share) com fallback para wa.me.
+    // O avulso não tem foto, então photoUrl é null e textoLimpo === textoComLink.
+    setIsSharing(true);
+    try {
+      const outcome = await compartilharRelatorio({
+        phone: clienteData.telefone,
+        textoLimpo: message,
+        textoComLink: message,
+        photoUrl: null,
+      });
+
+      if (outcome.status === 'error') {
+        toast.error('Não foi possível compartilhar. Tente novamente.');
+      }
+      // 'cancelled' é silencioso; demais casos (shared/fallback) são sucesso.
+    } finally {
+      setIsSharing(false);
+    }
   };
 
   const handleClose = () => {
@@ -460,6 +528,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
     });
     setServicoConcluido(false);
     setServiceMode('execute');
+    setModo('realizado');
     setScheduledDate('');
     setSelectedClientId('new');
     // Não chamamos onClose aqui se estivermos apenas limpando o form, mas sim se o modal for fechar
@@ -736,7 +805,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                             <li key={index} className="flex justify-between items-center text-sm p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded">
                               <span className="dark:text-gray-200">{peca.nome}</span>
                               <div className="flex items-center gap-2">
-                                <span className="font-medium dark:text-gray-200">R$ {peca.valor.toFixed(2)}</span>
+                                <span className="font-medium dark:text-gray-200">{formatCurrency(peca.valor)}</span>
                                 <button 
                                   onClick={() => handleRemovePeca(index)}
                                   className="text-red-500 hover:text-red-700 dark:hover:text-red-400"
@@ -748,7 +817,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                           ))}
                           <li className="pt-2 mt-2 border-t border-gray-100 dark:border-gray-700 flex justify-between font-bold text-sm dark:text-gray-200">
                             <span>Total Peças:</span>
-                            <span>R$ {clienteData.pecasUtilizadas.reduce((acc, curr) => acc + curr.valor, 0).toFixed(2)}</span>
+                            <span>{formatCurrency(clienteData.pecasUtilizadas.reduce((acc, curr) => acc + curr.valor, 0))}</span>
                           </li>
                         </ul>
                       )}
@@ -767,16 +836,21 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                   <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
                     <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
                   </div>
-                  <h3 className="text-xl font-bold text-green-800 dark:text-green-300">Serviço Registrado!</h3>
+                  <h3 className="text-xl font-bold text-green-800 dark:text-green-300">
+                    {modo === 'orcamento' ? 'Orçamento Salvo!' : 'Serviço Registrado!'}
+                  </h3>
                   <p className="text-gray-600 dark:text-gray-300 max-w-md">
-                    O serviço foi salvo com sucesso. Você pode enviar o relatório para o cliente agora.
+                    {modo === 'orcamento'
+                      ? 'O orçamento foi salvo com sucesso. Você pode enviá-lo para o cliente agora.'
+                      : 'O serviço foi salvo com sucesso. Você pode enviar o relatório para o cliente agora.'}
                   </p>
                   <Button 
                     onClick={handleEnviarWhatsApp}
+                    disabled={isSharing}
                     className="bg-green-600 hover:bg-green-700 text-white w-full max-w-xs flex items-center justify-center gap-2"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    Enviar Relatório no WhatsApp
+                    {modo === 'orcamento' ? 'Enviar Orçamento no WhatsApp' : 'Enviar Relatório no WhatsApp'}
                   </Button>
                   <Button variant="outline" onClick={handleClose} className="mt-2">
                     Fechar
@@ -784,6 +858,34 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                 </div>
               ) : (
                 <>
+                  {/* Toggle: Gerar Orçamento x Serviço Realizado */}
+                  <div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <button
+                      type="button"
+                      onClick={() => setModo('orcamento')}
+                      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                        modo === 'orcamento'
+                          ? 'bg-blue-600 text-white shadow'
+                          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      <FileText className="h-4 w-4" />
+                      Gerar Orçamento
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setModo('realizado')}
+                      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+                        modo === 'realizado'
+                          ? 'bg-green-600 text-white shadow'
+                          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      <CheckCircle className="h-4 w-4" />
+                      Serviço Realizado
+                    </button>
+                  </div>
+
                   <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 space-y-4">
                     <h3 className="font-medium flex items-center gap-2 text-gray-700 dark:text-gray-200">
                       <DollarSign className="h-4 w-4" />
@@ -831,7 +933,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                     <p className="font-bold mb-1">Resumo:</p>
                     <p>Cliente: {clienteData.nome}</p>
                     <p>Serviço: {clienteData.tipoServico}</p>
-                    <p>Valor: R$ {clienteData.valor.toFixed(2)}</p>
+                    <p>Valor: {formatCurrency(clienteData.valor)}</p>
                   </div>
                 </>
               )}
@@ -859,7 +961,11 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
                 disabled={isSubmitting}
                 className="bg-green-600 hover:bg-green-700 text-white"
               >
-                {isSubmitting ? 'Salvando...' : (serviceMode === 'schedule' ? 'Agendar Serviço' : 'Finalizar Serviço')}
+                {isSubmitting
+                  ? 'Salvando...'
+                  : (modo === 'orcamento'
+                      ? 'Gerar Orçamento'
+                      : (serviceMode === 'schedule' ? 'Agendar Serviço' : 'Finalizar Serviço'))}
               </Button>
             )}
           </div>

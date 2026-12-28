@@ -277,18 +277,6 @@ export function PiscineiroProfileWidget({ onEditClick }: PiscineiroProfileWidget
               )}
             </div>
 
-            {/* TODO Fase 2: média e nº de avaliações virão do tenant dos piscineiros. */}
-            <div className="flex items-center gap-1">
-              <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-              <span className="text-xs text-gray-600 dark:text-gray-300">
-                {rating.toLocaleString('pt-BR', {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1,
-                })}{' '}
-                · {reviewCount} avaliações
-              </span>
-            </div>
-
             <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
               <Link href="/dashboard/perfil" onClick={onEditClick}>
                 <Button

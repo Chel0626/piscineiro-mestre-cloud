@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { X, Users, Briefcase, Tag, MessageSquarePlus, ShoppingCart } from 'lucide-react';
+import { X, FileText, Briefcase, Tag, MessageSquarePlus, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { supabase } from '@/lib/supabase';
@@ -86,8 +86,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 className="w-full justify-start" 
                 onClick={() => setIsClienteAvulsoModalOpen(true)}
               >
-                <Users className="mr-2 h-4 w-4" />
-                Cliente Avulso
+                <FileText className="mr-2 h-4 w-4" />
+                Orçamentos / Avulsos
               </Button>
             </RoleGuard>
             <Button
