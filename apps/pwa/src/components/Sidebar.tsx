@@ -9,7 +9,6 @@ import { supabase } from '@/lib/supabase';
 import { ProductCalculatorDialog } from './ProductCalculatorDialog';
 import { BillingWidget } from './BillingWidget';
 import { PiscineiroProfileWidget } from './PiscineiroProfileWidget';
-import { ClienteAvulsoModal } from './ClienteAvulsoModal';
 import { SolicitarProdutosClienteModal } from './SolicitarProdutosClienteModal';
 import { Separator } from './ui/separator';
 import { ThemeToggle } from './ui/theme-toggle';
@@ -22,7 +21,6 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const router = useRouter();
-  const [isClienteAvulsoModalOpen, setIsClienteAvulsoModalOpen] = useState(false);
   const [isSolicitarProdutosModalOpen, setIsSolicitarProdutosModalOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -84,7 +82,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               <Button 
                 variant="outline" 
                 className="w-full justify-start" 
-                onClick={() => setIsClienteAvulsoModalOpen(true)}
+                onClick={() => { router.push('/dashboard/orcamentos'); handleLinkClick(); }}
               >
                 <FileText className="mr-2 h-4 w-4" />
                 Orçamentos / Avulsos
@@ -145,11 +143,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </div>
         </div>
       </aside>
-
-      <ClienteAvulsoModal 
-        isOpen={isClienteAvulsoModalOpen}
-        onClose={() => setIsClienteAvulsoModalOpen(false)}
-      />
 
       <SolicitarProdutosClienteModal
         isOpen={isSolicitarProdutosModalOpen}

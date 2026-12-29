@@ -20,6 +20,7 @@ interface ClienteAvulsoModalProps {
   isOpen: boolean;
   onClose: () => void;
   existingService?: any; // Serviço existente para finalizar
+  orcamentoParaConverter?: any; // Orçamento sendo convertido em serviço realizado
 }
 
 interface ClienteAvulsoData {
@@ -44,7 +45,7 @@ const tiposServico = [
   'Outros'
 ];
 
-export function ClienteAvulsoModal({ isOpen, onClose, existingService }: ClienteAvulsoModalProps) {
+export function ClienteAvulsoModal({ isOpen, onClose, existingService, orcamentoParaConverter }: ClienteAvulsoModalProps) {
   const { user, tenant } = useAuth();
   const { clients } = useClients();
   const [piscineiroName, setPiscineiroName] = useState('');
@@ -108,7 +109,28 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
       setServiceMode('execute'); // Se já existe, estamos executando/finalizando
       setModo('realizado');
       setSelectedClientId(existingService.clientId || 'new');
-    } else if (!existingService && isOpen) {
+    } else if (orcamentoParaConverter && isOpen) {
+      // Conversão de orçamento em serviço realizado: pré-preenche a partir da linha de ad_hoc_clients.
+      const details = orcamentoParaConverter.details || {};
+      setClienteData({
+        nome: orcamentoParaConverter.name || '',
+        endereco: orcamentoParaConverter.address || '',
+        telefone: orcamentoParaConverter.phone || '',
+        tipoServico: orcamentoParaConverter.service_type || '',
+        valor: orcamentoParaConverter.service_value || 0,
+        pecasUtilizadas: details.pecasUtilizadas || [],
+        equipamento: details.equipamento || '',
+        cargaUtilizada: details.cargaUtilizada || '',
+        problemaIdentificado: details.problemaIdentificado || '',
+        solucaoAplicada: details.solucaoAplicada || '',
+      });
+      setRelatorioData({
+        descricaoServico: orcamentoParaConverter.service_description || '',
+      });
+      setServiceMode('execute');
+      setModo('realizado');
+      setSelectedClientId(orcamentoParaConverter.client_id || 'new');
+    } else if (!existingService && !orcamentoParaConverter && isOpen) {
       // Resetar se for novo
       setClienteData({
         nome: '',
@@ -125,7 +147,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
       setModo('realizado');
       setSelectedClientId('new');
     }
-  }, [existingService, isOpen]);
+  }, [existingService, orcamentoParaConverter, isOpen]);
   
   const [relatorioData, setRelatorioData] = useState({
     descricaoServico: '',
@@ -138,12 +160,13 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
   const [servicoConcluido, setServicoConcluido] = useState(false);
   const [currentStep, setCurrentStep] = useState(1); // 1: Cliente, 2: Serviço, 3: Finalização
 
-  // Resetar step quando abrir/fechar
+  // Resetar step quando abrir/fechar.
+  // Na conversão de orçamento, abre direto no Passo 3 (valores e finalização).
   useEffect(() => {
     if (isOpen) {
-      setCurrentStep(1);
+      setCurrentStep(orcamentoParaConverter ? 3 : 1);
     }
-  }, [isOpen]);
+  }, [isOpen, orcamentoParaConverter]);
 
   const handleNextStep = () => {
     if (currentStep === 1) {
@@ -360,6 +383,17 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService }: Cliente
 
         toast.success(modo === 'orcamento' ? 'Orçamento salvo com sucesso!' : 'Serviço finalizado com sucesso!');
         setServicoConcluido(true);
+      } else if (orcamentoParaConverter) {
+        // Conversão: atualiza a MESMA linha do orçamento, sem criar nova.
+        // Aplica os efeitos colaterais que o modo orçamento havia pulado (status='paid',
+        // details.status='completed', próxima troca e atualização do cliente já feitos acima).
+        await supabase
+            .from('ad_hoc_clients')
+            .update(docData)
+            .eq('id', orcamentoParaConverter.id);
+
+        setServicoConcluido(true);
+        toast.success('Serviço finalizado com sucesso!');
       } else {
         // Criar novo serviço
         await supabase
