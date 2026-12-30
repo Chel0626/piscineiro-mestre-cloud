@@ -94,6 +94,12 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   const [suggestedProducts, setSuggestedProducts] = useState<ProductSuggestion[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string>>(new Set());
   const [userEditedQuantities, setUserEditedQuantities] = useState<Record<string, string | number>>({});
+  // Ref com o valor sempre atualizado das edições do usuário, para que o callback
+  // de recálculo (form.watch) leia o valor fresco e não o capturado no mount.
+  const userEditedQuantitiesRef = useRef(userEditedQuantities);
+  useEffect(() => {
+    userEditedQuantitiesRef.current = userEditedQuantities;
+  }, [userEditedQuantities]);
   
   // Estado para produtos utilizados manualmente (com quantidades editáveis)
   const [productsUsedList, setProductsUsedList] = useState<ProductUsage[]>([]);
@@ -525,9 +531,11 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
           Number(value.daysUntilNext || 7)
         );
         
-        // Aplicar quantidades editadas pelo usuário sobre as sugestões
+        // Aplicar quantidades editadas pelo usuário sobre as sugestões.
+        // Lê o valor fresco via ref; o cálculo é apenas o valor inicial/sugerido,
+        // a edição manual tem prioridade e deve ser preservada.
         const produtosComEdicao = produtos.map(p => {
-          const userVal = userEditedQuantities[p.id];
+          const userVal = userEditedQuantitiesRef.current[p.id];
           let finalQty = p.quantity;
           
           if (userVal !== undefined) {
