@@ -11,6 +11,7 @@ import { ParametersChart } from './ParametersChart';
 import { VisitHistoryCard } from './VisitHistoryCard';
 import { HydraulicRepairHistoryCard } from './HydraulicRepairHistoryCard';
 import { RoleGuard } from './RoleGuard';
+import { calcularProximaTrocaAreia } from '@/lib/sand-change';
 
 // Tipos baseados no JSON sugerido
 export type ClientProfile = {
@@ -109,30 +110,16 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
     if (!client.id) return;
 
     try {
-      // Fetch current history first to append
-      const { data: currentData } = await supabase
-        .from('clients')
-        .select('maintenance_history')
-        .eq('id', client.id)
-        .single();
-        
-      const currentHistory = currentData?.maintenance_history || [];
-      const newHistory = [...currentHistory, event];
-
-      const updates: any = {
-        maintenance_history: newHistory
-      };
+      const updates: any = {};
 
       let nextChangeDate = clientData.equipment.next_change_forecast;
       let lastChangeDate = clientData.equipment.last_sand_change;
 
       if (event.type === 'sand_change') {
         lastChangeDate = event.date;
-        
+
         // Calcula próxima troca (24 meses depois)
-        const date = new Date(event.date);
-        date.setMonth(date.getMonth() + 24);
-        nextChangeDate = date.toISOString().split('T')[0];
+        nextChangeDate = calcularProximaTrocaAreia(event.date);
 
         updates.last_sand_change = lastChangeDate;
         updates.next_sand_change = nextChangeDate;
@@ -167,39 +154,11 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
   async function handleAdjustContract(newValue: number, dateStart: string, reason: string) {
     if (!client.id) return;
 
-    const oldValue = clientData.financial.current_value;
-    const diffValue = newValue - oldValue;
-    const diffPercent = oldValue !== 0 ? (diffValue / oldValue) * 100 : 0;
-
-    // Extrair o índice de inflação do motivo se possível
-    const inflationMatch = reason.match(/IPCA: ([\d.]+)%/);
-    const inflationIndex = inflationMatch ? parseFloat(inflationMatch[1]) : null;
-
-    const newHistoryItem = {
-      date: dateStart,
-      oldValue,
-      newValue,
-      diffValue,
-      diffPercent,
-      inflationIndex,
-      reason
-    };
-
     try {
-      const { data: currentData } = await supabase
-        .from('clients')
-        .select('reajuste_history')
-        .eq('id', client.id)
-        .single();
-        
-      const currentHistory = currentData?.reajuste_history || [];
-      const newHistory = [...currentHistory, newHistoryItem];
-
       const { error } = await supabase
         .from('clients')
         .update({
-            service_value: newValue,
-            reajuste_history: newHistory
+            service_value: newValue
         })
         .eq('id', client.id);
 
@@ -298,8 +257,7 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
       const { error } = await supabase
         .from('clients')
         .update({
-            service_value: newServiceValue,
-            reajuste_history: newHistory
+            service_value: newServiceValue
         })
         .eq('id', client.id);
 

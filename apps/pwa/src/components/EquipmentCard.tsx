@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Equipment, MaintenanceEvent } from './ClientDashboard';
+import { calcularProximaTrocaAreia } from '@/lib/sand-change';
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -74,7 +75,16 @@ export const EquipmentCard: React.FC<EquipmentCardProps> = ({ equipment, onRegis
               type="date"
               className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm border p-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               value={editData.last_sand_change}
-              onChange={(e) => setEditData({ ...editData, last_sand_change: e.target.value })}
+              onChange={(e) => {
+                const v = e.target.value;
+                // Ao preencher a última troca, pré-preenche a previsão (+24 meses).
+                // Campo "Previsão Próxima Troca" continua editável manualmente.
+                setEditData(prev => ({
+                  ...prev,
+                  last_sand_change: v,
+                  ...(v ? { next_change_forecast: calcularProximaTrocaAreia(v) } : {})
+                }));
+              }}
             />
           </div>
           <div>

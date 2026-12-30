@@ -15,6 +15,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useClients } from '@/hooks/useClients';
 import { formatCurrency } from '@/lib/currency';
 import { compartilharRelatorio } from '@/lib/shareReport';
+import { calcularProximaTrocaAreia } from '@/lib/sand-change';
 
 interface ClienteAvulsoModalProps {
   isOpen: boolean;
@@ -280,9 +281,8 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService, orcamento
       // Orçamento não agenda a próxima troca (ainda não é serviço realizado).
       let nextSandChange = null;
       if (modo === 'realizado' && clienteData.tipoServico === 'Troca de areia') {
-        const today = new Date();
-        today.setMonth(today.getMonth() + 18); // 1 ano e meio
-        nextSandChange = today.toISOString().split('T')[0];
+        // Próxima troca em 2 anos (24 meses) a partir de hoje.
+        nextSandChange = calcularProximaTrocaAreia(new Date());
       }
 
       // 1. Gerenciar Cliente (Criar ou Atualizar)
@@ -505,8 +505,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService, orcamento
       message += `\n🛡️ *GARANTIA E PRÓXIMA MANUTENÇÃO:*\nEste serviço tem garantia de 90 dias sobre a mão de obra.\n`;
       
       if (clienteData.tipoServico === 'Troca de areia') {
-        const nextDate = new Date();
-        nextDate.setMonth(nextDate.getMonth() + 18);
+        const nextDate = new Date(calcularProximaTrocaAreia(new Date()));
         const monthYear = nextDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
         message += `\n🔄 Próxima Troca Recomendada: ${monthYear} (Já agendamos um lembrete para você!)\n`;
       }
@@ -775,7 +774,7 @@ export function ClienteAvulsoModal({ isOpen, onClose, existingService, orcamento
                     </div>
 
                     <div className="text-sm text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/40 p-2 rounded">
-                      ℹ️ A próxima troca será calculada automaticamente para daqui a 1 ano e meio.
+                      ℹ️ A próxima troca será calculada automaticamente para daqui a 2 anos.
                     </div>
                   </div>
                 )}
