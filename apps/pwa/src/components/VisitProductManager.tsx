@@ -10,6 +10,7 @@ import { useClientProducts } from '@/hooks/useClientProducts';
 import { ProductSelector } from './ProductSelector';
 import { PlusCircle, MinusCircle, ShoppingCart, Mail, Package } from 'lucide-react';
 import { toast } from 'sonner';
+import { compartilharTexto } from '@/lib/shareReport';
 
 export interface ProductUsage {
   id?: string;
@@ -70,15 +71,15 @@ export function VisitProductManager({
         .join('\n');
 
       const message = `Olá, ${client.name}! Tudo bem?\n\nSegue lista de produtos necessários para próxima visita, devo levar ou você providencia?\n\n${productsListText}\n\nAguardo seu retorno!`;
-      
-      // Remove caracteres não numéricos do telefone
-      const phoneNumber = client.phone.replace(/\D/g, '');
-      
-      // Usa wa.me para abrir no WhatsApp Web ou whatsapp:// para abrir no app
-      const url = `https://wa.me/55${phoneNumber}?text=${encodeURIComponent(message)}`;
-      window.open(url, '_blank');
-      toast.success('Solicitação enviada e salva no histórico!');
-      
+
+      // Compartilhamento nativo (navigator.share) com fallback para wa.me.
+      const outcome = await compartilharTexto({ text: message, phone: client.phone });
+      if (outcome.status === 'error') {
+        toast.error('Não foi possível enviar. Tente novamente.');
+      } else {
+        toast.success('Solicitação enviada e salva no histórico!');
+      }
+
     } catch (error) {
       console.error('Erro ao salvar solicitação:', error);
       toast.error('Erro ao salvar solicitação de produtos');

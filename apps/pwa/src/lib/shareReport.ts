@@ -72,6 +72,65 @@ export function buildReportMessage(
 }
 
 /**
+ * Compartilhamento genérico de TEXTO puro (sem arquivo/foto). Reaproveitado
+ * pela solicitação de produtos e pelo caminho de texto do relatório.
+ *  1. navigator.share disponível -> navigator.share({ title, text }).
+ *  2. Sem navigator.share (desktop) -> abre wa.me com o texto.
+ * AbortError retorna silenciosamente ('cancelled'); NotAllowedError degrada
+ * para o wa.me ('fallback-wa'); demais erros são sinalizados para a UI.
+ * O telefone é normalizado removendo não-dígitos e o prefixo 55 (se houver)
+ * para evitar duplicar o 55 no link wa.me/55<phone>.
+ */
+export async function compartilharTexto({
+  title,
+  text,
+  phone,
+}: {
+  title?: string;
+  text: string;
+  phone: string;
+}): Promise<ShareOutcome> {
+  const phoneDigits = phone.replace(/\D/g, '').replace(/^55/, '');
+  const abrirWa = () => {
+    if (typeof window !== 'undefined') {
+      window.open(
+        'https://wa.me/55' + phoneDigits + '?text=' + encodeURIComponent(text),
+        '_blank'
+      );
+    }
+  };
+
+  const canUseNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  // Desktop/navegadores sem navigator.share.
+  if (!canUseNativeShare) {
+    abrirWa();
+    return { status: 'fallback-wa' };
+  }
+
+  try {
+    await navigator.share({ title: title ?? 'Piscineiro Mestre', text });
+    return { status: 'shared' };
+  } catch (error) {
+    const name = (error as { name?: string } | null)?.name;
+
+    // Usuário fechou o menu de compartilhamento: ignorar silenciosamente.
+    if (name === 'AbortError') {
+      return { status: 'cancelled' };
+    }
+
+    // iOS Safari pode bloquear por falta de user activation: degrada para wa.me.
+    if (name === 'NotAllowedError') {
+      abrirWa();
+      return { status: 'fallback-wa' };
+    }
+
+    return { status: 'error', error };
+  }
+}
+
+/**
  * Compartilha o relatório priorizando a Web Share API nativa com a foto real
  * anexada como arquivo. Ordem:
  *  1. Baixa a foto (fetch -> blob -> File) e usa navigator.share com files.
@@ -97,14 +156,11 @@ export async function compartilharRelatorio({
 
   // Fallback 2 — desktop/navegadores sem navigator.share.
   if (!canUseNativeShare) {
-    const phoneDigits = phone.replace(/\D/g, '').replace(/^55/, '');
-    if (typeof window !== 'undefined') {
-      window.open(
-        'https://wa.me/55' + phoneDigits + '?text=' + encodeURIComponent(textoComLink),
-        '_blank'
-      );
-    }
-    return { status: 'fallback-wa' };
+    return compartilharTexto({
+      title: 'Relatório de Manutenção',
+      text: textoComLink,
+      phone,
+    });
   }
 
   // Tenta baixar a foto como arquivo. Falha de rede/CORS não deve lançar — cai no Fallback 1.

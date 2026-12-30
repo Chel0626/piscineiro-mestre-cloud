@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { PriceEntry, buildWhatsappBudget, getItemPrice, formatBRL } from '@/lib/pricing';
+import { compartilharTexto } from '@/lib/shareReport';
 
 interface RequestItem {
   id: string;
@@ -63,6 +64,7 @@ export function RequestedProductsWidget() {
   const [isUpdatingProvider, setIsUpdatingProvider] = useState(false);
   const [selectedRequestForProvider, setSelectedRequestForProvider] = useState<ProductRequest | null>(null);
   const [tenantPrices, setTenantPrices] = useState<PriceEntry[]>([]);
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || !tenant) return;
@@ -176,15 +178,13 @@ export function RequestedProductsWidget() {
     }
   };
 
-  const handleSendWhatsApp = (request: ProductRequest) => {
+  const handleSendWhatsApp = async (request: ProductRequest) => {
     const phone = request.clientPhone;
     if (!phone) {
       toast.error('Cliente não possui telefone cadastrado.');
       return;
     }
 
-    const cleanPhone = phone.replace(/\D/g, '');
-    const formattedPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
     const clientName = request.clientName || 'Cliente';
     const products = request.products || [];
 
@@ -196,9 +196,16 @@ export function RequestedProductsWidget() {
     message += `\n*Total estimado: ${total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
     message += `\nPosso providenciar os produtos e enviar o link de pagamento, ou você prefere comprá-los por conta própria?`;
 
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodedMessage}`;
-    window.open(whatsappUrl, '_blank');
+    setSendingId(request.id);
+    try {
+      // Compartilhamento nativo (navigator.share) com fallback para wa.me.
+      const outcome = await compartilharTexto({ text: message, phone });
+      if (outcome.status === 'error') {
+        toast.error('Não foi possível enviar. Tente novamente.');
+      }
+    } finally {
+      setSendingId(null);
+    }
   };
 
   const handleUpdateProvider = async (requestId: string, provider: 'empresa' | 'cliente') => {
@@ -373,11 +380,11 @@ export function RequestedProductsWidget() {
                       <Button 
                         size="sm" 
                         variant="outline"
-                        disabled={!request.clientPhone}
+                        disabled={!request.clientPhone || sendingId === request.id}
                         className="whitespace-nowrap border-green-600 text-green-600 hover:bg-green-50 dark:hover:bg-green-950/30"
                         onClick={() => handleSendWhatsApp(request)}
                       >
-                        <MessageCircle className="h-4 w-4 mr-1" /> WhatsApp
+                        <MessageCircle className="h-4 w-4 mr-1" /> {sendingId === request.id ? 'Enviando...' : 'WhatsApp'}
                       </Button>
                     </div>
                   </div>
