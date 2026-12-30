@@ -1,5 +1,6 @@
 // Funções utilitárias para o VisitForm para lidar com o novo formato de produtos
 import { STANDARD_PRODUCTS } from '../config/plans';
+import { formatQuantity } from './units';
 
 export interface ProductUsage {
   id: string;
@@ -14,7 +15,12 @@ export interface ProductUsage {
 export const formatProductsToString = (products: ProductUsage[]): string => {
   return products
     .filter(p => p.quantity > 0)
-    .map(p => `• ${p.name}: ${p.quantity} ${p.unit}`)
+    .map(p => {
+      const quantityLabel = (p.unit === 'g' || p.unit === 'ml')
+        ? formatQuantity(p.quantity, p.unit)
+        : `${p.quantity} ${p.unit}`;
+      return `• ${p.name}: ${quantityLabel}`;
+    })
     .join('\n');
 };
 
