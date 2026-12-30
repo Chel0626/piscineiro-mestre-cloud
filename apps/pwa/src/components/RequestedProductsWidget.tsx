@@ -188,13 +188,13 @@ export function RequestedProductsWidget() {
     const clientName = request.clientName || 'Cliente';
     const products = request.products || [];
 
-    let message = `Olá, ${clientName}, espero encontrar-lhe bem!\n`;
+    let message = `Olá ${clientName}, espero encontrar-lhe bem!\n`;
     message += `Abaixo está a relação de produtos necessários para a próxima manutenção da sua piscina:\n\n`;
 
     const { lines, total } = buildWhatsappBudget(products, tenantPrices);
     message += lines;
-    message += `\n*Total estimado: ${total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
-    message += `\nPosso providenciar os produtos e enviar o link de pagamento, ou você prefere comprá-los por conta própria?`;
+    message += `\n*Total: ${total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
+    message += `\nPosso providenciar os produtos e enviar o link de pagamento, ou você mesmo providencia?`;
 
     setSendingId(request.id);
     try {
