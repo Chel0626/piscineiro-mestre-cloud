@@ -518,7 +518,10 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
   // Recalcular produtos
   useEffect(() => {
     // Escuta mudanças nos valores do formulário
-    const subscription = form.watch((value) => {
+    const subscription = form.watch((value, { name }) => {
+      // Escrever productsUsed (feito por toggleProduct/updateUsedProductQuantity) não deve
+      // disparar recálculo, para não repor suggestedProducts ao valor sugerido no mesmo gesto.
+      if (name === 'productsUsed') return;
       // Verificamos se temos os dados básicos necessários para o cálculo
       // O volume da piscina é essencial
       if (client?.poolVolume && value.waterCondition && value.ph !== undefined && value.cloro !== undefined && value.alcalinidade !== undefined && value.chlorineType) {
@@ -575,6 +578,26 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     return () => subscription.unsubscribe();
   }, [form.watch, client?.poolVolume]);
 
+  // Fonte única da quantidade para resumo/persistência: a edição do usuário
+  // (crua, g/ml) tem prioridade; cai para a sugestão apenas quando não editada.
+  // A conversão de exibição (L/kg) é feita só por formatProductsToString/formatQuantity.
+  const buildSelectedProducts = (selectedIds: Set<string>): ProductSuggestion[] =>
+    suggestedProducts
+      .filter(p => selectedIds.has(p.id))
+      .map(p => {
+        const edited = userEditedQuantitiesRef.current[p.id];
+        const hasEdit = edited !== undefined && edited !== '';
+        const qty = hasEdit
+          ? (typeof edited === 'string' ? parseFloat(edited) : edited)
+          : p.quantity;
+        return {
+          id: p.id,
+          name: p.name,
+          quantity: isNaN(qty as number) ? 0 : (qty as number),
+          unit: p.unit,
+        };
+      });
+
   const toggleProduct = (productId: string) => {
     const newSelected = new Set(selectedProductIds);
     if (newSelected.has(productId)) newSelected.delete(productId);
@@ -582,7 +605,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     setSelectedProductIds(newSelected);
     
     // Atualizar a lista estruturada de produtos utilizados
-    const selectedProds = suggestedProducts.filter(p => newSelected.has(p.id));
+    const selectedProds = buildSelectedProducts(newSelected);
     
     // Sincronizar campo de texto para persistência legada
     form.setValue('productsUsed', formatProductsToString(selectedProds));
@@ -696,7 +719,7 @@ export function VisitForm({ onSubmit, isLoading, clientId, initialData, onFinish
     const data = form.getValues();
     
     // Coleta produtos sugeridos que foram selecionados
-    const selectedSuggested = suggestedProducts.filter(p => selectedProductIds.has(p.id));
+    const selectedSuggested = buildSelectedProducts(selectedProductIds);
     
     // Combina produtos sugeridos com produtos manuais
     const structuredProducts: ProductSuggestion[] = [
