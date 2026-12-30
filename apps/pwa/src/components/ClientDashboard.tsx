@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
-import { useClientDetails } from '@/hooks/useClientDetails';
 import { ClientProfileForm } from './ClientProfileForm';
 import { EquipmentCard } from './EquipmentCard';
 import { FinancialCard } from './FinancialCard';
 import { RegisterMaintenanceModal } from './RegisterMaintenanceModal';
 import { AdjustContractModal } from './AdjustContractModal';
 import { ParametersChart } from './ParametersChart';
-import { VisitHistoryCard } from './VisitHistoryCard';
 import { HydraulicRepairHistoryCard } from './HydraulicRepairHistoryCard';
 import { RoleGuard } from './RoleGuard';
 import { calcularProximaTrocaAreia } from '@/lib/sand-change';
@@ -76,9 +74,6 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
     setClientData(client);
   }, [client]);
 
-  // Dados dinâmicos do Firestore (apenas para visitas agora, já que o cliente vem via prop)
-  const { visits, isLoading } = useClientDetails(client.id);
-  
   const isAdHoc = clientData.type === 'ad-hoc';
 
   // Atualização do perfil
@@ -323,13 +318,6 @@ export const ClientDashboard: React.FC<{ client: ClientData }> = ({ client }) =>
                 onSave={handleSaveFinancial}
               />
             </RoleGuard>
-
-            {/* Card: Histórico de Visitas */}
-            {isLoading ? (
-              <div className="text-center p-4 text-gray-500 dark:text-gray-400">Carregando visitas...</div>
-            ) : (
-              <VisitHistoryCard visits={visits} />
-            )}
           </>
         )}
       </div>
